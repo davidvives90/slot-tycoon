@@ -2,6 +2,19 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.1.0] - 2026-12-14
+### Coches 3D
+- **Coches 3D rehechos**, con proporciones reales: antes eran la mitad de altos y por eso se veían falsos.
+  - Carrocería y habitáculo de una pieza: capó, parabrisas, techo y luneta. Las aletas se ensanchan sobre las ruedas y los pasos de rueda van recortados.
+  - Cristales tintados por los que se ven el piloto con casco, el baquet y la jaula antivuelco.
+  - Decoración pintada sobre la chapa: dorsales en puertas y techo, patrocinadores inventados, franja parasol, juntas de puertas, capó y maletero, cierres del capó, rejillas, tapón de gasolina, ganchos de remolque y polvo en los bajos.
+  - Faros LED o redondos (según el coche), pilotos traseros con barra LED y luz de lluvia.
+  - Alerón con perfil de ala, derivas y soportes de cuello de cisne. Splitter, canards, taloneras y difusor con aletas, en carbono. Escapes, retrovisores, antena, limpiaparabrisas y toma de techo.
+  - Ruedas con flanco redondeado y llantas de radios con disco y pinza de freno. Ahora giran con la velocidad.
+  - Rally: faros auxiliares y faldillas. Raid: baca con rueda de repuesto. Descapotables con habitáculo abierto.
+  - Monoplazas con pontones, suspensión a la vista, alerones de doble plano y halo.
+  - Sombra de contacto bajo cada coche, para que se asiente sobre la pista.
+
 ## [5.0.0] - 2026-12-14
 ### Gráficos 3D
 - **Carreras en 3D** con Three.js, con aspecto de maqueta en miniatura (diorama):
