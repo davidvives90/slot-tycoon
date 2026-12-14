@@ -2,6 +2,13 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.3.0] - 2026-12-14
+### Nuevo
+- **Campeonato en curso nativo**: circuito con su silueta, meteo y luz, vueltas y récord, avisos (sin imán, repostaje), comentario de un rival, patrocinador y su objetivo, tu coche con prestaciones y desgaste, clasificación (clasificar o saltar) y botón «¡A la parrilla!», clasificación general con duelos y compañero de equipo, resultados anteriores y abandonar con confirmación.
+- **Resultados de carrera nativos**: tu posición destacada con animación, premio, compañero, sueldos y patrocinador, y la tabla de la carrera con tiempo total, diferencia, vuelta rápida, sectores en color (morado, verde, amarillo), salidas, paradas, sanciones y puntos. Desde aquí se continúa al siguiente circuito o a la clasificación final.
+### Cambios
+- Al volver atrás desde una pantalla nativa de campeonato o resultados se vuelve al menú, nunca a la pista congelada.
+
 ## [4.2.0] - 2026-12-14
 ### Nuevo
 - **Taller nativo**: potencial usado, prestaciones, velocidad punta, mantenimiento de neumáticos y trencillas, y las seis mejoras con su nivel y precio. Acceso directo a la puesta a punto.

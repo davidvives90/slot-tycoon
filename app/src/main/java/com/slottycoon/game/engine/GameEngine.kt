@@ -72,6 +72,9 @@ class GameEngine {
         return r
     }
 
+    suspend fun champ(): ChampView? = eval("nativeChamp()")?.let { raw -> runCatching { json.decodeFromString(ChampView.serializer(), raw) }.getOrNull() }
+    suspend fun result(): ResultView? = eval("nativeResult()")?.let { raw -> runCatching { json.decodeFromString(ResultView.serializer(), raw) }.getOrNull() }
+
     suspend fun champs(): ChampsState? = eval("nativeChamps()")?.let { raw -> runCatching { json.decodeFromString(ChampsState.serializer(), raw) }.getOrNull() }
 
     /** Inscribirse, continuar, crear… Las que llevan al juego cierran la pantalla nativa. */

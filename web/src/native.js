@@ -41,9 +41,16 @@ if (NATIVE) {
     if (opts.paint != null) customize(opts.paint, function () { _webShow('garage'); });
     return true;
   };
+  window.NATIVE_ARG = {};
   show = function (name, arg) {
     if (NATIVE_SCREENS[name] && NATIVE.hasNativeScreen && NATIVE.hasNativeScreen(name)) {
-      try { NATIVE.openScreen(name); return; } catch (e) { }
+      // el campeonato necesita sus pasos web (patrocinador, elección de carril) antes de la pantalla nativa
+      if (name === 'champ' && S.current && ((S.current.offers && S.current.sponsor === undefined) || (S.current.quali && S.current.quali.picking))) { _webShow(name, arg); return; }
+      try {
+        NATIVE_ARG[name] = arg;
+        if (screen === 'race' || screen === 'result') _webShow('home'); // debajo queda el menú, no la pista congelada
+        NATIVE.openScreen(name); return;
+      } catch (e) { }
     }
     _webShow(name, arg);
   };
@@ -179,3 +186,64 @@ function nativeChampAction(a, id) {
   }
   return false;
 }
+
+// ===== Campeonato en curso y resultados nativos (v4.3) =====
+NATIVE_SCREENS.champ = 1; NATIVE_SCREENS.result = 1;
+function nativeStrip(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent.trim(); }
+function nativeMapPoints(tr) {
+  var bb = tr.bbox, w = bb[2] - bb[0], h = bb[3] - bb[1], k = Math.max(w, h) || 1, pts = [], step = Math.max(1, Math.floor(tr.n / 90));
+  for (var i = 0; i < tr.n; i += step) pts.push([+((tr.cx[i] - bb[0] + (k - w) / 2) / k).toFixed(3), +(1 - (tr.cy[i] - bb[1] + (k - h) / 2) / k).toFixed(3)]);
+  return pts;
+}
+function nativeStandings(cur) {
+  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate }; }));
+  rows.sort(function (a, b) { return b.p - a.p; });
+  return rows.map(function (r, i) { var h = r.me ? null : h2hOf(r.n); return { pos: i + 1, name: r.n, car: CARS[r.car].name, trait: r.tr ? TRAITS[r.tr].label : '', duels: h ? h.w + '–' + h.l : '', pts: r.p, me: !!r.me, mate: !!r.mate }; });
+}
+function nativeChamp() {
+  var cur = S.current; if (!cur) return { active: false };
+  var c = champById(cur.champ), tid = c.tracks[cur.race], tr = getTrack(tid), car = CARS[cur.car], o = S.owned[cur.car], q = cur.quali, cd = (cur.cond || [])[cur.race] || {};
+  var notes = [];
+  if (c.noMag) notes.push('Sin imán: el coche se cruza mucho más en las curvas.');
+  if (c.tank) notes.push('Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes (zona PIT tras la meta). Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.');
+  var sp = cur.sponsor;
+  return {
+    active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,
+    track: { name: tr.name, country: tr.def.real ? tr.def.country : '', km: tr.def.real ? tr.def.km : 0, length: +tr.len.toFixed(1), record: S.records[tid] ? fmtT(S.records[tid]) : '', map: nativeMapPoints(tr) },
+    rain: !!cd.rain, night: !!cd.night, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
+    banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
+    sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
+    car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },
+    quali: q ? { done: true, pos: q.order.indexOf(0) + 1, text: c.digital ? 'Sales en la fila ' + (Math.floor(q.order.indexOf(0) / 2) + 1) : 'Carril ' + LANE_NAMES[q.lanes[0]], laneColor: c.digital ? '' : LANE_COLORS[q.lanes[0]] }
+      : { done: false, pos: 0, text: c.digital ? '2 vueltas en solitario. El orden decide la parrilla, dos coches por fila. La pole suma 1 punto.' : '2 vueltas en solitario por el carril azul. Quien clasifica antes elige carril antes. La pole suma 1 punto.', laneColor: '' },
+    standings: nativeStandings(cur),
+    team: c.quick ? '' : nativeStrip(teamStandings(cur)),
+    log: cur.log.map(function (l, i) { return { track: getTrack(c.tracks[i]).name, pos: l }; })
+  };
+}
+function nativeResult() {
+  var last = NATIVE_ARG.result; if (!last || !S.current) return { ok: false };
+  var c = champById(S.current.champ);
+  return {
+    ok: true, pos: last.myPos, track: last.track, prize: last.prize, replay: !!last.replay, timed: !!last.timed, laps: last.laps || 0, money: S.money,
+    mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
+    sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
+    tyre: last.wear.t, braid: last.wear.b, final: S.current.race >= c.tracks.length,
+    rows: last.res.map(function (r, i) {
+      return { pos: i + 1, name: r.name, car: r.car, color: r.color || LANE_COLORS[r.lane], me: !!r.me, total: r.total == null ? -1 : r.total, gap: r.gap == null ? -1 : r.gap,
+        best: r.best || 0, fastest: !!r.fl, sectors: r.secB.map(function (v) { return v || 0; }), secColors: r.secC.slice(), pts: r.pts, offs: r.offs || 0, stops: r.stops || 0, pen: r.pen || 0 };
+    })
+  };
+}
+var _nativeChampAction = nativeChampAction;
+nativeChampAction = function (a, id) {
+  var cur = S.current;
+  if (a === 'quali') { if (!cur) return false; audioInit(); startSession('quali'); return true; }
+  if (a === 'skip') { if (!cur) return false; finishQuali(0); return true; }
+  if (a === 'race') { if (!cur || !cur.quali) return false; audioInit(); startSession('race'); return true; }
+  if (a === 'setup') { if (!cur) return false; var c = champById(cur.champ); setupBack = 'champ'; setupTrack = c.tracks[cur.race]; _webShow('setup'); return true; }
+  if (a === 'quit') { S.current = null; save(); _webShow('home'); return true; }
+  if (a === 'home') { _webShow('home'); return true; }
+  if (a === 'next') { if (!cur) { _webShow('home'); return true; } var cc = champById(cur.champ); if (cur.race >= cc.tracks.length) _webShow('final'); else show('champ'); return true; }
+  return _nativeChampAction(a, id);
+};

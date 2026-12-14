@@ -106,6 +106,55 @@ data class CurrentChamp(val id: String, val name: String, val race: Int, val tot
 @Serializable
 data class ChampsState(val money: Double = 0.0, val season: Int = 1, val current: CurrentChamp? = null, val sections: List<ChampSection> = emptyList())
 
-enum class NativeScreen(val key: String) { DEALER("dealer"), GARAGE("garage"), SHOP("shop"), CHAMPS("champs");
+@Serializable data class TrackView(val name: String = "", val country: String = "", val km: Double = 0.0, val length: Double = 0.0, val record: String = "", val map: List<List<Double>> = emptyList())
+@Serializable data class Banter(val who: String, val line: String)
+@Serializable data class SponsorView(val name: String, val color: String = "#888888", val goal: String = "", val bonus: Double = 0.0)
+@Serializable data class ChampCar(val id: Int, val name: String, val bars: List<Int> = emptyList(), val tyre: Double = 0.0, val braid: Double = 0.0)
+@Serializable data class QualiView(val done: Boolean, val pos: Int = 0, val text: String = "", val laneColor: String = "")
+@Serializable data class StandingRow(val pos: Int, val name: String, val car: String, val trait: String = "", val duels: String = "", val pts: Int = 0, val me: Boolean = false, val mate: Boolean = false)
+@Serializable data class LogEntry(val track: String, val pos: Int)
+
+@Serializable
+data class ChampView(
+    val active: Boolean = false,
+    val quick: Boolean = false,
+    val name: String = "",
+    val race: Int = 0,
+    val total: Int = 0,
+    val money: Double = 0.0,
+    val track: TrackView = TrackView(),
+    val rain: Boolean = false,
+    val night: Boolean = false,
+    val laps: Int = 0,
+    val minutes: Int = 0,
+    val digital: Boolean = false,
+    val notes: List<String> = emptyList(),
+    val banter: Banter? = null,
+    val sponsor: SponsorView? = null,
+    val car: ChampCar? = null,
+    val quali: QualiView? = null,
+    val standings: List<StandingRow> = emptyList(),
+    val team: String = "",
+    val log: List<LogEntry> = emptyList(),
+)
+
+@Serializable data class MateResult(val name: String, val pos: Int, val prize: Double)
+@Serializable data class SponsorResult(val name: String, val goal: String, val ok: Boolean, val pay: Double = 0.0)
+@Serializable
+data class ResultRow(
+    val pos: Int, val name: String, val car: String, val color: String = "#888888", val me: Boolean = false,
+    val total: Double = -1.0, val gap: Double = -1.0, val best: Double = 0.0, val fastest: Boolean = false,
+    val sectors: List<Double> = emptyList(), val secColors: List<String> = emptyList(),
+    val pts: Int = 0, val offs: Int = 0, val stops: Int = 0, val pen: Double = 0.0,
+)
+@Serializable
+data class ResultView(
+    val ok: Boolean = false, val pos: Int = 0, val track: String = "", val prize: Double = 0.0, val replay: Boolean = false,
+    val timed: Boolean = false, val laps: Int = 0, val money: Double = 0.0, val mate: MateResult? = null, val wages: Double = 0.0,
+    val sponsor: SponsorResult? = null, val tyre: Double = 0.0, val braid: Double = 0.0, @kotlinx.serialization.SerialName("final") val isFinal: Boolean = false,
+    val rows: List<ResultRow> = emptyList(),
+)
+
+enum class NativeScreen(val key: String) { DEALER("dealer"), GARAGE("garage"), SHOP("shop"), CHAMPS("champs"), CHAMP("champ"), RESULT("result");
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } }
 }

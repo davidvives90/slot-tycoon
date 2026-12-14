@@ -82,7 +82,7 @@ fun TitlePlate(text: String, modifier: Modifier = Modifier) {
             drawPath(stripe, Pit.Gold)
         }.padding(start = 14.dp, end = 18.dp, top = 2.dp, bottom = 3.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

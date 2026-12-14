@@ -1,0 +1,233 @@
+package com.slottycoon.game.champ
+
+import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.slottycoon.game.SlotTycoonApp
+import com.slottycoon.game.engine.ChampView
+import com.slottycoon.game.engine.NativeScreen
+import com.slottycoon.game.engine.StandingRow
+import com.slottycoon.game.ui.CarIcon
+import com.slottycoon.game.ui.GameScreenScaffold
+import com.slottycoon.game.ui.Pit
+import com.slottycoon.game.ui.PitCard
+import com.slottycoon.game.ui.RaceButton
+import com.slottycoon.game.ui.SectionTitle
+import com.slottycoon.game.ui.StatBars
+import com.slottycoon.game.ui.TrackMap
+import com.slottycoon.game.ui.WearBar
+import com.slottycoon.game.ui.formatMoney
+import com.slottycoon.game.ui.parseHex
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class ChampViewModel(app: Application) : AndroidViewModel(app) {
+    private val engine = (app as SlotTycoonApp).engine
+    private val _view = MutableStateFlow<ChampView?>(null)
+    val view: StateFlow<ChampView?> = _view.asStateFlow()
+    fun reload() { viewModelScope.launch { _view.value = engine.champ() } }
+    fun act(action: String) { viewModelScope.launch { engine.champAction(action) } }
+    fun shop() = engine.open(NativeScreen.SHOP)
+    suspend fun icon(id: Int, w: Int, h: Int): ImageBitmap? = engine.carIcon(id, w, h)
+}
+
+@Composable
+fun ChampRoute(vm: ChampViewModel = viewModel()) {
+    val v by vm.view.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.reload() }
+    ChampScreen(v, vm::act, vm::shop, vm::icon)
+}
+
+@Composable
+fun ChampScreen(v: ChampView?, act: (String) -> Unit, onShop: () -> Unit, icon: suspend (Int, Int, Int) -> ImageBitmap?) {
+    val snackbar = remember { SnackbarHostState() }
+    var confirmQuit by remember { mutableStateOf(false) }
+    GameScreenScaffold(v?.name ?: "Campeonato", v?.money ?: 0.0, snackbar, { act("home") }) { mod ->
+        if (v == null || !v.active) return@GameScreenScaffold
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item(key = "track") {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Carrera ${v.race} de ${v.total}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(v.track.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (v.track.country.isNotEmpty()) Text("${v.track.country}, ${v.track.km} km reales", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                (if (v.rain) "🌧 Lluvia, 18 % menos agarre" else "☀️ Seco") + "   " + (if (v.night) "🌙 Noche" else "Día"),
+                                fontSize = 13.sp, color = if (v.rain || v.night) Pit.Braid else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                (if (v.minutes > 0) "Resistencia de ${v.minutes} min" else "${v.laps} vueltas") + ", cuerda ${v.track.length} m" +
+                                    (if (v.track.record.isNotEmpty()) ", récord ${v.track.record}" else ""),
+                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TrackMap(v.track.map, Modifier.size(110.dp))
+                    }
+                }
+            }
+            items(v.notes, key = { "n" + it.hashCode() }) { Text(it, fontSize = 13.sp, color = Pit.Gold) }
+            v.banter?.let { b ->
+                item(key = "banter") {
+                    PitCard(Modifier.fillMaxWidth(), accent = Color(0xFF34557C)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(b.who, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(b.line, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+                        }
+                    }
+                }
+            }
+            v.sponsor?.let { sp ->
+                item(key = "sponsor") {
+                    PitCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(parseHex(sp.color)), contentAlignment = Alignment.Center) {
+                                Text(sp.name.split(" ").mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString(""), fontWeight = FontWeight.Black, color = Color.White)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(sp.name, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("🎯 ${sp.goal}", style = MaterialTheme.typography.titleSmall)
+                                Text("Prima ${formatMoney(sp.bonus)}", fontSize = 13.sp, color = Pit.Gold)
+                            }
+                        }
+                    }
+                }
+            }
+            v.car?.let { car ->
+                item(key = "car") {
+                    PitCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CarIcon(car.id, icon)
+                                Text(car.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
+                            }
+                            StatBars(car.bars)
+                            WearBar("Neumáticos", car.tyre)
+                            WearBar("Trencillas", car.braid)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { act("setup") }, modifier = Modifier.weight(1f)) { Text("Puesta a punto") }
+                                OutlinedButton(onClick = onShop, modifier = Modifier.weight(1f)) { Text("Taller") }
+                            }
+                        }
+                    }
+                }
+            }
+            v.quali?.let { q ->
+                item(key = "quali") {
+                    PitCard(Modifier.fillMaxWidth(), accent = if (q.done) Pit.Red else Color(0xFF23415F), accentWidth = if (q.done) 2.dp else 1.dp) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (!q.done) {
+                                Text("Clasificación", style = MaterialTheme.typography.titleMedium)
+                                Text(q.text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { act("quali") }, modifier = Modifier.weight(1f)) { Text("Clasificar") }
+                                    OutlinedButton(onClick = { act("skip") }, modifier = Modifier.weight(1f)) { Text("Saltar y salir último") }
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${q.pos}º", style = MaterialTheme.typography.headlineSmall, color = Pit.Gold)
+                                    Spacer(Modifier.width(10.dp))
+                                    if (q.laneColor.isNotEmpty()) Box(Modifier.size(12.dp).clip(CircleShape).background(parseHex(q.laneColor)))
+                                    Text("  ${q.text}", style = MaterialTheme.typography.titleSmall)
+                                }
+                                RaceButton("¡A la parrilla!", { act("race") }, Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "st") { SectionTitle(if (v.quick) "Parrilla" else "Clasificación general") }
+            item(key = "table") { Standings(v.standings) }
+            if (v.team.isNotEmpty()) item(key = "team") { Text(v.team, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (v.log.isNotEmpty()) {
+                item(key = "lt") { SectionTitle("Resultados") }
+                items(v.log.size, key = { "l$it" }) { i ->
+                    val l = v.log[i]
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                        Text("${i + 1}. ${l.track}", modifier = Modifier.weight(1f), fontSize = 14.sp)
+                        Text(when (l.pos) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> "${l.pos}º" }, fontSize = 14.sp)
+                    }
+                }
+            }
+            item(key = "quit") {
+                TextButton(onClick = { confirmQuit = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (v.quick) "Cancelar carrera" else "Abandonar campeonato", color = Color(0xFFFF6E6E))
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+    if (confirmQuit) AlertDialog(
+        onDismissRequest = { confirmQuit = false },
+        title = { Text(if (v?.quick == true) "¿Cancelar la carrera?" else "¿Abandonar el campeonato?") },
+        text = { Text(if (v?.quick == true) "Vuelves al menú." else "Perderás la inscripción y los puntos conseguidos.") },
+        confirmButton = { Button(onClick = { confirmQuit = false; act("quit") }) { Text(if (v?.quick == true) "Cancelar carrera" else "Abandonar") } },
+        dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text("Seguir") } },
+    )
+}
+
+@Composable
+private fun Standings(rows: List<StandingRow>) {
+    PitCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            rows.forEach { r ->
+                Row(
+                    Modifier.fillMaxWidth().background(if (r.me) Pit.Red.copy(alpha = 0.16f) else Color.Transparent).padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${r.pos}", style = MaterialTheme.typography.titleMedium, color = if (r.pos <= 3) Pit.Gold else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(26.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name + if (r.mate) " 🤝" else "", fontWeight = if (r.me) FontWeight.Bold else FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(listOf(r.car, r.trait).filter { it.isNotEmpty() }.joinToString(", "), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (r.duels.isNotEmpty()) Text(r.duels, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+                    Text("${r.pts}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+            }
+        }
+    }
+}
