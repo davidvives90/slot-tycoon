@@ -268,3 +268,5 @@ h3::before{content:'';width:14px;height:6px;background:var(--red);transform:skew
 .pi{border-bottom-color:#16304D}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .top .ttl:empty{display:none}
+
+#hCar{font-size:9.5px;letter-spacing:1px;color:#8fd6a8;white-space:nowrap}#hCar .mid{color:#ffc400}#hCar .bad{color:#ff5a3c}

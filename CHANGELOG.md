@@ -2,6 +2,25 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.5.0] - 2026-12-14
+### Nuevo
+- **Mañana, tarde y noche**: la mañana tiene luz blanca y limpia; la tarde, un atardecer dorado con sol bajo, sombras largas y tonos malva; la noche se mantiene como estaba. Se elige en carrera rápida, entrenamiento y creador de campeonatos, y los campeonatos la sortean en cada carrera.
+- **Motores reales de slot 1:32**: 22 motores de Slot.it, NSR, Ninco, Scaleauto, Thunderslot y Policar con sus rpm y su par reales. Cada clase trae su motor de serie. Más rpm dan punta y más par dan empuje y freno motor. Cada motor ocupa potencial según su potencia, y los que compras se guardan para cambiarlos gratis.
+- **Los caballos evolucionan**: el taller y el garaje muestran los CV y los kilos actuales frente a los de serie, además de la aceleración y el agarre ganados.
+- **Cada mejora dice lo que gana**: por ejemplo «+12 CV · +10 km/h punta · +5 % aceleración» o «−16 kg». Se ve lo que aporta el nivel actual y lo que dará el siguiente, y el aviso de compra repite la ganancia.
+- **Golpes y daños**: salirse de pista, chocar en el embudo o al cambiar de carril y los toques por detrás dañan el coche. Con daños baja la punta, la aceleración y el agarre. En carreras largas (10 vueltas o más, resistencia o repostaje) se repara en boxes, y la IA también entra a reparar. Parte del daño se queda en el coche y se arregla en el taller («Chasis y carrocería»).
+- **Desgaste por derrape**: el neumático se gasta durante la carrera, y mucho más cuanto más cruzas el coche. Con el neumático gastado hay menos agarre en la misma carrera.
+- En pista se ven el estado del neumático y los daños junto al medidor de carga en curva.
+### Equilibrio
+- **Vueltas de 14 a 20 segundos en toda la carrera deportiva**:
+  - Cada clase tiene su ritmo: los clásicos y los karts van más despacio para aprender, y los GT, prototipos y fórmulas, más rápido.
+  - Los circuitos se amplían o se reducen para que la vuelta dure unos 14,5 s con clásicos, unos 15,5 s con turismos, unos 16,5 s con rally, unos 17,5 s con GT, unos 18,5 s con prototipos y unos 19 s con fórmulas.
+  - Los coches lentos corren en trazados pequeños; los rápidos, en versiones grandes de los mismos trazados.
+- La carrera rápida y los campeonatos a medida ajustan el tamaño del circuito a la clase del coche de la misma forma.
+- Los récords y fantasmas anteriores se borran una vez, porque con la nueva física ya no son comparables. La app lo avisa al abrirla.
+### Correcciones
+- El podio animado ponía al segundo en el centro y con el número equivocado.
+
 ## [4.4.0] - 2026-12-14
 ### Nuevo
 - **Todos los menús son nativos** (Jetpack Compose): menú principal, entrenamiento (circuito, carril, sin imán, lluvia, noche y fantasmas para compartir o importar), carrera rápida, puesta a punto, ajustes, equipo, logros, fotos, reto del día, patrocinio, clasificación con elección de carril, final del campeonato con podio y creador de campeonatos. En el WebView quedan solo la pista, el editor de circuitos, la pintura del coche y el mercado de ocasión.

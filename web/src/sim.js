@@ -30,7 +30,7 @@ function solveSegs(segs) {
     var b1 = (-vars[0].dx * y + vars[0].dy * x) / d;
     vars[0].seg[1] = a1; vars[1].seg[1] = b1;
   }
-  out.forEach(function (sg) { if (sg[0] === 'S' && (sg[1] < 0.05 || sg[1] > 9)) throw new Error('Tramo inválido ' + sg[1]); });
+  out.forEach(function (sg) { if (sg[0] === 'S' && (sg[1] < 0.02 || sg[1] > 30)) throw new Error('Tramo inválido ' + sg[1]); });
   return { segs: out, endHeading: h };
 }
 
@@ -142,27 +142,30 @@ function laneSample(L, s, hint) {
 function carStats(car, up, setup, wear, opt) {
   up = up || {}; setup = setup || {}; wear = wear || {}; opt = opt || {};
   var u = function (k) { return up[k] || 0; };
-  var C = CLASSES[car.cls];
+  var C = CLASSES[car.cls], pm = powerMul(car, up);
   var pw = car.cv / car.kg * 1000;
   var lp = Math.log(pw / 70);
   var wf = Math.pow(1000 / car.kg, 0.12);
   var sm = setup.mag || 0, sg = setup.gear || 0, ty = setup.tyre || 'M';
   var tyG = ty === 'B' ? 1.06 : ty === 'D' ? 0.96 : 1;
-  var tw = wear.tyre || 0, bw = wear.braid || 0, nm = !!opt.noMag;
+  var tw = wear.tyre || 0, bw = wear.braid || 0, dw = wear.dmg || 0, nm = !!opt.noMag;
   // agarre = mecánico (neumáticos/chasis) + magnético (imán)
-  var base = CORNER * SPEED * SPEED * C.grip * Math.pow(1000 / car.kg, 0.07) * tyG * (1 - 0.14 * tw);
+  var base = CORNER * SPEED * SPEED * C.grip * Math.pow(1000 / car.kg, 0.07) * tyG * (1 - 0.14 * tw) * (1 - 0.07 * dw);
+  var f = C.spd || 1; // ritmo de la clase: escala velocidades (f), ritmos (f) y aceleraciones laterales (f²)
+  base *= f * f;
   var mech = base * 0.55 * (1 + 0.073 * u('tyr') + 0.022 * u('cha')) * (nm ? 1 + 0.03 * u('tyr') : 1);
   var magn = base * 0.45 * (1 + 0.167 * u('mag')) * (1 + 0.09 * sm);
   return {
-    vmax: SPEED * STRAIGHT * (1.55 + 0.52 * lp) * (1 + 0.045 * u('mot')) * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg),
-    kAcc: 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.03 * u('mot') + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (nm ? 0.93 : 1),
-    kBrake: 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * (nm ? 0.82 : (1 + 0.03 * sm)),
+    vmax: f * SPEED * STRAIGHT * (1.55 + 0.52 * lp) * pm.v * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg) * (1 - 0.05 * dw),
+    kAcc: f * 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * pm.a * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (1 - 0.08 * dw) * (nm ? 0.93 : 1),
+    kBrake: f * 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * pm.b * (nm ? 0.82 : (1 + 0.03 * sm)),
     grip: nm ? mech : mech + magn,
     noMag: nm,
     driftGain: nm ? 2.5 : 3.5,               // cuánto se cruza por cada 1 % de exceso
     slideMax: (nm ? 1.15 : 0.9) + 0.08 * u('gui'),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
-    braid: bw
+    braid: bw,
+    tyreBase: tw
   };
 }
 
@@ -177,7 +180,19 @@ function statBars(st) {
   return b;
 }
 
-function upgradeTotal(up) { var t = 0; for (var k in up) t += up[k]; return t; }
+function upgradeTotal(up) { var t = 0; for (var k in up) if (typeof up[k] === 'number') t += up[k]; return t; }
+// lo que aporta el motor: uno real montado (up.motor) o el de serie preparado por niveles (up.mot)
+function powerMul(car, up) {
+  up = up || {};
+  var m = up.motor && motorById(up.motor);
+  if (m) return motorMul(car.cls, m);
+  var L = up.mot || 0; return { v: 1 + 0.045 * L, a: 1 + 0.03 * L, b: 1 };
+}
+// caballos equivalentes: la punta pesa al cuadrado y el empuje una vez (P ~ F·v)
+function cvEff(car, up) { var m = powerMul(car, up); return Math.round(car.cv * m.v * m.v * m.a); }
+// el chasis ligero quita peso de verdad
+function kgEff(car, up) { return Math.round(car.kg * (1 - 0.025 * ((up && up.cha) || 0))); }
+function motorOf(car, up) { up = up || {}; return (up.motor && motorById(up.motor)) || motorStock(car.cls); }
 
 // Reparto de mejoras para un rival (fracción del potencial)
 function rivalUpgrades(car, frac) {
@@ -216,9 +231,17 @@ function makeRacer(opts) {
     fuelOn: !!opts.tank, tank: opts.tank || 0, fuel: opts.fuel != null ? opts.fuel : (opts.tank || 0), stops: 0, pitting: false, pitPlan: false, raceLaps: opts.raceLaps || 0, mistakeMul: opts.mistakeMul || 1, cut: 0, lane: opts.lane, isPlayer: !!opts.isPlayer,
     skill: opts.skill || 1, profile: null, s: 0, idx: 0, v: 0, throttle: 0, slide: 0, slideDir: 1,
     lap: 0, lapStart: 0, lastLap: 0, bestLap: 0, finished: false, finishTime: 0,
-    off: null, offs: 0, mistake: 0, mistakeT: 0, totalProg: 0
+    off: null, offs: 0, mistake: 0, mistakeT: 0, totalProg: 0,
+    // en carrera: desgaste de neumático extra (sube con el derrape) y daños por golpes (0..1)
+    wearAdd: 0, dmg: 0, hits: 0, repairable: !!opts.repairable,
+    tyreF: opts.setup && opts.setup.tyre === 'B' ? 1.7 : opts.setup && opts.setup.tyre === 'D' ? 0.55 : 1
   };
 }
+
+// Agarre en este momento: neumático gastado en carrera y daños lo bajan
+function racerGrip(r) { return r.st.grip * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg); }
+// Un golpe: suma daños (0..1). Devuelve el daño añadido.
+function addDamage(r, amt) { var d = Math.min(1 - r.dmg, Math.max(0, amt)); r.dmg += d; if (d > 0.02) r.hits++; return d; }
 
 // Un paso de física
 function stepRacer(r, track, dt, t, rnd) {
@@ -236,19 +259,20 @@ function stepRacer(r, track, dt, t, rnd) {
   var thr = r.throttle;
   if (!r.isPlayer && r.profile) {
     var pi = r.idx, n = L.n;
-    var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]);
+    var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]) * Math.sqrt(racerGrip(r) / st.grip); // con neumático gastado o daños, va más despacio
     // errores ocasionales de la IA
     if (r.mistakeT > 0) { r.mistakeT -= dt; tgt *= r.mistake; }
     else if (rnd() < dt * (1 - r.skill) * 0.9 * (r.mistakeMul || 1) * (r.pressure ? 1.8 : 1) && Math.abs(L.k[(pi + 40) % n]) > 0.1) { r.mistake = 1.04 + rnd() * 0.09; r.mistakeT = 0.6; }
     // estrategia de boxes
-    if (r.fuelOn && !r.finished) {
+    if ((r.fuelOn || r.repairable) && !r.finished) {
       var left = r.raceLaps - r.lap - r.s / L.len;
-      if (!r.pitPlan && r.fuel < left * 1.02 && r.fuel < 1.4 && left > 0.3) r.pitPlan = true;
+      if (!r.pitPlan && r.fuelOn && r.fuel < left * 1.02 && r.fuel < 1.4 && left > 0.3) r.pitPlan = true;
+      if (!r.pitPlan && r.repairable && (r.dmg > 0.3 || r.wearAdd > 0.45) && left > 2.5) r.pitPlan = true;
       if (r.pitPlan) {
         var pc = track.pit[0] + 6, d = ((pc - pi + n) % n) * SIM_DS;
         if (pi >= track.pit[0] && pi <= track.pit[1]) tgt = 0;
         else tgt = Math.min(tgt, Math.max(0.12, st.kBrake * 0.8 * d));
-        if (r.pitting && r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) { r.pitPlan = false; }
+        if (r.pitting && (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && r.dmg < 0.02 && r.wearAdd < 0.06) { r.pitPlan = false; }
       }
     }
     if (r.followCap != null) tgt = Math.min(tgt, r.followCap);
@@ -266,10 +290,11 @@ function stepRacer(r, track, dt, t, rnd) {
     if (r.cut > 0) { r.cut -= dt; thr = 0; }
     else if (rnd() < dt * (st.braid - 0.3) * 4) { r.cut = 0.06 + rnd() * 0.1; r.cutEv = true; }
   }
-  var target = thr * st.vmax;
+  var dmgP = 1 - 0.09 * r.dmg; // motor y transmisión tocados
+  var target = thr * st.vmax * dmgP;
   var massF = r.fuelOn ? 1 + Math.max(0, r.fuel) * 0.018 : 1; // el depósito lleno pesa
   if (r.airT > 0) { r.airT -= dt; thr = 0; target = r.v; } // en el aire: las ruedas no empujan
-  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc / massF * (target - r.v) : st.kBrake / Math.sqrt(massF) * (target - r.v) - 0.15;
+  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) : st.kBrake / Math.sqrt(massF) * (target - r.v) - 0.15;
   // pendientes del puente: cuesta arriba frena, cuesta abajo empuja
   var i1 = (r.idx + 1) % L.n; a -= 2.4 * (L.z[i1] - L.z[r.idx]) / SIM_DS;
   if (target > r.v && r.v < 0.25) a = Math.max(a, st.kAcc * 0.6 * thr); // arranque
@@ -283,7 +308,7 @@ function stepRacer(r, track, dt, t, rnd) {
   // fuerza lateral vs agarre
   if (track.feat[smp.i] === 'mud') r.v *= 1 - 0.45 * dt; // el barro frena
   var lat = r.v * r.v * Math.abs(smp.k);
-  var ratio = r.airT > 0 ? 0 : lat / (st.grip * track.gm[smp.i]);
+  var ratio = r.airT > 0 ? 0 : lat / (racerGrip(r) * track.gm[smp.i]);
   // badén / salto: si llegas rápido, el coche vuela y al caer puede cruzarse
   if (track.humps.length && !r.airT) for (var hj = 0; hj < track.humps.length; hj++) {
     var hp = track.humps[hj];
@@ -305,11 +330,14 @@ function stepRacer(r, track, dt, t, rnd) {
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;
   var abs = Math.abs(r.slide);
+  // neumático: se gasta al rodar y mucho más cuanto más derrapas (y si va tocado, roza)
+  r.wearAdd += ds / L.len * 0.012 * r.tyreF * (0.8 + 7 * Math.min(0.4, abs) + 0.6 * r.dmg);
   if (abs > 0.015) r.v *= 1 - Math.min(0.5, (0.08 + abs * 0.75 + Math.max(0, ex) * 0.45) * dt);
   var ev = null;
   if (abs > st.slideMax) {
-    // demasiado cruzado: ¡fuera!
+    // demasiado cruzado: ¡fuera! Cuanto más rápido, más se rompe
     r.offs++;
+    addDamage(r, 0.035 + 0.07 * Math.min(1, r.v / st.vmax));
     var sd = r.slide > 0 ? r.slideDir : -r.slideDir;
     var yaw0 = smp.h + r.slide * r.slideDir;
     r.off = { t: 0, x: smp.x, y: smp.y, dir: smp.h - sd * 0.25, v: r.v * 0.95, rot: yaw0, spin: sd * (5 + r.v * 5), z: 0, baseZ: smp.z || 0 };
@@ -317,10 +345,13 @@ function stepRacer(r, track, dt, t, rnd) {
     ev = 'off';
   } else if (abs > 0.03) ev = 'slide';
   if (ex <= 0 && abs < 0.004 && Math.abs(r.slideW) < 0.03) { r.slide = 0; r.slideW = 0; }
-  // repostaje: parado dentro del box de boxes
-  if (r.fuelOn && !r.finished && r.idx >= track.pit[0] && r.idx <= track.pit[1] && r.v < 0.04 && r.fuel < r.tank) {
+  // boxes: parado dentro del box se reposta y, en carreras largas, se repara y se cambian neumáticos
+  var inBox = !r.finished && r.idx >= track.pit[0] && r.idx <= track.pit[1] && r.v < 0.04;
+  var needFuel = r.fuelOn && r.fuel < r.tank, needFix = r.repairable && (r.dmg > 0.01 || r.wearAdd > 0.05);
+  if (inBox && (needFuel || needFix)) {
     if (!r.pitting) { r.pitting = true; r.stops++; ev = 'pit'; }
-    r.fuel = Math.min(r.tank, r.fuel + 2.2 * dt);
+    if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * dt);
+    if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * dt); }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';
   r._lapped = lapped;
@@ -332,6 +363,7 @@ function knockOff(r, track) {
   if (r.off) return;
   var L = track.lanes[r.lane], smp = laneSample(L, r.s, r.idx), sd = r.slideDir || 1;
   r.offs++;
+  addDamage(r, 0.06 + 0.06 * Math.min(1, r.v / r.st.vmax));
   r.off = { t: 0, x: smp.x, y: smp.y, dir: smp.h - sd * 0.6, v: Math.max(0.3, r.v * 0.8), rot: smp.h, spin: sd * (7 + r.v * 4), z: 0, baseZ: smp.z || 0 };
   r.v = 0; r.slide = 0; r.slideW = 0; r.pitting = false;
 }

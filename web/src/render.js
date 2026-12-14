@@ -689,7 +689,7 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
   var spr = carSprite(r.car, ppm, r.custom);
   if (ghost) { spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, a.h * CAR_VIS, pose.yaw, dpr, 0.38); baseT(g, dpr); return; }
   var h = a.h * CAR_VIS, z = pose.z;
-  spriteAt(g, cam, spr, spr.sil, pose.x + 0.012 + z * 0.4, pose.y + 0.016 + z * 0.5, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.12, 0.38 - z * 2));
+  spriteAt(g, cam, spr, spr.sil, pose.x + SHADOW.x + z * 0.4, pose.y + SHADOW.y + z * 0.5, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.12, SHADOW.a - z * 2));
   // estela de velocidad: cuanto más rápido, más se nota
   if (r.st && r.v > 0) {
     var sf = r.v / r.st.vmax;
@@ -933,13 +933,39 @@ function tiltShift(g, w, h) {
   t.globalCompositeOperation = 'source-over';
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(TS.cv, 0, 0, w, h);
 }
-// gradación: luces cálidas y sombras frías de día; azul de noche
-function colorGrade(g, w, h, night) {
+// gradación según la hora: mañana clara y limpia, atardecer dorado de sol bajo, noche azul
+var SHADOW = { x: 0.012, y: 0.016, a: 0.38 };
+function setTimeOfDay(tod) {
+  SHADOW = tod === 'dusk' ? { x: 0.085, y: 0.034, a: 0.3 } : tod === 'night' ? { x: 0.006, y: 0.008, a: 0.3 } : { x: 0.012, y: 0.016, a: 0.4 };
+}
+function colorGrade(g, w, h, tod) {
+  if (tod === true) tod = 'night'; else if (!tod) tod = 'day';
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = 'soft-light';
-  var gr = g.createLinearGradient(0, 0, w * 0.6, h);
-  if (night) { gr.addColorStop(0, 'rgba(90,130,255,0.35)'); gr.addColorStop(1, 'rgba(20,30,90,0.4)'); }
-  else { gr.addColorStop(0, 'rgba(255,214,150,0.45)'); gr.addColorStop(1, 'rgba(60,90,150,0.35)'); }
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  var gr;
+  if (tod === 'night') {
+    g.globalCompositeOperation = 'soft-light';
+    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(90,130,255,0.35)'); gr.addColorStop(1, 'rgba(20,30,90,0.4)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  } else if (tod === 'dusk') {
+    // sol bajo por la izquierda: todo se tiñe de ámbar, las sombras tiran a malva y baja la luz
+    g.globalCompositeOperation = 'multiply';
+    gr = g.createLinearGradient(0, 0, w, h * 0.7); gr.addColorStop(0, 'rgb(255,232,196)'); gr.addColorStop(0.55, 'rgb(250,196,158)'); gr.addColorStop(1, 'rgb(186,150,196)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'soft-light';
+    gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,160,60,0.8)'); gr.addColorStop(0.6, 'rgba(255,110,80,0.45)'); gr.addColorStop(1, 'rgba(120,70,170,0.5)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // resplandor del sol entrando por la ventana
+    g.globalCompositeOperation = 'lighter';
+    var sg = g.createRadialGradient(-w * 0.05, h * 0.12, 0, -w * 0.05, h * 0.12, Math.max(w, h) * 0.75);
+    sg.addColorStop(0, 'rgba(255,180,80,0.42)'); sg.addColorStop(0.45, 'rgba(255,130,60,0.14)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sg; g.fillRect(0, 0, w, h);
+  } else {
+    // mañana: luz blanca, limpia y abundante
+    g.globalCompositeOperation = 'soft-light';
+    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,246,225,0.5)'); gr.addColorStop(1, 'rgba(150,190,240,0.3)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'screen';
+    g.fillStyle = 'rgba(255,252,240,0.07)'; g.fillRect(0, 0, w, h);
+  }
   g.globalCompositeOperation = 'source-over';
 }

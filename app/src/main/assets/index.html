@@ -275,6 +275,8 @@ h3::before{content:'';width:14px;height:6px;background:var(--red);transform:skew
 .pi{border-bottom-color:#16304D}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .top .ttl:empty{display:none}
+
+#hCar{font-size:9.5px;letter-spacing:1px;color:#8fd6a8;white-space:nowrap}#hCar .mid{color:#ffc400}#hCar .bad{color:#ff5a3c}
 </style>
 </head>
 <body>
@@ -300,7 +302,7 @@ h3::before{content:'';width:14px;height:6px;background:var(--red);transform:skew
   <div id="replayBar"><span>● REPETICIÓN</span><button class="btn small ghost" id="btnPhoto">📸</button><button class="btn small" id="btnSkip">Saltar ›</button></div>
   <div id="photoFlash"></div>
   <div id="trigger">
-    <div class="glabel">CARGA EN CURVA <div class="gbar"><i id="gload"></i></div></div>
+    <div class="glabel">CARGA EN CURVA <div class="gbar"><i id="gload"></i></div><span id="hCar"></span></div>
     <div class="tlabel"><span>GATILLO <b id="tVal">0%</b></span><span class="spd"><b id="hSpd">0</b> km/h <span class="sbar"><i id="spdFill"></i></span></span></div>
     <div id="tRail"><div id="tFill"></div><div id="tKnob"></div><div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="thint">desliza → acelera · suelta = freno</div>
@@ -311,15 +313,16 @@ h3::before{content:'';width:14px;height:6px;background:var(--red);transform:skew
 <div id="toast"></div>
 <script>// ===== DATOS: coches, clases, circuitos, campeonatos =====
 var CLASSES = {
-  KART: { name: 'Karting', grip: 4.9, brake: 3.6, price: 1500, upg: 80 },
-  CAM: { name: 'Camiones', grip: 3.7, brake: 2.8, price: 5200, upg: 300 },
-  RAID: { name: 'Rally Raid', grip: 4.3, brake: 3.0, price: 9000, upg: 520 },
-  CLA: { name: 'Clásicos', grip: 3.9, brake: 3.0, price: 1000, upg: 90 },
-  TUR: { name: 'Turismos', grip: 4.4, brake: 3.2, price: 3800, upg: 260 },
-  RAL: { name: 'Rally', grip: 4.6, brake: 3.3, price: 7000, upg: 450 },
-  GT:  { name: 'GT', grip: 5.2, brake: 3.5, price: 14000, upg: 850 },
-  PRO: { name: 'Prototipos', grip: 5.9, brake: 3.8, price: 26000, upg: 1500 },
-  F:   { name: 'Fórmula', grip: 6.6, brake: 4.1, price: 46000, upg: 2600 }
+  // spd: ritmo de la clase. Las primeras van más despacio para aprender; las rápidas corren en circuitos más grandes
+  KART: { name: 'Karting', grip: 4.9, brake: 3.6, price: 1500, upg: 80, spd: 0.66 },
+  CAM: { name: 'Camiones', grip: 3.7, brake: 2.8, price: 5200, upg: 300, spd: 0.72 },
+  RAID: { name: 'Rally Raid', grip: 4.3, brake: 3.0, price: 9000, upg: 520, spd: 0.78 },
+  CLA: { name: 'Clásicos', grip: 3.9, brake: 3.0, price: 1000, upg: 90, spd: 0.66 },
+  TUR: { name: 'Turismos', grip: 4.4, brake: 3.2, price: 3800, upg: 260, spd: 0.72 },
+  RAL: { name: 'Rally', grip: 4.6, brake: 3.3, price: 7000, upg: 450, spd: 0.78 },
+  GT:  { name: 'GT', grip: 5.2, brake: 3.5, price: 14000, upg: 850, spd: 0.85 },
+  PRO: { name: 'Prototipos', grip: 5.9, brake: 3.8, price: 26000, upg: 1500, spd: 0.91 },
+  F:   { name: 'Fórmula', grip: 6.6, brake: 4.1, price: 46000, upg: 2600, spd: 0.96 }
 };
 var CLASS_ORDER = ['KART', 'CLA', 'TUR', 'CAM', 'RAL', 'RAID', 'GT', 'PRO', 'F'];
 
@@ -615,62 +618,62 @@ var TRACKS = [
 // cls: clase permitida, model: id de coche (monomarca). lvl: fracción de potencial que usan los rivales.
 // skill: precisión de la IA (1 = al límite de agarre). prize: premio al 1º por carrera. bonus: premio al campeón.
 var CHAMPS = [
-  { id: 'ini', name: 'Copa Iniciación', cls: 'CLA', req: null, fee: 0, tracks: ['horquilla', 'ocho', 'judia', 'herradura', 'salon'], laps: 6, lvl: 0.15, skill: 0.89, prize: 450, bonus: 1200 },
-  { id: 'mini', name: 'Trofeo Mini Cooper', model: 0, req: 'ini', fee: 250, tracks: ['judia', 'puente8', 'ocho', 'salto', 'desvan', 'herradura'], laps: 7, lvl: 0.55, skill: 0.93, prize: 650, bonus: 2500 },
-  { id: 'clapro', name: 'Clásicos Pro', cls: 'CLA', req: 'ini', fee: 400, tracks: ['herradura', 'pasillo', 'desvan', 'serpiente', 'embudo', 'mesa'], laps: 7, lvl: 0.6, skill: 0.94, prize: 900, bonus: 3500 },
-  { id: 'cla_sm', name: 'Clásicos Sin Imán', cls: 'CLA', noMag: true, req: 'clapro', fee: 700, tracks: ['ovalo', 'judia', 'nieve', 'ocho', 'salon'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1200, bonus: 4200 },
-  { id: 'clio', name: 'Copa Clio', model: 12, req: 'clapro', fee: 900, tracks: ['judia', 'montana', 'desvan', 'anillo', 'salon'], laps: 7, lvl: 0.45, skill: 0.93, prize: 1500, bonus: 5000 },
-  { id: 'tcr', name: 'Turismos TCR', cls: 'TUR', req: 'clapro', fee: 1200, tracks: ['salon', 'pasillo', 'mesa', 'salto', 'desvan', 'anillo'], laps: 7, lvl: 0.4, skill: 0.93, prize: 1900, bonus: 6500 },
-  { id: 'leon', name: 'Copa León', model: 13, req: 'tcr', fee: 1600, tracks: ['herradura', 'embudo', 'anillo', 'mesa', 'serpiente'], laps: 8, lvl: 0.6, skill: 0.95, prize: 2400, bonus: 8000 },
-  { id: 'dtm', name: 'DTM Leyendas', cls: 'TUR', req: 'tcr', fee: 2200, tracks: ['mesa', 'cisne', 'nordschleife', 'granpremio', 'serpiente', 'monza'], laps: 8, lvl: 0.7, skill: 0.95, prize: 3000, bonus: 11000 },
-  { id: 'tur_sm', name: 'Turismos Sin Imán', cls: 'TUR', noMag: true, req: 'dtm', fee: 3000, tracks: ['herradura', 'nieve', 'ocho', 'salon', 'judia'], laps: 7, lvl: 0.7, skill: 0.95, prize: 4300, bonus: 15000 },
-  { id: 'grb', name: 'Rally Grupo B', cls: 'RAL', req: 'dtm', fee: 3200, tracks: ['desvan', 'salto', 'nordschleife', 'anillo', 'nieve'], laps: 7, lvl: 0.5, skill: 0.94, prize: 4200, bonus: 14000 },
-  { id: 'wrc', name: 'Mundial de Rally', cls: 'RAL', req: 'grb', fee: 4500, tracks: ['nordschleife', 'salto', 'mesa', 'nieve', 'anillo', 'serpiente'], laps: 8, lvl: 0.75, skill: 0.96, prize: 5600, bonus: 20000 },
-  { id: 'gtopen', name: 'GT Open', cls: 'GT', req: 'wrc', fee: 7000, tracks: ['mesa', 'cisne', 'anillo', 'monza', 'granpremio', 'nordschleife'], laps: 8, lvl: 0.5, skill: 0.95, prize: 8500, bonus: 30000 },
-  { id: 'gt_sm', name: 'GT Sin Imán', cls: 'GT', noMag: true, req: 'gtopen', fee: 10000, tracks: ['salon', 'embudo', 'herradura', 'pasillo'], laps: 8, lvl: 0.75, skill: 0.96, prize: 13000, bonus: 45000 },
-  { id: 'carrera', name: 'Porsche Carrera Cup', model: 40, req: 'gtopen', fee: 8000, tracks: ['anillo', 'granpremio', 'nordschleife', 'mesa', 'serpiente'], laps: 8, lvl: 0.7, skill: 0.96, prize: 9500, bonus: 34000 },
-  { id: 'ferrari', name: 'Ferrari Challenge', model: 41, req: 'gtopen', fee: 9000, tracks: ['monza', 'embudo', 'mesa', 'anillo', 'nordschleife'], laps: 8, lvl: 0.7, skill: 0.96, prize: 10500, bonus: 38000 },
-  { id: 'lambo', name: 'Lamborghini Super Trofeo', model: 42, req: 'gtopen', fee: 9000, tracks: ['nordschleife', 'serpiente', 'granpremio', 'anillo', 'monza'], laps: 8, lvl: 0.75, skill: 0.965, prize: 10500, bonus: 38000 },
-  { id: 'gtwc', name: 'GT World Challenge', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['nordschleife', 'monza', 'mesa', 'anillo', 'serpiente'], laps: 12, tank: 7, lvl: 0.85, skill: 0.97, prize: 14000, bonus: 50000 },
-  { id: 'lemans', name: 'Leyendas de Le Mans', cls: 'PRO', req: 'gtwc', fee: 18000, tracks: ['monza', 'mesa', 'nordschleife', 'anillo', 'granpremio'], laps: 12, tank: 7, lvl: 0.6, skill: 0.96, prize: 22000, bonus: 80000 },
-  { id: 'pro_sm', name: 'Leyendas Sin Imán', cls: 'PRO', noMag: true, req: 'lemans', fee: 22000, tracks: ['herradura', 'embudo', 'judia', 'salon'], laps: 8, lvl: 0.7, skill: 0.965, prize: 30000, bonus: 100000 },
-  { id: 'wec', name: 'Hypercar WEC', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['nordschleife', 'pasillo', 'monza', 'anillo', 'mesa', 'serpiente'], laps: 14, tank: 8, lvl: 0.85, skill: 0.97, prize: 30000, bonus: 110000 },
-  { id: 'fclas', name: 'Fórmula Clásica', cls: 'F', req: 'wec', fee: 35000, tracks: ['monza', 'anillo', 'nordschleife', 'mesa'], laps: 10, lvl: 0.7, skill: 0.97, prize: 42000, bonus: 150000 },
-  { id: 'f_sm', name: 'Fórmula Vintage Sin Imán', cls: 'F', noMag: true, req: 'fclas', fee: 40000, tracks: ['judia', 'embudo', 'salon', 'herradura', 'ocho'], laps: 8, lvl: 0.75, skill: 0.97, prize: 55000, bonus: 200000 },
-  { id: 'f1', name: 'Gran Premio Mundial', cls: 'F', req: 'fclas', fee: 50000, tracks: ['nordschleife', 'monza', 'granpremio', 'cisne', 'mesa', 'embudo', 'anillo', 'serpiente'], laps: 12, tank: 7, lvl: 0.9, skill: 0.975, prize: 60000, bonus: 300000 }
+  { id: 'ini', name: 'Copa Iniciación', cls: 'CLA', req: null, fee: 0, tracks: ['horquilla@1.36', 'ocho', 'judia', 'herradura@0.68', 'salon'], laps: 6, lvl: 0.15, skill: 0.89, prize: 450, bonus: 1200 },
+  { id: 'mini', name: 'Trofeo Mini Cooper', model: 0, req: 'ini', fee: 250, tracks: ['judia@1.26', 'puente8@1.58', 'ocho@1.29', 'salto@1.14', 'desvan@0.73', 'herradura@0.82'], laps: 7, lvl: 0.55, skill: 0.93, prize: 650, bonus: 2500 },
+  { id: 'clapro', name: 'Clásicos Pro', cls: 'CLA', req: 'ini', fee: 400, tracks: ['herradura@0.79', 'pasillo@0.85', 'desvan@0.70', 'serpiente@0.74', 'embudo@0.88', 'mesa@0.64'], laps: 7, lvl: 0.6, skill: 0.94, prize: 900, bonus: 3500 },
+  { id: 'cla_sm', name: 'Clásicos Sin Imán', cls: 'CLA', noMag: true, req: 'clapro', fee: 700, tracks: ['ovalo@1.27', 'judia@0.80', 'nieve@0.86', 'ocho@0.77', 'salon@0.77'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1200, bonus: 4200 },
+  { id: 'clio', name: 'Copa Clio', model: 12, req: 'clapro', fee: 900, tracks: ['judia@1.65', 'montana@2.26', 'desvan', 'anillo@0.87', 'salon@1.52'], laps: 7, lvl: 0.45, skill: 0.93, prize: 1500, bonus: 5000 },
+  { id: 'tcr', name: 'Turismos TCR', cls: 'TUR', req: 'clapro', fee: 1200, tracks: ['salon@1.57', 'pasillo@1.17', 'mesa@0.91', 'salto@1.55', 'desvan', 'anillo@0.90'], laps: 7, lvl: 0.4, skill: 0.93, prize: 1900, bonus: 6500 },
+  { id: 'leon', name: 'Copa León', model: 13, req: 'tcr', fee: 1600, tracks: ['herradura@1.22', 'embudo@1.41', 'anillo', 'mesa', 'serpiente@1.14'], laps: 8, lvl: 0.6, skill: 0.95, prize: 2400, bonus: 8000 },
+  { id: 'dtm', name: 'DTM Leyendas', cls: 'TUR', req: 'tcr', fee: 2200, tracks: ['mesa', 'cisne@1.13', 'nordschleife@0.87', 'granpremio@1.44', 'serpiente@1.15', 'monza@1.41'], laps: 8, lvl: 0.7, skill: 0.95, prize: 3000, bonus: 11000 },
+  { id: 'tur_sm', name: 'Turismos Sin Imán', cls: 'TUR', noMag: true, req: 'dtm', fee: 3000, tracks: ['herradura@0.80', 'nieve@1.35', 'ocho@1.19', 'salon@1.19', 'judia@1.25'], laps: 7, lvl: 0.7, skill: 0.95, prize: 4300, bonus: 15000 },
+  { id: 'grb', name: 'Rally Grupo B', cls: 'RAL', req: 'dtm', fee: 3200, tracks: ['desvan@1.35', 'salto@2.05', 'nordschleife', 'anillo@1.21', 'nieve@2.46'], laps: 7, lvl: 0.5, skill: 0.94, prize: 4200, bonus: 14000 },
+  { id: 'wrc', name: 'Mundial de Rally', cls: 'RAL', req: 'grb', fee: 4500, tracks: ['nordschleife@1.14', 'salto@2.15', 'mesa@1.28', 'nieve@2.61', 'anillo@1.28', 'serpiente@1.54'], laps: 8, lvl: 0.75, skill: 0.96, prize: 5600, bonus: 20000 },
+  { id: 'gtopen', name: 'GT Open', cls: 'GT', req: 'wrc', fee: 7000, tracks: ['mesa@1.74', 'cisne@1.89', 'anillo@1.73', 'monza@2.28', 'granpremio@2.49', 'nordschleife@1.55'], laps: 8, lvl: 0.5, skill: 0.95, prize: 8500, bonus: 30000 },
+  { id: 'gt_sm', name: 'GT Sin Imán', cls: 'GT', noMag: true, req: 'gtopen', fee: 10000, tracks: ['salon@2.23', 'embudo@1.90', 'herradura@1.58', 'pasillo@1.70'], laps: 8, lvl: 0.75, skill: 0.96, prize: 13000, bonus: 45000 },
+  { id: 'carrera', name: 'Porsche Carrera Cup', model: 40, req: 'gtopen', fee: 8000, tracks: ['anillo@1.80', 'granpremio@2.55', 'nordschleife@1.62', 'mesa@1.80', 'serpiente@2.22'], laps: 8, lvl: 0.7, skill: 0.96, prize: 9500, bonus: 34000 },
+  { id: 'ferrari', name: 'Ferrari Challenge', model: 41, req: 'gtopen', fee: 9000, tracks: ['monza@2.34', 'embudo@2.57', 'mesa@1.81', 'anillo@1.80', 'nordschleife@1.61'], laps: 8, lvl: 0.7, skill: 0.96, prize: 10500, bonus: 38000 },
+  { id: 'lambo', name: 'Lamborghini Super Trofeo', model: 42, req: 'gtopen', fee: 9000, tracks: ['nordschleife@1.61', 'serpiente@2.17', 'granpremio@2.56', 'anillo@1.79', 'monza@2.33'], laps: 8, lvl: 0.75, skill: 0.965, prize: 10500, bonus: 38000 },
+  { id: 'gtwc', name: 'GT World Challenge', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['nordschleife@1.65', 'monza@2.35', 'mesa@1.83', 'anillo@1.83', 'serpiente@2.25'], laps: 12, tank: 7, lvl: 0.85, skill: 0.97, prize: 14000, bonus: 50000 },
+  { id: 'lemans', name: 'Leyendas de Le Mans', cls: 'PRO', req: 'gtwc', fee: 18000, tracks: ['monza@3.00', 'mesa@2.42', 'nordschleife@2.20', 'anillo@2.42', 'granpremio@3.38'], laps: 12, tank: 7, lvl: 0.6, skill: 0.96, prize: 22000, bonus: 80000 },
+  { id: 'pro_sm', name: 'Leyendas Sin Imán', cls: 'PRO', noMag: true, req: 'lemans', fee: 22000, tracks: ['herradura@2.28', 'embudo@2.72', 'judia@3.33', 'salon@3.12'], laps: 8, lvl: 0.7, skill: 0.965, prize: 30000, bonus: 100000 },
+  { id: 'wec', name: 'Hypercar WEC', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['nordschleife@2.32', 'pasillo@3.05', 'monza@3.14', 'anillo@2.56', 'mesa@2.55', 'serpiente@3.21'], laps: 14, tank: 8, lvl: 0.85, skill: 0.97, prize: 30000, bonus: 110000 },
+  { id: 'fclas', name: 'Fórmula Clásica', cls: 'F', req: 'wec', fee: 35000, tracks: ['monza@3.60', 'anillo@3.02', 'nordschleife@2.75', 'mesa@3.02'], laps: 10, lvl: 0.7, skill: 0.97, prize: 42000, bonus: 150000 },
+  { id: 'f_sm', name: 'Fórmula Vintage Sin Imán', cls: 'F', noMag: true, req: 'fclas', fee: 40000, tracks: ['judia@3.60', 'embudo@3.41', 'salon@3.60', 'herradura@2.90', 'ocho@3.60'], laps: 8, lvl: 0.75, skill: 0.97, prize: 55000, bonus: 200000 },
+  { id: 'f1', name: 'Gran Premio Mundial', cls: 'F', req: 'fclas', fee: 50000, tracks: ['nordschleife@2.83', 'monza@3.60', 'granpremio@3.60', 'cisne@3.23', 'mesa@3.10', 'embudo@3.60', 'anillo@3.10', 'serpiente@3.60'], laps: 12, tank: 7, lvl: 0.9, skill: 0.975, prize: 60000, bonus: 300000 }
 ,
   // ----- Copas temáticas -----
-  { id: 'vel_cla', cup: 'vel', name: 'Copa Velocidad Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['superoval', 'autodromo', 'monza', 'pasillo', 'trioval'], laps: 7, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
-  { id: 'tec_cla', cup: 'tec', name: 'Copa Técnica Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['laberinto', 'horquilla', 'montecarlo', 'embudo', 'salon'], laps: 6, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
-  { id: 'ral_cla', cup: 'ral', name: 'Copa Rally Clásicos', cls: 'CLA', req: 'clapro', fee: 600, tracks: ['tobogan', 'safari', 'salto', 'nieve', 'desvan'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1100, bonus: 4000 },
-  { id: 'vel_tur', cup: 'vel', name: 'Copa Velocidad Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['superoval', 'trioval', 'autodromo', 'monza', 'pasillo'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
-  { id: 'tec_tur', cup: 'tec', name: 'Copa Técnica Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['laberinto', 'montecarlo', 'horquilla', 'embudo', 'granpremio'], laps: 7, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
-  { id: 'ral_ral', cup: 'ral', name: 'Copa Rally Mundial', cls: 'RAL', req: 'grb', fee: 4000, tracks: ['tobogan', 'safari', 'salto', 'nieve', 'serpiente', 'granpremio'], laps: 7, lvl: 0.65, skill: 0.95, prize: 5000, bonus: 17000 },
-  { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan', 'safari', 'nieve', 'salto'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
-  { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval', 'trioval', 'autodromo', 'monza', 'pasillo'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
-  { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo', 'embudo', 'granpremio', 'tobogan', 'pasillo'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
+  { id: 'vel_cla', cup: 'vel', name: 'Copa Velocidad Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['superoval', 'autodromo', 'monza', 'pasillo@0.82', 'trioval@1.17'], laps: 7, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
+  { id: 'tec_cla', cup: 'tec', name: 'Copa Técnica Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['laberinto@1.18', 'horquilla@1.49', 'montecarlo@0.66', 'embudo@0.84', 'salon'], laps: 6, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
+  { id: 'ral_cla', cup: 'ral', name: 'Copa Rally Clásicos', cls: 'CLA', req: 'clapro', fee: 600, tracks: ['tobogan', 'safari', 'salto', 'nieve@1.32', 'desvan@0.70'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1100, bonus: 4000 },
+  { id: 'vel_tur', cup: 'vel', name: 'Copa Velocidad Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['superoval@1.56', 'trioval@1.73', 'autodromo@1.61', 'monza@1.39', 'pasillo@1.24'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
+  { id: 'tec_tur', cup: 'tec', name: 'Copa Técnica Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['laberinto@1.84', 'montecarlo', 'horquilla@2.23', 'embudo@1.36', 'granpremio@1.38'], laps: 7, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
+  { id: 'ral_ral', cup: 'ral', name: 'Copa Rally Mundial', cls: 'RAL', req: 'grb', fee: 4000, tracks: ['tobogan@1.94', 'safari@2.11', 'salto@2.09', 'nieve@2.53', 'serpiente@1.48', 'granpremio@1.81'], laps: 7, lvl: 0.65, skill: 0.95, prize: 5000, bonus: 17000 },
+  { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan@1.41', 'safari@1.48', 'nieve@1.76', 'salto@1.54'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
+  { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.57', 'trioval@2.88', 'autodromo@2.88', 'monza@2.31', 'pasillo@2.18'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
+  { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.56'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
   // ----- Digital (Advance): 8 coches, 2 carriles, cambios de carril -----
-  { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin', 'd_sierra', 'd_ciudad', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
-  { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra', 'd_costa', 'd_gran', 'd_ciudad'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
-  { id: 'dig_gt', cup: 'dig', digital: true, name: 'Digital GT', cls: 'GT', req: 'gtopen', fee: 5500, tracks: ['d_gran', 'd_costa', 'd_sierra', 'd_ocho'], laps: 9, lvl: 0.7, skill: 0.96, prize: 12500, bonus: 44000 },
-  { id: 'dig_f', cup: 'dig', digital: true, name: 'Digital Fórmula', cls: 'F', req: 'fclas', fee: 24000, tracks: ['d_gran', 'd_costa', 'd_sierra'], laps: 10, lvl: 0.8, skill: 0.97, prize: 55000, bonus: 200000 },
+  { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin@0.85', 'd_sierra@0.71', 'd_ciudad@0.63', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
+  { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra@1.14', 'd_costa@1.32', 'd_gran@1.22', 'd_ciudad'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
+  { id: 'dig_gt', cup: 'dig', digital: true, name: 'Digital GT', cls: 'GT', req: 'gtopen', fee: 5500, tracks: ['d_gran@2.25', 'd_costa@2.41', 'd_sierra@2.24', 'd_ocho@2.73'], laps: 9, lvl: 0.7, skill: 0.96, prize: 12500, bonus: 44000 },
+  { id: 'dig_f', cup: 'dig', digital: true, name: 'Digital Fórmula', cls: 'F', req: 'fclas', fee: 24000, tracks: ['d_gran@3.60', 'd_costa@3.60', 'd_sierra@3.60'], laps: 10, lvl: 0.8, skill: 0.97, prize: 55000, bonus: 200000 },
   // ----- Clases nuevas -----
-  { id: 'kart', cup: 'tec', name: 'Copa Karting', cls: 'KART', req: null, fee: 0, tracks: ['kartodromo', 'laberinto', 'montecarlo', 'herradura', 'judia'], laps: 7, lvl: 0.2, skill: 0.9, prize: 520, bonus: 1700 },
-  { id: 'kart_kz', cup: 'tec', name: 'Karting KZ Pro', cls: 'KART', req: 'kart', fee: 450, tracks: ['kartodromo', 'montecarlo', 'embudo', 'judia', 'herradura'], laps: 8, lvl: 0.6, skill: 0.94, prize: 950, bonus: 3600 },
-  { id: 'cam', cup: 'vel', name: 'Campeonato de Camiones', cls: 'CAM', req: 'tcr', fee: 2400, tracks: ['superoval', 'autodromo', 'mesa', 'pasillo', 'peralte'], laps: 7, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 12000 },
-  { id: 'raid', cup: 'ral', name: 'Rally Raid Dakar', cls: 'RAID', req: 'grb', fee: 5200, tracks: ['dakar', 'baja', 'tobogan', 'safari', 'salto'], laps: 6, lvl: 0.6, skill: 0.95, prize: 6200, bonus: 21000 },
-  { id: 'dig_end', cup: 'dig', digital: true, name: 'Digital Resistencia (3 min)', cls: 'GT', req: 'gtopen', fee: 6500, tracks: ['d_curvas', 'd_gran', 'd_costa'], laps: 999, timed: 180, tank: 6, lvl: 0.7, skill: 0.96, prize: 15000, bonus: 52000 },
+  { id: 'kart', cup: 'tec', name: 'Copa Karting', cls: 'KART', req: null, fee: 0, tracks: ['kartodromo@0.71', 'laberinto@1.56', 'montecarlo', 'herradura', 'judia@1.50'], laps: 7, lvl: 0.2, skill: 0.9, prize: 520, bonus: 1700 },
+  { id: 'kart_kz', cup: 'tec', name: 'Karting KZ Pro', cls: 'KART', req: 'kart', fee: 450, tracks: ['kartodromo@0.80', 'montecarlo', 'embudo@1.26', 'judia@1.64', 'herradura'], laps: 8, lvl: 0.6, skill: 0.94, prize: 950, bonus: 3600 },
+  { id: 'cam', cup: 'vel', name: 'Campeonato de Camiones', cls: 'CAM', req: 'tcr', fee: 2400, tracks: ['superoval@1.33', 'autodromo@1.29', 'mesa@0.75', 'pasillo', 'peralte@1.90'], laps: 7, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 12000 },
+  { id: 'raid', cup: 'ral', name: 'Rally Raid Dakar', cls: 'RAID', req: 'grb', fee: 5200, tracks: ['dakar@1.54', 'baja@1.76', 'tobogan@1.76', 'safari@1.91', 'salto@1.90'], laps: 6, lvl: 0.6, skill: 0.95, prize: 6200, bonus: 21000 },
+  { id: 'dig_end', cup: 'dig', digital: true, name: 'Digital Resistencia (3 min)', cls: 'GT', req: 'gtopen', fee: 6500, tracks: ['d_curvas@2.57', 'd_gran@2.25', 'd_costa@2.41'], laps: 999, timed: 180, tank: 6, lvl: 0.7, skill: 0.96, prize: 15000, bonus: 52000 },
   // ---- Circuitos del mundo (Scalextric Digital, 8 coches) ----
-  { id: 'w_cla', cup: 'real', digital: true, name: 'Históricos Europeos', cls: 'CLA', req: 'clapro', fee: 700, tracks: ['r_monza', 'r_spa', 'r_nurburgring', 'r_brandshatch', 'r_zandvoort', 'r_monaco'], laps: 3, lvl: 0.5, skill: 0.93, prize: 950, bonus: 3600 },
-  { id: 'w_esp', cup: 'real', digital: true, name: 'Campeonato de España', cls: 'CLA', req: 'w_cla', fee: 900, tracks: ['r_jarama', 'r_jerez', 'r_valencia', 'r_aragon', 'r_barcelona', 'r_madring'], laps: 3, lvl: 0.6, skill: 0.94, prize: 1150, bonus: 4300 },
-  { id: 'w_tur', cup: 'real', digital: true, name: 'Turismos: Gira Europea', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['r_hockenheim', 'r_estoril', 'r_hungaroring', 'r_redbullring', 'r_imola', 'r_magnycours'], laps: 3, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 13000 },
-  { id: 'w_tur2', cup: 'real', digital: true, name: 'Turismos: Gira Mundial', cls: 'TUR', req: 'w_tur', fee: 3000, tracks: ['r_macau', 'r_bathurst', 'r_longbeach', 'r_buenosaires', 'r_istanbul', 'r_sochi'], laps: 3, lvl: 0.65, skill: 0.95, prize: 4200, bonus: 16000 },
-  { id: 'w_gt', cup: 'real', digital: true, name: 'GT Mundial', cls: 'GT', req: 'gtopen', fee: 8000, tracks: ['r_spa', 'r_suzuka', 'r_bathurst', 'r_lagunaseca', 'r_paulricard', 'r_nurburgring', 'r_mugello'], laps: 3, lvl: 0.6, skill: 0.95, prize: 12500, bonus: 48000 },
-  { id: 'w_gt2', cup: 'real', digital: true, name: 'GT América', cls: 'GT', req: 'w_gt', fee: 9000, tracks: ['r_cota', 'r_watkinsglen', 'r_indianapolis', 'r_lagunaseca', 'r_miami', 'r_lasvegas', 'r_mexico'], laps: 3, lvl: 0.7, skill: 0.96, prize: 13500, bonus: 52000 },
-  { id: 'w_pro', cup: 'real', digital: true, name: 'Resistencia Mundial', cls: 'PRO', req: 'lemans', fee: 22000, tracks: ['r_cota', 'r_spa', 'r_lemans', 'r_suzuka', 'r_bahrain', 'r_losail', 'r_monza'], laps: 2, lvl: 0.65, skill: 0.96, prize: 27000, bonus: 100000 },
-  { id: 'w_f1', cup: 'real', digital: true, name: 'Mundial de Fórmula (I)', cls: 'F', req: 'fclas', fee: 40000, tracks: ['r_bahrain', 'r_jeddah', 'r_albertpark', 'r_suzuka', 'r_shanghai', 'r_miami', 'r_imola', 'r_monaco', 'r_montreal', 'r_barcelona', 'r_redbullring', 'r_silverstone'], laps: 3, lvl: 0.65, skill: 0.96, prize: 42000, bonus: 160000 },
-  { id: 'w_f2', cup: 'real', digital: true, name: 'Mundial de Fórmula (II)', cls: 'F', req: 'w_f1', fee: 45000, tracks: ['r_hungaroring', 'r_spa', 'r_zandvoort', 'r_monza', 'r_baku', 'r_singapore', 'r_cota', 'r_mexico', 'r_interlagos', 'r_lasvegas', 'r_losail', 'r_yasmarina'], laps: 3, lvl: 0.75, skill: 0.97, prize: 48000, bonus: 185000 },
-  { id: 'w_fcl', cup: 'real', digital: true, name: 'Leyendas de la Fórmula', cls: 'F', req: 'fclas', fee: 36000, tracks: ['r_kyalami', 'r_jacarepagua', 'r_buenosaires', 'r_estoril', 'r_magnycours', 'r_hockenheim', 'r_sepang', 'r_istanbul'], laps: 3, lvl: 0.6, skill: 0.95, prize: 44000, bonus: 160000 }
+  { id: 'w_cla', cup: 'real', digital: true, name: 'Históricos Europeos', cls: 'CLA', req: 'clapro', fee: 700, tracks: ['r_monza@0.36', 'r_spa@0.36', 'r_nurburgring@0.36', 'r_brandshatch@0.46', 'r_zandvoort@0.36', 'r_monaco@0.36'], laps: 3, lvl: 0.5, skill: 0.93, prize: 950, bonus: 3600 },
+  { id: 'w_esp', cup: 'real', digital: true, name: 'Campeonato de España', cls: 'CLA', req: 'w_cla', fee: 900, tracks: ['r_jarama@0.48', 'r_jerez@0.39', 'r_valencia@0.38', 'r_aragon@0.36', 'r_barcelona@0.36', 'r_madring@0.36'], laps: 3, lvl: 0.6, skill: 0.94, prize: 1150, bonus: 4300 },
+  { id: 'w_tur', cup: 'real', digital: true, name: 'Turismos: Gira Europea', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['r_hockenheim@0.75', 'r_estoril@0.62', 'r_hungaroring@0.65', 'r_redbullring@0.57', 'r_imola@0.55', 'r_magnycours@0.36'], laps: 3, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 13000 },
+  { id: 'w_tur2', cup: 'real', digital: true, name: 'Turismos: Gira Mundial', cls: 'TUR', req: 'w_tur', fee: 3000, tracks: ['r_macau@0.41', 'r_bathurst@0.36', 'r_longbeach', 'r_buenosaires@0.42', 'r_istanbul@0.44', 'r_sochi@0.36'], laps: 3, lvl: 0.65, skill: 0.95, prize: 4200, bonus: 16000 },
+  { id: 'w_gt', cup: 'real', digital: true, name: 'GT Mundial', cls: 'GT', req: 'gtopen', fee: 8000, tracks: ['r_spa@0.60', 'r_suzuka@0.36', 'r_bathurst@0.66', 'r_lagunaseca@2.18', 'r_paulricard@0.83', 'r_nurburgring@0.89', 'r_mugello@0.54'], laps: 3, lvl: 0.6, skill: 0.95, prize: 12500, bonus: 48000 },
+  { id: 'w_gt2', cup: 'real', digital: true, name: 'GT América', cls: 'GT', req: 'w_gt', fee: 9000, tracks: ['r_cota', 'r_watkinsglen@0.91', 'r_indianapolis@1.42', 'r_lagunaseca@2.22', 'r_miami@0.82', 'r_lasvegas@0.79', 'r_mexico@1.34'], laps: 3, lvl: 0.7, skill: 0.96, prize: 13500, bonus: 52000 },
+  { id: 'w_pro', cup: 'real', digital: true, name: 'Resistencia Mundial', cls: 'PRO', req: 'lemans', fee: 22000, tracks: ['r_cota@1.34', 'r_spa@0.89', 'r_lemans@0.37', 'r_suzuka@0.36', 'r_bahrain@1.39', 'r_losail', 'r_monza@1.26'], laps: 2, lvl: 0.65, skill: 0.96, prize: 27000, bonus: 100000 },
+  { id: 'w_f1', cup: 'real', digital: true, name: 'Mundial de Fórmula (I)', cls: 'F', req: 'fclas', fee: 40000, tracks: ['r_bahrain@1.72', 'r_jeddah', 'r_albertpark@1.43', 'r_suzuka@0.40', 'r_shanghai@0.70', 'r_miami@1.43', 'r_imola@1.77', 'r_monaco@1.11', 'r_montreal@2.37', 'r_barcelona@1.47', 'r_redbullring@1.89', 'r_silverstone@1.49'], laps: 3, lvl: 0.65, skill: 0.96, prize: 42000, bonus: 160000 },
+  { id: 'w_f2', cup: 'real', digital: true, name: 'Mundial de Fórmula (II)', cls: 'F', req: 'w_f1', fee: 45000, tracks: ['r_hungaroring@2.29', 'r_spa@1.14', 'r_zandvoort@2.10', 'r_monza@1.55', 'r_baku@1.45', 'r_singapore@1.53', 'r_cota@1.70', 'r_mexico@2.24', 'r_interlagos@2.13', 'r_lasvegas@1.37', 'r_losail@1.36', 'r_yasmarina@1.54'], laps: 3, lvl: 0.75, skill: 0.97, prize: 48000, bonus: 185000 },
+  { id: 'w_fcl', cup: 'real', digital: true, name: 'Leyendas de la Fórmula', cls: 'F', req: 'fclas', fee: 36000, tracks: ['r_kyalami@0.89', 'r_jacarepagua@1.49', 'r_buenosaires@1.45', 'r_estoril@2.06', 'r_magnycours', 'r_hockenheim@2.36', 'r_sepang@1.72', 'r_istanbul@1.56'], laps: 3, lvl: 0.6, skill: 0.95, prize: 44000, bonus: 160000 }
 ];
 
 var RIVAL_NAMES = ['Toni "Chispas" Vidal', 'Marta Ferrer', 'Paco Trencillas', 'Lucía Ortega', 'Raúl "El Imán" Soler', 'Nuria Blasco',
@@ -714,6 +717,45 @@ var GOALS = {
   noOff: 'Terminar sin ninguna salida', purple: 'Marcar 2 sectores lila (mejores de la carrera)', beatBest: 'Ganar al rival mejor clasificado'
 };
 var GOAL_PAY = { top3clean: 0.55, fastest: 0.45, win: 0.7, top2: 0.5, noOff: 0.35, purple: 0.5, beatBest: 0.45 };
+
+// ===== Motores reales de slot 1:32 (rpm en vacío y par de arranque a 12 V, datos de fabricante) =====
+// can: S = lata corta, L = lata larga (boxer), F = plano (Flat-6), N = estrecho (F1)
+var MOTORS = [
+  { id: 'sit-v12-19', brand: 'Slot.it', name: 'V12/3-19', rpm: 19500, tq: 130, can: 'S' },
+  { id: 'policar-dfv', brand: 'Policar', name: 'F1 DFV-25K', rpm: 24500, tq: 95, can: 'N' },
+  { id: 'nsr-shark20', brand: 'NSR', name: 'Shark EVO 20K', rpm: 20000, tq: 150, can: 'S' },
+  { id: 'sit-v12-21', brand: 'Slot.it', name: 'V12/4 21K', rpm: 21000, tq: 150, can: 'S' },
+  { id: 'nsr-shark215', brand: 'NSR', name: 'Shark EVO 21.5', rpm: 21900, tq: 164, can: 'S' },
+  { id: 'sit-v123-215', brand: 'Slot.it', name: 'V12/3 21.5K', rpm: 21500, tq: 170, can: 'S' },
+  { id: 'ts-mach21', brand: 'Thunderslot', name: 'Mach 21.5K', rpm: 21500, tq: 175, can: 'S' },
+  { id: 'sit-v12-23', brand: 'Slot.it', name: 'V12/4 23K', rpm: 23000, tq: 170, can: 'S' },
+  { id: 'nsr-shark25', brand: 'NSR', name: 'Shark EVO 25', rpm: 25000, tq: 180, can: 'S' },
+  { id: 'sit-v123-25', brand: 'Slot.it', name: 'V12/3 25K', rpm: 25000, tq: 180, can: 'S' },
+  { id: 'sit-v123-29', brand: 'Slot.it', name: 'V12/3 29K', rpm: 29000, tq: 160, can: 'S' },
+  { id: 'nsr-shark28', brand: 'NSR', name: 'Shark EVO 28K', rpm: 28000, tq: 200, can: 'S' },
+  { id: 'nsr-shark32', brand: 'NSR', name: 'Shark EVO 32K', rpm: 32000, tq: 210, can: 'S' },
+  { id: 'sit-flat6-205', brand: 'Slot.it', name: 'Flat-6 20.5K', rpm: 20500, tq: 200, can: 'F' },
+  { id: 'sit-flat6r-22', brand: 'Slot.it', name: 'Flat-6 R 22K', rpm: 22000, tq: 220, can: 'F' },
+  { id: 'sit-flat6s-225', brand: 'Slot.it', name: 'Flat-6 S 22.5K', rpm: 22500, tq: 230, can: 'F' },
+  { id: 'sit-flat6rs-25', brand: 'Slot.it', name: 'Flat-6 RS 25K', rpm: 25000, tq: 240, can: 'F' },
+  { id: 'nsr-babyking', brand: 'NSR', name: 'Baby King EVO3 17K', rpm: 17000, tq: 245, can: 'L' },
+  { id: 'ninco-nc6', brand: 'Ninco', name: 'NC-6 Crusher', rpm: 19050, tq: 284, can: 'L' },
+  { id: 'sa-sprinter', brand: 'Scaleauto', name: 'SC-0025C Sprinter', rpm: 21500, tq: 300, can: 'L' },
+  { id: 'sit-boxer2', brand: 'Slot.it', name: 'Boxer/2 21.5K', rpm: 21500, tq: 340, can: 'L' },
+  { id: 'nsr-king21', brand: 'NSR', name: 'King EVO3 21K', rpm: 21400, tq: 350, can: 'L' }
+];
+// motor que trae de serie cada clase
+var MOTOR_STOCK = { KART: 'sit-v12-19', CLA: 'sit-v12-19', TUR: 'nsr-shark20', CAM: 'nsr-babyking', RAL: 'ninco-nc6', RAID: 'nsr-babyking', GT: 'sit-v12-21', PRO: 'sit-flat6-205', F: 'policar-dfv' };
+var MOTOR_TIER = 1.14; // cada «nivel» de potencial equivale a un 14 % más de potencia del motor
+function motorById(id) { for (var i = 0; i < MOTORS.length; i++) if (MOTORS[i].id === id) return MOTORS[i]; return null; }
+function motorStock(cls) { return motorById(MOTOR_STOCK[cls]); }
+// potencia relativa (rpm x par / 4) frente al motor de serie, en niveles de potencial
+function motorTier(cls, m) { var s0 = motorStock(cls); return Math.round(Math.log(m.rpm * m.tq / (s0.rpm * s0.tq)) / Math.log(MOTOR_TIER)); }
+// multiplicadores: la potencia sube todo; dentro de la misma potencia, más rpm dan punta y más par, empuje y freno motor
+function motorMul(cls, m) {
+  var s0 = motorStock(cls), rr = m.rpm / s0.rpm, tr = m.tq / s0.tq, pr = rr * tr;
+  return { v: Math.pow(pr, 0.28) * Math.pow(rr, 0.15), a: Math.pow(pr, 0.18) * Math.pow(tr, 0.12), b: Math.pow(tr, 0.15) };
+}
 
 // 50 circuitos reales a escala Scalextric. Generado por tools/realgen.js
 // Trazados de F1: datos GeoJSON de github.com/bacinger/f1-circuits (licencia MIT, (c) Tomislav Bacinger).
@@ -801,7 +843,7 @@ function solveSegs(segs) {
     var b1 = (-vars[0].dx * y + vars[0].dy * x) / d;
     vars[0].seg[1] = a1; vars[1].seg[1] = b1;
   }
-  out.forEach(function (sg) { if (sg[0] === 'S' && (sg[1] < 0.05 || sg[1] > 9)) throw new Error('Tramo inválido ' + sg[1]); });
+  out.forEach(function (sg) { if (sg[0] === 'S' && (sg[1] < 0.02 || sg[1] > 30)) throw new Error('Tramo inválido ' + sg[1]); });
   return { segs: out, endHeading: h };
 }
 
@@ -913,27 +955,30 @@ function laneSample(L, s, hint) {
 function carStats(car, up, setup, wear, opt) {
   up = up || {}; setup = setup || {}; wear = wear || {}; opt = opt || {};
   var u = function (k) { return up[k] || 0; };
-  var C = CLASSES[car.cls];
+  var C = CLASSES[car.cls], pm = powerMul(car, up);
   var pw = car.cv / car.kg * 1000;
   var lp = Math.log(pw / 70);
   var wf = Math.pow(1000 / car.kg, 0.12);
   var sm = setup.mag || 0, sg = setup.gear || 0, ty = setup.tyre || 'M';
   var tyG = ty === 'B' ? 1.06 : ty === 'D' ? 0.96 : 1;
-  var tw = wear.tyre || 0, bw = wear.braid || 0, nm = !!opt.noMag;
+  var tw = wear.tyre || 0, bw = wear.braid || 0, dw = wear.dmg || 0, nm = !!opt.noMag;
   // agarre = mecánico (neumáticos/chasis) + magnético (imán)
-  var base = CORNER * SPEED * SPEED * C.grip * Math.pow(1000 / car.kg, 0.07) * tyG * (1 - 0.14 * tw);
+  var base = CORNER * SPEED * SPEED * C.grip * Math.pow(1000 / car.kg, 0.07) * tyG * (1 - 0.14 * tw) * (1 - 0.07 * dw);
+  var f = C.spd || 1; // ritmo de la clase: escala velocidades (f), ritmos (f) y aceleraciones laterales (f²)
+  base *= f * f;
   var mech = base * 0.55 * (1 + 0.073 * u('tyr') + 0.022 * u('cha')) * (nm ? 1 + 0.03 * u('tyr') : 1);
   var magn = base * 0.45 * (1 + 0.167 * u('mag')) * (1 + 0.09 * sm);
   return {
-    vmax: SPEED * STRAIGHT * (1.55 + 0.52 * lp) * (1 + 0.045 * u('mot')) * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg),
-    kAcc: 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.03 * u('mot') + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (nm ? 0.93 : 1),
-    kBrake: 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * (nm ? 0.82 : (1 + 0.03 * sm)),
+    vmax: f * SPEED * STRAIGHT * (1.55 + 0.52 * lp) * pm.v * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg) * (1 - 0.05 * dw),
+    kAcc: f * 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * pm.a * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (1 - 0.08 * dw) * (nm ? 0.93 : 1),
+    kBrake: f * 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * pm.b * (nm ? 0.82 : (1 + 0.03 * sm)),
     grip: nm ? mech : mech + magn,
     noMag: nm,
     driftGain: nm ? 2.5 : 3.5,               // cuánto se cruza por cada 1 % de exceso
     slideMax: (nm ? 1.15 : 0.9) + 0.08 * u('gui'),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
-    braid: bw
+    braid: bw,
+    tyreBase: tw
   };
 }
 
@@ -948,7 +993,19 @@ function statBars(st) {
   return b;
 }
 
-function upgradeTotal(up) { var t = 0; for (var k in up) t += up[k]; return t; }
+function upgradeTotal(up) { var t = 0; for (var k in up) if (typeof up[k] === 'number') t += up[k]; return t; }
+// lo que aporta el motor: uno real montado (up.motor) o el de serie preparado por niveles (up.mot)
+function powerMul(car, up) {
+  up = up || {};
+  var m = up.motor && motorById(up.motor);
+  if (m) return motorMul(car.cls, m);
+  var L = up.mot || 0; return { v: 1 + 0.045 * L, a: 1 + 0.03 * L, b: 1 };
+}
+// caballos equivalentes: la punta pesa al cuadrado y el empuje una vez (P ~ F·v)
+function cvEff(car, up) { var m = powerMul(car, up); return Math.round(car.cv * m.v * m.v * m.a); }
+// el chasis ligero quita peso de verdad
+function kgEff(car, up) { return Math.round(car.kg * (1 - 0.025 * ((up && up.cha) || 0))); }
+function motorOf(car, up) { up = up || {}; return (up.motor && motorById(up.motor)) || motorStock(car.cls); }
 
 // Reparto de mejoras para un rival (fracción del potencial)
 function rivalUpgrades(car, frac) {
@@ -987,9 +1044,17 @@ function makeRacer(opts) {
     fuelOn: !!opts.tank, tank: opts.tank || 0, fuel: opts.fuel != null ? opts.fuel : (opts.tank || 0), stops: 0, pitting: false, pitPlan: false, raceLaps: opts.raceLaps || 0, mistakeMul: opts.mistakeMul || 1, cut: 0, lane: opts.lane, isPlayer: !!opts.isPlayer,
     skill: opts.skill || 1, profile: null, s: 0, idx: 0, v: 0, throttle: 0, slide: 0, slideDir: 1,
     lap: 0, lapStart: 0, lastLap: 0, bestLap: 0, finished: false, finishTime: 0,
-    off: null, offs: 0, mistake: 0, mistakeT: 0, totalProg: 0
+    off: null, offs: 0, mistake: 0, mistakeT: 0, totalProg: 0,
+    // en carrera: desgaste de neumático extra (sube con el derrape) y daños por golpes (0..1)
+    wearAdd: 0, dmg: 0, hits: 0, repairable: !!opts.repairable,
+    tyreF: opts.setup && opts.setup.tyre === 'B' ? 1.7 : opts.setup && opts.setup.tyre === 'D' ? 0.55 : 1
   };
 }
+
+// Agarre en este momento: neumático gastado en carrera y daños lo bajan
+function racerGrip(r) { return r.st.grip * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg); }
+// Un golpe: suma daños (0..1). Devuelve el daño añadido.
+function addDamage(r, amt) { var d = Math.min(1 - r.dmg, Math.max(0, amt)); r.dmg += d; if (d > 0.02) r.hits++; return d; }
 
 // Un paso de física
 function stepRacer(r, track, dt, t, rnd) {
@@ -1007,19 +1072,20 @@ function stepRacer(r, track, dt, t, rnd) {
   var thr = r.throttle;
   if (!r.isPlayer && r.profile) {
     var pi = r.idx, n = L.n;
-    var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]);
+    var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]) * Math.sqrt(racerGrip(r) / st.grip); // con neumático gastado o daños, va más despacio
     // errores ocasionales de la IA
     if (r.mistakeT > 0) { r.mistakeT -= dt; tgt *= r.mistake; }
     else if (rnd() < dt * (1 - r.skill) * 0.9 * (r.mistakeMul || 1) * (r.pressure ? 1.8 : 1) && Math.abs(L.k[(pi + 40) % n]) > 0.1) { r.mistake = 1.04 + rnd() * 0.09; r.mistakeT = 0.6; }
     // estrategia de boxes
-    if (r.fuelOn && !r.finished) {
+    if ((r.fuelOn || r.repairable) && !r.finished) {
       var left = r.raceLaps - r.lap - r.s / L.len;
-      if (!r.pitPlan && r.fuel < left * 1.02 && r.fuel < 1.4 && left > 0.3) r.pitPlan = true;
+      if (!r.pitPlan && r.fuelOn && r.fuel < left * 1.02 && r.fuel < 1.4 && left > 0.3) r.pitPlan = true;
+      if (!r.pitPlan && r.repairable && (r.dmg > 0.3 || r.wearAdd > 0.45) && left > 2.5) r.pitPlan = true;
       if (r.pitPlan) {
         var pc = track.pit[0] + 6, d = ((pc - pi + n) % n) * SIM_DS;
         if (pi >= track.pit[0] && pi <= track.pit[1]) tgt = 0;
         else tgt = Math.min(tgt, Math.max(0.12, st.kBrake * 0.8 * d));
-        if (r.pitting && r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) { r.pitPlan = false; }
+        if (r.pitting && (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && r.dmg < 0.02 && r.wearAdd < 0.06) { r.pitPlan = false; }
       }
     }
     if (r.followCap != null) tgt = Math.min(tgt, r.followCap);
@@ -1037,10 +1103,11 @@ function stepRacer(r, track, dt, t, rnd) {
     if (r.cut > 0) { r.cut -= dt; thr = 0; }
     else if (rnd() < dt * (st.braid - 0.3) * 4) { r.cut = 0.06 + rnd() * 0.1; r.cutEv = true; }
   }
-  var target = thr * st.vmax;
+  var dmgP = 1 - 0.09 * r.dmg; // motor y transmisión tocados
+  var target = thr * st.vmax * dmgP;
   var massF = r.fuelOn ? 1 + Math.max(0, r.fuel) * 0.018 : 1; // el depósito lleno pesa
   if (r.airT > 0) { r.airT -= dt; thr = 0; target = r.v; } // en el aire: las ruedas no empujan
-  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc / massF * (target - r.v) : st.kBrake / Math.sqrt(massF) * (target - r.v) - 0.15;
+  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) : st.kBrake / Math.sqrt(massF) * (target - r.v) - 0.15;
   // pendientes del puente: cuesta arriba frena, cuesta abajo empuja
   var i1 = (r.idx + 1) % L.n; a -= 2.4 * (L.z[i1] - L.z[r.idx]) / SIM_DS;
   if (target > r.v && r.v < 0.25) a = Math.max(a, st.kAcc * 0.6 * thr); // arranque
@@ -1054,7 +1121,7 @@ function stepRacer(r, track, dt, t, rnd) {
   // fuerza lateral vs agarre
   if (track.feat[smp.i] === 'mud') r.v *= 1 - 0.45 * dt; // el barro frena
   var lat = r.v * r.v * Math.abs(smp.k);
-  var ratio = r.airT > 0 ? 0 : lat / (st.grip * track.gm[smp.i]);
+  var ratio = r.airT > 0 ? 0 : lat / (racerGrip(r) * track.gm[smp.i]);
   // badén / salto: si llegas rápido, el coche vuela y al caer puede cruzarse
   if (track.humps.length && !r.airT) for (var hj = 0; hj < track.humps.length; hj++) {
     var hp = track.humps[hj];
@@ -1076,11 +1143,14 @@ function stepRacer(r, track, dt, t, rnd) {
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;
   var abs = Math.abs(r.slide);
+  // neumático: se gasta al rodar y mucho más cuanto más derrapas (y si va tocado, roza)
+  r.wearAdd += ds / L.len * 0.012 * r.tyreF * (0.8 + 7 * Math.min(0.4, abs) + 0.6 * r.dmg);
   if (abs > 0.015) r.v *= 1 - Math.min(0.5, (0.08 + abs * 0.75 + Math.max(0, ex) * 0.45) * dt);
   var ev = null;
   if (abs > st.slideMax) {
-    // demasiado cruzado: ¡fuera!
+    // demasiado cruzado: ¡fuera! Cuanto más rápido, más se rompe
     r.offs++;
+    addDamage(r, 0.035 + 0.07 * Math.min(1, r.v / st.vmax));
     var sd = r.slide > 0 ? r.slideDir : -r.slideDir;
     var yaw0 = smp.h + r.slide * r.slideDir;
     r.off = { t: 0, x: smp.x, y: smp.y, dir: smp.h - sd * 0.25, v: r.v * 0.95, rot: yaw0, spin: sd * (5 + r.v * 5), z: 0, baseZ: smp.z || 0 };
@@ -1088,10 +1158,13 @@ function stepRacer(r, track, dt, t, rnd) {
     ev = 'off';
   } else if (abs > 0.03) ev = 'slide';
   if (ex <= 0 && abs < 0.004 && Math.abs(r.slideW) < 0.03) { r.slide = 0; r.slideW = 0; }
-  // repostaje: parado dentro del box de boxes
-  if (r.fuelOn && !r.finished && r.idx >= track.pit[0] && r.idx <= track.pit[1] && r.v < 0.04 && r.fuel < r.tank) {
+  // boxes: parado dentro del box se reposta y, en carreras largas, se repara y se cambian neumáticos
+  var inBox = !r.finished && r.idx >= track.pit[0] && r.idx <= track.pit[1] && r.v < 0.04;
+  var needFuel = r.fuelOn && r.fuel < r.tank, needFix = r.repairable && (r.dmg > 0.01 || r.wearAdd > 0.05);
+  if (inBox && (needFuel || needFix)) {
     if (!r.pitting) { r.pitting = true; r.stops++; ev = 'pit'; }
-    r.fuel = Math.min(r.tank, r.fuel + 2.2 * dt);
+    if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * dt);
+    if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * dt); }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';
   r._lapped = lapped;
@@ -1103,6 +1176,7 @@ function knockOff(r, track) {
   if (r.off) return;
   var L = track.lanes[r.lane], smp = laneSample(L, r.s, r.idx), sd = r.slideDir || 1;
   r.offs++;
+  addDamage(r, 0.06 + 0.06 * Math.min(1, r.v / r.st.vmax));
   r.off = { t: 0, x: smp.x, y: smp.y, dir: smp.h - sd * 0.6, v: Math.max(0.3, r.v * 0.8), rot: smp.h, spin: sd * (7 + r.v * 4), z: 0, baseZ: smp.z || 0 };
   r.v = 0; r.slide = 0; r.slideW = 0; r.pitting = false;
 }
@@ -1812,7 +1886,7 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
   var spr = carSprite(r.car, ppm, r.custom);
   if (ghost) { spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, a.h * CAR_VIS, pose.yaw, dpr, 0.38); baseT(g, dpr); return; }
   var h = a.h * CAR_VIS, z = pose.z;
-  spriteAt(g, cam, spr, spr.sil, pose.x + 0.012 + z * 0.4, pose.y + 0.016 + z * 0.5, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.12, 0.38 - z * 2));
+  spriteAt(g, cam, spr, spr.sil, pose.x + SHADOW.x + z * 0.4, pose.y + SHADOW.y + z * 0.5, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.12, SHADOW.a - z * 2));
   // estela de velocidad: cuanto más rápido, más se nota
   if (r.st && r.v > 0) {
     var sf = r.v / r.st.vmax;
@@ -2056,14 +2130,40 @@ function tiltShift(g, w, h) {
   t.globalCompositeOperation = 'source-over';
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(TS.cv, 0, 0, w, h);
 }
-// gradación: luces cálidas y sombras frías de día; azul de noche
-function colorGrade(g, w, h, night) {
+// gradación según la hora: mañana clara y limpia, atardecer dorado de sol bajo, noche azul
+var SHADOW = { x: 0.012, y: 0.016, a: 0.38 };
+function setTimeOfDay(tod) {
+  SHADOW = tod === 'dusk' ? { x: 0.085, y: 0.034, a: 0.3 } : tod === 'night' ? { x: 0.006, y: 0.008, a: 0.3 } : { x: 0.012, y: 0.016, a: 0.4 };
+}
+function colorGrade(g, w, h, tod) {
+  if (tod === true) tod = 'night'; else if (!tod) tod = 'day';
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = 'soft-light';
-  var gr = g.createLinearGradient(0, 0, w * 0.6, h);
-  if (night) { gr.addColorStop(0, 'rgba(90,130,255,0.35)'); gr.addColorStop(1, 'rgba(20,30,90,0.4)'); }
-  else { gr.addColorStop(0, 'rgba(255,214,150,0.45)'); gr.addColorStop(1, 'rgba(60,90,150,0.35)'); }
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  var gr;
+  if (tod === 'night') {
+    g.globalCompositeOperation = 'soft-light';
+    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(90,130,255,0.35)'); gr.addColorStop(1, 'rgba(20,30,90,0.4)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  } else if (tod === 'dusk') {
+    // sol bajo por la izquierda: todo se tiñe de ámbar, las sombras tiran a malva y baja la luz
+    g.globalCompositeOperation = 'multiply';
+    gr = g.createLinearGradient(0, 0, w, h * 0.7); gr.addColorStop(0, 'rgb(255,232,196)'); gr.addColorStop(0.55, 'rgb(250,196,158)'); gr.addColorStop(1, 'rgb(186,150,196)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'soft-light';
+    gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,160,60,0.8)'); gr.addColorStop(0.6, 'rgba(255,110,80,0.45)'); gr.addColorStop(1, 'rgba(120,70,170,0.5)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // resplandor del sol entrando por la ventana
+    g.globalCompositeOperation = 'lighter';
+    var sg = g.createRadialGradient(-w * 0.05, h * 0.12, 0, -w * 0.05, h * 0.12, Math.max(w, h) * 0.75);
+    sg.addColorStop(0, 'rgba(255,180,80,0.42)'); sg.addColorStop(0.45, 'rgba(255,130,60,0.14)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sg; g.fillRect(0, 0, w, h);
+  } else {
+    // mañana: luz blanca, limpia y abundante
+    g.globalCompositeOperation = 'soft-light';
+    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,246,225,0.5)'); gr.addColorStop(1, 'rgba(150,190,240,0.3)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'screen';
+    g.fillStyle = 'rgba(255,252,240,0.07)'; g.fillRect(0, 0, w, h);
+  }
   g.globalCompositeOperation = 'source-over';
 }
 
@@ -2527,7 +2627,7 @@ var SAVE_KEY = 'slot_tycoon_v1';
 var S; // estado guardado
 var TRACK_CACHE = {};
 function getTrack(id) {
-  if (!TRACK_CACHE[id]) TRACK_CACHE[id] = buildTrack(TRACKS.filter(function (t) { return t.id === id; })[0]);
+  if (!TRACK_CACHE[id]) TRACK_CACHE[id] = buildTrack(trackDef(id));
   return TRACK_CACHE[id];
 }
 function trackOptions(sel) {
@@ -2536,11 +2636,24 @@ function trackOptions(sel) {
     ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
   return groups.map(function (g) { var l = TRACKS.filter(g[1]); if (g[0].indexOf('mundo') >= 0) l = l.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }); return l.length ? '<optgroup label="' + g[0] + '">' + l.map(opt).join('') + '</optgroup>' : ''; }).join('');
 }
-function trackDef(id) { return TRACKS.filter(function (t) { return t.id === id; })[0]; }
+// «judia@1.35»: el mismo trazado ampliado (rectas y radios por 1,35; la anchura del carril no cambia).
+// Los campeonatos de coches rápidos usan versiones más grandes para que la vuelta dure lo mismo.
+var SCALED_DEFS = {};
+function trackDef(id) {
+  if (id && id.indexOf('@') > 0) {
+    if (SCALED_DEFS[id]) return SCALED_DEFS[id];
+    var parts = id.split('@'), base = trackDef(parts[0]), k = +parts[1]; if (!base) return undefined;
+    var d = {}; for (var key in base) d[key] = base[key];
+    d.id = id; d.base = base.id; d.scale = k;
+    d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = c[2] * k; return c; });
+    return (SCALED_DEFS[id] = d);
+  }
+  return TRACKS.filter(function (t) { return t.id === id; })[0];
+}
 function champById(id) { return CHAMPS.filter(function (c) { return c.id === id; })[0] || ((typeof S !== 'undefined' && S && S.customs) || []).filter(function (c) { return c.id === id; })[0] || (id === 'quick' && typeof S !== 'undefined' && S ? S.quickChamp : undefined); }
 
 function newState() {
-  return { money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
+  return { physV: 2, money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
     races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close' };
 }
 function migrate() {
@@ -2551,6 +2664,8 @@ function migrate() {
   });
   if (S.current && S.current.sponsor === undefined && !S.current.offers) S.current.sponsor = null;
   if (S.assist === true) S.assist = 1; if (S.assist === false || S.assist == null) S.assist = 0;
+  // v4.5: nuevo ritmo por clase y circuitos a escala: los récords y fantasmas antiguos ya no son comparables
+  if ((S.physV || 1) < 2) { S.records = {}; S.ghosts = {}; S.physV = 2; S.physReset = true; }
   for (var id in S.owned) {
     var o = S.owned[id];
     o.setup = o.setup || {}; o.wear = o.wear || { tyre: 0, braid: 0 }; if (o.custom === undefined) o.custom = null;
@@ -2580,7 +2695,10 @@ function upgCost(car, comp, lvl) {
   var g = UPGRADES.filter(function (u) { return u.id === comp; })[0];
   return Math.round(CLASSES[car.cls].upg * g.w * Math.pow(lvl + 1, 1.55) * engDiscount() / 10) * 10;
 }
-function maintCost(car, part) { return Math.round(CLASSES[car.cls].upg * (part === 'tyre' ? 0.7 : 0.45) * engDiscount() / 10) * 10; }
+function maintCost(car, part) {
+  if (part === 'dmg') { var dw = S.owned[car.id] && S.owned[car.id].wear.dmg || 0; return Math.round(CLASSES[car.cls].upg * (0.25 + 1.6 * dw) * engDiscount() / 10) * 10; }
+  return Math.round(CLASSES[car.cls].upg * (part === 'tyre' ? 0.7 : 0.45) * engDiscount() / 10) * 10;
+}
 function carValue(id) {
   var o = S.owned[id], car = CARS[id];
   return Math.round((car.price * 0.5 + (o ? o.spent * 0.35 : 0)) / 10) * 10;
@@ -3016,7 +3134,8 @@ function startChamp(c, owned, direct) {
     // condiciones de cada carrera: lluvia y noche
     var cond = c.tracks.map(function () {
       var pr = c.cup === 'ral' ? 0.35 : 0.15, pn = c.tank || c.timed ? 0.5 : 0.18;
-      return { rain: c.weather === 'rain' || (c.weather !== 'dry' && Math.random() < pr), night: c.light === 'night' || (c.light !== 'day' && Math.random() < pn) };
+      var night = c.light === 'night' || (c.light !== 'day' && c.light !== 'dusk' && Math.random() < pn);
+      return { rain: c.weather === 'rain' || (c.weather !== 'dry' && Math.random() < pr), night: night, dusk: !night && (c.light === 'dusk' || (c.light !== 'day' && c.light !== 'night' && Math.random() < 0.25)) };
     });
     S.current = { cond: cond, champ: c.id, car: pickId, race: 0, rivals: rivals, pts: rivals.map(function () { return 0; }).concat([0]), log: [], offers: offers, quali: null };
     if (c.friendly) { S.current.sponsor = null; delete S.current.offers; }
@@ -3080,7 +3199,7 @@ SCREENS.champ = function scrChamp(root) {
   var sp = cur.sponsor;
   root.innerHTML = topbar(esc(c.name), 'home') +
     '<div class="card"><div class="grow"><div class="meta">Carrera ' + (cur.race + 1) + ' de ' + c.tracks.length + '</div><div class="cn big">' + esc(tr.name) + '</div>' + (tr.def.real ? '<div class="meta">🌍 ' + esc(tr.def.country) + ' · ' + tr.def.km + ' km reales</div>' : '') +
-    (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : 'Día') + '</div>'; })() +
+    (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : cd.dusk ? '🌇 Atardecer' : '🌤 Mañana') + '</div>'; })() +
     '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : c.laps + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
     (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes (zona PIT tras la meta). Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
     banter(cur) +
@@ -3418,6 +3537,23 @@ var DIFFS = {
   dificil: { label: 'Difícil', lvl: 0.75, skill: 0.965, f: 1.05 }, leyenda: { label: 'Leyenda', lvl: 0.95, skill: 0.98, f: 1.45 }
 };
 var LAP_EST = {};
+// Circuito a la medida de la clase: si la vuelta típica se aleja del objetivo, usa el trazado ampliado o reducido
+var CLASS_LAP = { KART: 14.5, CLA: 14.5, TUR: 15.5, CAM: 15.5, RAL: 16.5, RAID: 16.5, GT: 17.5, PRO: 18.5, F: 19 };
+var AUTO_TRACK = {};
+function autoTrack(tid, cls, nm) {
+  tid = String(tid).split('@')[0];
+  var key = tid + '|' + cls + '|' + (nm ? 1 : 0); if (AUTO_TRACK[key]) return AUTO_TRACK[key];
+  var T = CLASS_LAP[cls] || 15, pool = CARS.filter(function (k) { return k.cls === cls; }).sort(function (a, b) { return a.cv / a.kg - b.cv / b.kg; });
+  var car = pool[Math.floor(pool.length / 2)], rnd = function () { return 0.5; };
+  var lt = function (id) { try { var tr = getTrack(id); return simLapTime(car, rivalUpgrades(car, 0.5), tr, Math.min(1, tr.nMain - 1), 0.95, 2, rnd, null, nm); } catch (e) { return null; } };
+  var t0 = lt(tid), out = tid;
+  if (t0 != null && Math.abs(t0 - T) > 0.9) {
+    var lo = 0.4, hi = 3.6, k = 1;
+    for (var i = 0; i < 10; i++) { k = (lo + hi) / 2; var t = lt(tid + '@' + k.toFixed(3)); if (t == null || t > T) hi = k; else lo = k; }
+    k = Math.round(k * 100) / 100; if (lt(tid + '@' + k.toFixed(2)) != null) out = tid + '@' + k.toFixed(2);
+  }
+  return (AUTO_TRACK[key] = out);
+}
 function lapRange(cat, tid, nm) {
   var key = cat + '|' + tid + '|' + (nm ? 1 : 0);
   if (LAP_EST[key]) return LAP_EST[key];
@@ -3455,7 +3591,7 @@ SCREENS.custom = function scrCustom(root) {
     '<div class="card col"><div class="cn">Rivales</div>' + chips('diff', Object.keys(DIFFS).map(function (k) { return [k, DIFFS[k].label]; })) + '</div>' +
     '<div class="card col"><div class="cn">Imán</div>' + chips('noMag', [[false, '🧲 Con imán'], [true, 'Sin imán (más difícil)']]) + '</div>' +
     '<div class="card col"><div class="cn">Repostajes</div>' + chips('fuel', [[false, 'No'], [true, '⛽ Sí, obligatorios']]) + (CF.fuel ? '<div class="meta tiny">Depósito para ' + Math.max(2, Math.ceil(CF.laps * 0.58)) + ' vueltas.</div>' : '') + '</div>' +
-    '<div class="card col"><div class="cn">Meteo</div>' + chips('weather', [['dry', '☀️ Seco'], ['mix', 'Aleatorio'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', 'Día'], ['mix', 'Aleatorio'], ['night', '🌙 Noche']]) + '</div>' +
+    '<div class="card col"><div class="cn">Meteo</div>' + chips('weather', [['dry', '☀️ Seco'], ['mix', 'Aleatorio'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', '🌤 Mañana'], ['dusk', '🌇 Tarde'], ['mix', 'Aleatorio'], ['night', '🌙 Noche']]) + '</div>' +
     '<div class="card col"><div class="cn">Economía</div>' + chips('friendly', [[false, '💰 Con premios'], [true, 'Amistoso (sin dinero)']]) + '</div>' +
     '<div class="card col valuation"><div class="cn">Valoración automática</div>' + (CF.friendly ? '<div class="meta">Campeonato amistoso: sin inscripción ni premios.</div>' :
       '<div class="vrow"><span>Inscripción</span><b>' + fmt(v.fee) + '</b></div><div class="vrow"><span>Premio por carrera (1º / 2º / 3º / 4º)</span><b>' + PRIZE_SPLIT.map(function (f) { return fmt(Math.round(v.prize * f / 10) * 10); }).join(' / ') + '</b></div>' +
@@ -3507,9 +3643,9 @@ function startSession(mode, opt) {
       entrants.push({ name: r.name, car: CARS[r.car], up: r.up, skill: r.skill, mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
     });
     laps = mode === 'quali' ? 2 : c.laps;
-    var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.night = cd.night;
+    var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.night = cd.night; opt.dusk = cd.dusk;
   } else if (mode === 'daily') {
-    var dc = dailyChallenge(); track = getTrack(dc.tid); opt.rain = dc.rain; opt.night = dc.night;
+    var dc = dailyChallenge(); track = getTrack(dc.tid); opt.rain = dc.rain; opt.night = dc.night; opt.dusk = dc.dusk;
     entrants.push({ name: 'Tú', car: CARS[dc.car], up: dc.up, isPlayer: true, lane: 1 });
     laps = 3;
   } else if (mode === 'practice') {
@@ -3522,7 +3658,7 @@ function startSession(mode, opt) {
     laps = 3;
   }
   var racers = entrants.map(function (e, i) {
-    var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps });
+    var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
     r.offsLap = 0; r.mate = !!e.mate; r.pen = 0;
     if (opt.rain) r.st.grip *= 0.82; // pista mojada
     if (!r.isPlayer) r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill);
@@ -3541,7 +3677,7 @@ function startSession(mode, opt) {
   var p = racers[0];
   R = { mode: mode, track: track, champ: c, racers: racers, player: p, laps: laps, t: 0, phase: 'lights', lightT: 0, goDelay: 0.4 + Math.random() * 0.8,
     sessSec: [0, 0, 0], sessLap: 0, cpFirst: {}, recordLap: S.records[track.def.id] || 0, smoke: new Smoke(), spray: new Spray(), sparks: new Sparks(), msgT: 0, msg: '', paused: false,
-    buf: [], ghostRec: [], ghost: null, tutStep: 0, cutWarned: false, noMag: nm, tank: tank, rain: !!opt.rain, night: !!opt.night,
+    buf: [], ghostRec: [], ghost: null, tutStep: 0, cutWarned: false, noMag: nm, tank: tank, rain: !!opt.rain, night: !!opt.night, dusk: !opt.night && !!opt.dusk,
     timed: mode === 'race' && c.timed ? c.timed : 0, yellow: 0, sc: 0, flagOut: false, ovt: 0, lastPos: 0, vibT: 0, rainP: [],
     prof: aiProfile(track.lanes[p.lane], p.st, 1.0),
     rnd: function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; } };
@@ -3706,6 +3842,8 @@ function traffic(n) {
         continue;
       }
       if (back.v > front.v) {
+        // roces y golpes por detrás: los dos coches se tocan
+        var dv = back.v - front.v; if (dv > 0.25) { addDamage(back, dv * 0.025); addDamage(front, dv * 0.015); }
         if (back.v - front.v > 0.8) { front.slideW += (Math.random() < 0.5 ? -1 : 1) * 2.2; if (back.isPlayer) { flash('¡Golpe por detrás!', true); vibrate(60); } }
         back.v = front.v * 0.97;
       }
@@ -3757,7 +3895,7 @@ function bottleneck(n) {
       var both = tr.mw[A.idx] < 0.75 && tr.mw[B.idx] < 0.75;
       if (both && Math.abs(gap) < 18) {
         var back = gap > 0 ? B : A, front = back === A ? B : A;
-        knockOff(back, tr); front.v *= 0.6; front.slideW += (Math.random() < 0.5 ? -1 : 1) * 3;
+        knockOff(back, tr); front.v *= 0.6; addDamage(front, 0.04); front.slideW += (Math.random() < 0.5 ? -1 : 1) * 3;
         var ps0 = carPose(back, tr); R.sparks.add(ps0.x, ps0.y, 20);
         if (back.isPlayer || front.isPlayer) { flash('💥 ¡CHOQUE EN EL EMBUDO!', true); vibrate(200); sfx('crash'); }
       }
@@ -3910,6 +4048,7 @@ function drawScene(dt, poses, followPose) {
   var gp = poses.ghost;
   if (gp) drawCar(g, cam, { car: CARS[R.ghost.car], lane: R.player.lane }, gp, null, DPR, true);
   var list = poses.cars.slice();
+  setTimeOfDay(R.night ? 'night' : R.dusk ? 'dusk' : 'day');
   list.sort(function (a, b) { return b.d - a.d; });
   if (S.assist >= 2 && !poses.replay && R.phase === 'race' && !R.player.off && !R.player.finished) drawIdealLine(g, cam, R.track, R.player, playerProf(R.player.lane));
   R.smoke.draw(g, cam, R.paused ? 0 : dt);
@@ -3924,7 +4063,7 @@ function drawScene(dt, poses, followPose) {
   if (R.night) drawNight(g, cam, R.track, list, CW, CH, DPR);
   if (R.rain) drawRain(g, CW, CH, DPR, R.t || 0);
   if (S.tilt !== false && S.cam !== 'pano') tiltShift(g, cv.width, cv.height);
-  colorGrade(g, cv.width, cv.height, R.night);
+  colorGrade(g, cv.width, cv.height, R.night ? 'night' : R.dusk ? 'dusk' : 'day');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(vignette, 0, 0);
   drawMiniMap(mmg, R.mm, R.track, R.racers);
@@ -3978,7 +4117,8 @@ function draw(dt) {
   $('spdFill').style.width = Math.min(100, p.v / p.st.vmax * 100) + '%';
   // medidor de carga lateral
   var L = R.track.lanes[p.lane], k = Math.abs(L.k[p.idx]);
-  var load = p.off ? 1.3 : (p.v * p.v * k) / p.st.grip;
+  var load = p.off ? 1.3 : (p.v * p.v * k) / racerGrip(p);
+  hudCarState(p);
   var gm = $('gload');
   gm.style.width = Math.min(100, load / 1.3 * 100) + '%';
   gm.style.background = load > 1 ? '#ff3d00' : load > 0.85 ? '#ffc400' : '#00e676';
@@ -4126,15 +4266,17 @@ function endRace(abandon) {
   // desgaste
   var o = c.quick ? { wear: { tyre: 0, braid: 0 } } : S.owned[cur.car], tyreF = setupFor(cur.car, R.track.def.id).tyre === 'B' ? 1.7 : setupFor(cur.car, R.track.def.id).tyre === 'D' ? 0.55 : 1;
   var mechF = [1, 0.7, 0.5][S.team.mech || 0], lapsDone = Math.min(R.laps, p.lap + 1), md = cur.mods || {};
-  o.wear.tyre = Math.min(1, o.wear.tyre + lapsDone * 0.012 * tyreF * (1 + p.offs * 0.08) * mechF * (md.wear || 1));
+  // el neumático se ha ido gastando en carrera (más cuanto más derrapas); los golpes dejan daños en chasis y carrocería
+  o.wear.tyre = Math.min(1, o.wear.tyre + p.wearAdd * mechF * (md.wear || 1));
   o.wear.braid = Math.min(1, o.wear.braid + (lapsDone * 0.01 + p.offs * 0.012) * mechF * (md.wear || 1) * (md.braidWear || 1));
+  o.wear.dmg = Math.min(1, (o.wear.dmg || 0) + p.dmg * 0.6 * mechF);
   var sessSec = R.sessSec.slice();
   res.forEach(function (x) { x.secC = x.secB.map(function (v, i) { return !v ? '' : v <= sessSec[i] ? 'p' : 'g'; }); });
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   cur.log.push(myPos);
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
-  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
+  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
   R = null;
   save();
   if (!c.friendly) checkAch('race', achRace);
@@ -4215,6 +4357,16 @@ function boot() {
   show(start);
 }
 window.addEventListener('load', boot);
+
+// estado del coche en carrera: neumático y daños, con aviso para entrar en boxes
+function hudCarState(p) {
+  var el = $('hCar'); if (!el) return;
+  if (R.mode !== 'race' && R.mode !== 'practice') { el.textContent = ''; return; }
+  var tyre = Math.max(0, Math.round((1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd)) * 100)), dm = Math.round(p.dmg * 100);
+  el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">NEUM ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
+  if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: para en boxes para repararlo', true); }
+  if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
+}
 
 // ===== EXTRAS: equipo, segunda mano, temporadas, logros, reto diario, fantasmas, podio, fotos =====
 
@@ -4379,13 +4531,13 @@ function dailyChallenge() {
   var cars = CARS.filter(function (c) { return c.cls !== 'CAM'; });
   for (var tries = 0; tries < 30; tries++) {
     var tid = tracks[Math.floor(rnd() * tracks.length)].id, car = cars[Math.floor(rnd() * cars.length)];
-    var up = rivalUpgrades(car, 0.5), rain = rnd() < 0.3, night = rnd() < 0.3;
+    var up = rivalUpgrades(car, 0.5), rain = rnd() < 0.3, night = rnd() < 0.3, dusk = !night && rnd() < 0.35;
     var rg = lapRange('m:' + car.id, tid, false);
     if (rg[0] >= 6.3 && rg[1] <= 19) {
       var key = k + tid + car.id;
       if (!dailyChallenge.cache || dailyChallenge.cache.key !== key)
         dailyChallenge.cache = { key: key, target: simLapTime(car, up, getTrack(tid), 1, 0.955, 3, function () { return 0.5; }, null, false) * (rain ? 1.06 : 1) };
-      return { date: k, tid: tid, car: car.id, up: up, rain: rain, night: night, target: dailyChallenge.cache.target, reward: Math.round(CLASSES[car.cls].price * 0.25 / 50) * 50 + 500 };
+      return { date: k, tid: tid, car: car.id, up: up, rain: rain, night: night, dusk: dusk, target: dailyChallenge.cache.target, reward: Math.round(CLASSES[car.cls].price * 0.25 / 50) * 50 + 500 };
     }
   }
   return { date: k, tid: 'judia', car: 0, up: {}, rain: false, night: false, target: 9, reward: 600 };
@@ -4454,7 +4606,7 @@ function animatePodium(cvs, podium) {
   cvs.width = W * dpr; cvs.height = H * dpr;
   var g2 = cvs.getContext('2d'); g2.scale(dpr, dpr);
   var conf = []; for (var i = 0; i < 90; i++) conf.push({ x: Math.random() * W, y: -Math.random() * H, v: 40 + Math.random() * 70, r: Math.random() * 6, c: ['#ffd54a', '#e53935', '#1e88e5', '#43a047', '#fff'][i % 5], w: 3 + Math.random() * 4 });
-  var t0 = performance.now(), blocks = [[1, W * 0.5, 0.62], [0, W * 0.2, 0.45], [2, W * 0.8, 0.32]];
+  var t0 = performance.now(), blocks = [[0, W * 0.5, 0.62], [1, W * 0.2, 0.45], [2, W * 0.8, 0.32]];
   function fr(ts) {
     if (!document.body.contains(cvs)) return;
     var t = (ts - t0) / 1000;
@@ -4565,7 +4717,7 @@ SCREENS.quick = function scrQuick(root) {
     '<div class="card tap" id="pt"><div class="grow"><div class="meta">Circuito · toca para cambiar</div><div class="cn big">' + esc(def.name) + '</div><div class="meta">' + trackInfo(def) + ' · ' + (def.digital ? '8 coches, 2 carriles' : '4 coches, 4 carriles') + '</div></div>' + miniMap(tr, 110, 74) + '</div>' +
     '<div class="card col"><div class="cn">Vueltas: <b id="lv">' + QR.laps + '</b></div><input type="range" min="1" max="15" id="laps" value="' + QR.laps + '"></div>' +
     '<div class="card col"><div class="cn">Rivales</div>' + chips('diff', [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil'], ['leyenda', 'Leyenda']]) +
-    '<div class="cn" style="margin-top:10px">Condiciones</div>' + chips('weather', [['dry', '☀️ Seco'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', 'Día'], ['night', '🌙 Noche']]) +
+    '<div class="cn" style="margin-top:10px">Condiciones</div>' + chips('weather', [['dry', '☀️ Seco'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', '🌤 Mañana'], ['dusk', '🌇 Tarde'], ['night', '🌙 Noche']]) +
     (def.digital ? '' : chips('nm', [[false, '🧲 Con imán'], [true, 'Sin imán']])) + '</div>' +
     '<button class="btn big" id="go">⚡ ¡A correr!</button>';
   bindNav(root);
@@ -4827,7 +4979,7 @@ function nativeState() {
     favs: Object.keys(S.fav || {}).map(Number),
     owned: Object.keys(S.owned).map(Number).map(function (id) {
       var o = S.owned[id];
-      return { id: id, used: upgradeTotal(o.up), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0, value: carValue(id), bars: nativeBars(CARS[id], o.up, o.wear) };
+      var mo = motorOf(CARS[id], o.up); return { id: id, used: upgradeTotal(o.up), cv: cvEff(CARS[id], o.up), kg: kgEff(CARS[id], o.up), motor: mo.brand + ' ' + mo.name, tyre: o.wear.tyre || 0, braid: o.wear.braid || 0, value: carValue(id), bars: nativeBars(CARS[id], o.up, o.wear) };
     })
   };
 }
@@ -4873,11 +5025,14 @@ NATIVE_SCREENS.shop = 1; NATIVE_SCREENS.champs = 1;
 function nativeShop() {
   if (S.active == null || !S.owned[S.active]) return { carId: -1 };
   var id = S.active, car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
-  var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'] };
+  var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'], dmg: ['Chasis y carrocería', 'Los golpes y las salidas de pista dejan daños: menos punta, aceleración y agarre.'] };
   return {
     carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: Math.round(st.vmax * 3.6 * 32), money: S.money,
-    maint: ['tyre', 'braid'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
-    upgrades: UPGRADES.map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv) }; })
+    maint: ['tyre', 'braid', 'dmg'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
+    upgrades: UPGRADES.filter(function (u) { return u.id !== 'mot'; }).map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv), gain: lv >= UPG_MAX ? '' : statGain(car, o.up, function (u2) { u2[u.id] = lv + 1; }), now: lv ? statGain(car, o.up, function () { }, function (u2) { u2[u.id] = 0; }) : '' }; }),
+    cvBase: car.cv, cv: cvEff(car, o.up), kgBase: car.kg, kg: kgEff(car, o.up), accPct: Math.round((st.kAcc / carStats(car, {}).kAcc - 1) * 100), gripPct: Math.round((st.grip / carStats(car, {}).grip - 1) * 100),
+    motor: motorInfo(car, o, motorOf(car, o.up)), legacyMot: !o.up.motor ? (o.up.mot || 0) : 0,
+    motors: motorList(car, o)
   };
 }
 function nativeShopAction(a, key) {
@@ -4887,11 +5042,25 @@ function nativeShopAction(a, key) {
     var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
     if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
     var cost = upgCost(car, key, lv); if (S.money < cost) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
+    var g = statGain(car, o.up, function (u2) { u2[key] = lv + 1; });
     S.money -= cost; o.up[key] = lv + 1; o.spent += cost; sfx('buy'); save(); checkAch('buy');
-    msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1);
+    msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1) + (g ? ': ' + g : '');
+  } else if (a === 'motor') {
+    var m = motorById(key); if (!m) return { ok: false, msg: 'Motor desconocido', shop: nativeShop() };
+    var t = Math.max(0, motorTier(car.cls, m)), curT = o.up.mot || 0, stock = MOTOR_STOCK[car.cls] === key;
+    if (t > 5 || upgradeTotal(o.up) - curT + t > car.pot) return { ok: false, msg: 'No cabe en el potencial de este coche', shop: nativeShop() };
+    o.motors = o.motors || [];
+    var have = stock || o.motors.indexOf(key) >= 0, price = have ? 0 : motorPrice(car, m);
+    if (S.money < price) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
+    var cv0 = cvEff(car, o.up), v0 = carStats(car, o.up).vmax;
+    if (!have) { S.money -= price; o.spent += price; o.motors.push(key); sfx('buy'); checkAch('buy'); }
+    if (stock) { delete o.up.motor; o.up.mot = 0; } else { o.up.motor = key; o.up.mot = t; }
+    save();
+    var dk = Math.round((carStats(car, o.up).vmax - v0) * 3.6 * 32);
+    msg = 'Montado ' + m.brand + ' ' + m.name + ': ' + cv0 + ' → ' + cvEff(car, o.up) + ' CV' + (dk ? ', ' + (dk > 0 ? '+' : '−') + Math.abs(dk) + ' km/h de punta' : '');
   } else if (a === 'maint') {
     var mc = maintCost(car, key); if (S.money < mc) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
-    S.money -= mc; o.wear[key] = 0; sfx('buy'); save(); msg = key === 'tyre' ? 'Neumáticos nuevos' : 'Trencillas nuevas';
+    S.money -= mc; o.wear[key] = 0; sfx('buy'); save(); msg = key === 'tyre' ? 'Neumáticos nuevos' : key === 'dmg' ? 'Coche reparado' : 'Trencillas nuevas';
   }
   return { ok: true, msg: msg, shop: nativeShop() };
 }
@@ -4961,7 +5130,7 @@ function nativeChamp() {
   return {
     active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,
     track: { name: tr.name, country: tr.def.real ? tr.def.country : '', km: tr.def.real ? tr.def.km : 0, length: +tr.len.toFixed(1), record: S.records[tid] ? fmtT(S.records[tid]) : '', map: nativeMapPoints(tr) },
-    rain: !!cd.rain, night: !!cd.night, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
+    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
     banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
     sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
     car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },
@@ -4985,7 +5154,7 @@ function nativeResult() {
     ok: true, pos: last.myPos, track: last.track, prize: last.prize, replay: !!last.replay, timed: !!last.timed, laps: last.laps || 0, money: S.money,
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
-    tyre: last.wear.t, braid: last.wear.b, final: S.current.race >= c.tracks.length,
+    tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
     extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }),
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
@@ -5024,7 +5193,7 @@ function carBrief(id, up, wear, tid, nm) {
   if (id == null || !CARS[id]) return null;
   var c = CARS[id], st = tid && S.owned[id] ? playerStats(id, tid, nm) : carStats(c, up || (S.owned[id] ? S.owned[id].up : {}), null, wear || (S.owned[id] ? S.owned[id].wear : null));
   var b = statBars(st);
-  return { id: id, name: c.name, cls: c.cls, clsName: CLASSES[c.cls].name, cv: c.cv, kg: c.kg, bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)] };
+  var uu = up || (S.owned[id] ? S.owned[id].up : {}); return { id: id, name: c.name, cls: c.cls, clsName: CLASSES[c.cls].name, cv: cvEff(c, uu), kg: kgEff(c, uu), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)] };
 }
 function trackBrief(t) { return { id: t.id, name: t.name, info: nativeStrip(trackInfo(t)), record: S.records[t.id] ? fmtT(S.records[t.id]) : '', fav: !!(S.favT && S.favT[t.id]), digital: !!t.digital }; }
 var NATIVE_API = {
@@ -5032,6 +5201,7 @@ var NATIVE_API = {
     var cur = S.current && champById(S.current.champ);
     return { money: S.money, car: carBrief(S.active), season: S.season || 1, titles: CHAMPS.filter(function (c) { return S.results[c.id] === 1; }).length, totalChamps: CHAMPS.length,
       races: S.races || 0, earned: S.earned || 0, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
+      notice: S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
       canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null };
   },
   homeAction: function (a) {
@@ -5053,14 +5223,14 @@ var NATIVE_API = {
     if (dig && lane > 1) lane = 0;
     var nm = !!o.nm, gh = S.ghosts[tid + '_' + lane + (nm ? '_nm' : '')] || S.ghosts[tid + '_' + lane];
     SCREENS.practice.tid = tid; SCREENS.practice.lane = lane; SCREENS.practice.nm = nm;
-    if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.night != null) SCREENS.practice.night = !!o.night;
-    return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, night: !!SCREENS.practice.night, track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
+    if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.tod) { SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; }
+    return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, tod: SCREENS.practice.night ? 'night' : SCREENS.practice.dusk ? 'dusk' : 'day', track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
       ghost: gh ? { t: fmtT(gh.t), car: CARS[gh.car] ? CARS[gh.car].name : '', imported: !!gh.imported } : null,
       lanes: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }) };
   },
   practiceAction: function (a, o) {
     o = o || {};
-    if (a === 'start') { SCREENS.practice.rain = !!o.rain; SCREENS.practice.night = !!o.night; audioInit(); startSession('practice', { tid: o.tid, lane: o.lane, noMag: !!o.nm, rain: !!o.rain, night: !!o.night }); return true; }
+    if (a === 'start') { SCREENS.practice.rain = !!o.rain; SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; audioInit(); startSession('practice', { tid: o.tid, lane: o.lane, noMag: !!o.nm, rain: !!o.rain, night: o.tod === 'night', dusk: o.tod === 'dusk' }); return true; }
     if (a === 'delGhost') { delete S.ghosts[o.tid + '_' + o.lane]; delete S.ghosts[o.tid + '_' + o.lane + '_nm']; save(); return true; }
     if (a === 'share') return ghostCode(o.tid, o.lane, !!o.nm) || '';
     if (a === 'import') { var r = importGhost(o.code || ''); return r ? { tid: r.tid, lane: r.lane, nm: !!r.nm, t: fmtT(r.t / 1000) } : null; }
@@ -5069,13 +5239,14 @@ var NATIVE_API = {
   quick: function () {
     return { cars: Object.keys(S.owned).map(Number).map(function (id) { return carBrief(id); }), active: S.active == null ? -1 : S.active,
       diffs: Object.keys(DIFFS).map(function (k) { return { id: k, label: DIFFS[k].label }; }),
-      last: QR ? { car: QR.car, tid: QR.tid, laps: QR.laps, diff: QR.diff, rain: QR.weather === 'rain', night: QR.light === 'night', nm: !!QR.nm } : null };
+      last: QR ? { car: QR.car, tid: QR.tid, laps: QR.laps, diff: QR.diff, rain: QR.weather === 'rain', tod: QR.light === 'night' || QR.light === 'dusk' ? QR.light : 'day', nm: !!QR.nm } : null };
   },
   quickStart: function (o) {
-    QR = { car: o.car, tid: o.tid, laps: o.laps, diff: o.diff, weather: o.rain ? 'rain' : 'dry', light: o.night ? 'night' : 'day', nm: !!o.nm };
-    var car = CARS[o.car], def = trackDef(o.tid), d = DIFFS[o.diff] || DIFFS.normal; if (!car || !def || !S.owned[o.car]) return false;
+    QR = { car: o.car, tid: o.tid, laps: o.laps, diff: o.diff, weather: o.rain ? 'rain' : 'dry', light: o.tod || 'day', nm: !!o.nm };
+    var car = CARS[o.car], base = trackDef(o.tid), d = DIFFS[o.diff] || DIFFS.normal; if (!car || !base || !S.owned[o.car]) return false;
+    var def = trackDef(autoTrack(o.tid, car.cls, !base.digital && o.nm));
     var c = { id: 'quick', name: 'Carrera rápida', quick: true, friendly: true, cls: car.cls, tracks: [def.id], laps: o.laps, lvl: d.lvl, skill: d.skill, diff: o.diff,
-      digital: def.digital || undefined, noMag: !def.digital && o.nm || undefined, weather: o.rain ? 'rain' : 'dry', light: o.night ? 'night' : 'day', prize: 0, bonus: 0, fee: 0 };
+      digital: def.digital || undefined, noMag: !def.digital && o.nm || undefined, weather: o.rain ? 'rain' : 'dry', light: o.tod || 'day', prize: 0, bonus: 0, fee: 0 };
     S.quickChamp = c; S.active = o.car; save(); audioInit(); startChamp(c, [o.car], true); return true;
   },
   settings: function () {
@@ -5110,7 +5281,7 @@ var NATIVE_API = {
   galleryDel: function (i) { var ph = loadPhotos(); ph.splice(i, 1); localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); return true; },
   daily: function () {
     var dc = dailyChallenge(), st = S.daily[dc.date] || {}, t = getTrack(dc.tid);
-    return { date: dc.date, track: { name: t.name, map: nativeMapPoints(t) }, car: carBrief(dc.car, dc.up), rain: dc.rain, night: dc.night, target: fmtT(dc.target), best: st.best ? fmtT(st.best) : '', done: !!st.done, reward: dc.reward };
+    return { date: dc.date, track: { name: t.name, map: nativeMapPoints(t) }, car: carBrief(dc.car, dc.up), rain: dc.rain, night: dc.night, dusk: !!dc.dusk, target: fmtT(dc.target), best: st.best ? fmtT(st.best) : '', done: !!st.done, reward: dc.reward };
   },
   dailyStart: function () { audioInit(); startSession('daily'); return true; },
   sponsor: function () {
@@ -5173,8 +5344,7 @@ var NATIVE_API = {
       catName: CF.cat.indexOf('m:') === 0 ? 'Solo ' + CARS[+CF.cat.slice(2)].name : 'Clase ' + CLASSES[CF.cat].name,
       diffs: Object.keys(DIFFS).map(function (k) { return { id: k, label: DIFFS[k].label }; }),
       tracks: TRACKS.filter(function (t) { return !!t.digital === !!CF.digital; }).map(function (t) {
-        var rg = t.real ? null : lapRange(CF.cat, t.id, CF.noMag), ok = t.real || (rg[0] >= 6 && rg[1] <= 20);
-        return { id: t.id, name: t.name, real: !!t.real, info: t.real ? t.km + ' km' : rg[0].toFixed(1) + '–' + rg[1].toFixed(1) + ' s', ok: ok, order: CF.tracks.indexOf(t.id) + 1 };
+        return { id: t.id, name: t.name, real: !!t.real, info: t.real ? t.km + ' km' : '', ok: true, order: CF.tracks.indexOf(t.id) + 1 };
       }) };
   },
   customSet: function (k, v) { CF[k] = v; if (k === 'cat' || k === 'noMag' || k === 'digital') CF.tracks = []; return true; },
@@ -5182,7 +5352,8 @@ var NATIVE_API = {
   customCreate: function () {
     if (CF.tracks.length < 2) return 'Elige al menos 2 circuitos';
     var d = DIFFS[CF.diff], val = valueChamp(CF);
-    var c = { id: 'cu_' + Date.now(), name: (CF.name || 'Mi campeonato').slice(0, 32), tracks: CF.tracks.slice(), laps: CF.laps, lvl: d.lvl, skill: d.skill, diff: CF.diff,
+    var ccls = CF.cat.indexOf('m:') === 0 ? CARS[+CF.cat.slice(2)].cls : CF.cat;
+    var c = { id: 'cu_' + Date.now(), name: (CF.name || 'Mi campeonato').slice(0, 32), tracks: CF.tracks.map(function (t) { return autoTrack(t, ccls, CF.noMag && !CF.digital); }), laps: CF.laps, lvl: d.lvl, skill: d.skill, diff: CF.diff,
       prize: val.prize, bonus: val.bonus, fee: val.fee, noMag: CF.noMag || undefined, friendly: CF.friendly || undefined, digital: CF.digital || undefined, weather: CF.weather, light: CF.light, custom: true };
     if (CF.cat.indexOf('m:') === 0) c.model = +CF.cat.slice(2); else c.cls = CF.cat;
     if (CF.fuel) c.tank = Math.max(2, Math.ceil(CF.laps * 0.58));
@@ -5208,6 +5379,45 @@ function nativeGo(name, o) {
   if (o.tid) { setupTrack = o.tid; if (name === 'practice') SCREENS.practice.tid = o.tid; }
   if (name === 'setupBack') name = setupBack || 'shop';
   show(name); return true;
+}
+
+// ===== Mejoras que se ven: qué gana el coche con cada cambio =====
+function cloneUp(up) { var u = {}; for (var k in up) u[k] = up[k]; return u; }
+// diferencia de prestaciones entre dos configuraciones, en texto corto: «+12 CV · +3 km/h · −8 kg»
+function statGain(car, up, change, base) {
+  var a = cloneUp(up), b = cloneUp(up); if (base) base(a); change(b);
+  var s0 = carStats(car, a), s1 = carStats(car, b), out = [];
+  var dcv = cvEff(car, b) - cvEff(car, a), dkg = kgEff(car, b) - kgEff(car, a), dk = Math.round((s1.vmax - s0.vmax) * 3.6 * 32);
+  var pct = function (x, y) { return Math.round((y / x - 1) * 100); };
+  var sg = function (n) { return (n > 0 ? '+' : '−') + Math.abs(n); };
+  if (dcv) out.push(sg(dcv) + ' CV');
+  if (dk) out.push(sg(dk) + ' km/h punta');
+  var da = pct(s0.kAcc, s1.kAcc), dg = pct(s0.grip, s1.grip), db = pct(s0.kBrake, s1.kBrake), ds = pct(s0.slideMax, s1.slideMax);
+  if (da) out.push(sg(da) + ' % aceleración');
+  if (dg) out.push(sg(dg) + ' % agarre');
+  if (db) out.push(sg(db) + ' % frenada');
+  if (ds) out.push(sg(ds) + ' % aguante en derrape');
+  if (dkg) out.push(sg(dkg) + ' kg');
+  return out.join(' · ');
+}
+function motorPrice(car, m) { var t = Math.max(0, motorTier(car.cls, m)); return Math.round(CLASSES[car.cls].upg * 1.3 * (1.5 + Math.pow(t, 1.55) * 1.6) * engDiscount() / 10) * 10; }
+var CAN_NAME = { S: 'lata corta', L: 'lata larga', F: 'plano', N: 'estrecho' };
+function motorInfo(car, o, m) {
+  return { id: m.id, brand: m.brand, name: m.name, rpm: m.rpm, tq: m.tq, can: CAN_NAME[m.can] || '', tier: Math.max(0, motorTier(car.cls, m)), stock: MOTOR_STOCK[car.cls] === m.id };
+}
+function motorList(car, o) {
+  var used = upgradeTotal(o.up), curT = o.up.mot || 0, cur = motorOf(car, o.up), owned = o.motors || [];
+  return MOTORS.map(function (m) {
+    var t = motorTier(car.cls, m); if (t > 5 || (t < 0 && MOTOR_STOCK[car.cls] !== m.id)) return null;
+    t = Math.max(0, t);
+    var stock = MOTOR_STOCK[car.cls] === m.id, have = stock || owned.indexOf(m.id) >= 0;
+    var mi = motorInfo(car, o, m);
+    mi.price = have ? 0 : motorPrice(car, m); mi.owned = have; mi.current = cur.id === m.id && !(stock && o.up.mot && !o.up.motor);
+    mi.fits = used - curT + t <= car.pot;
+    mi.gain = mi.current ? '' : statGain(car, o.up, function (u2) { if (stock) { delete u2.motor; u2.mot = 0; } else { u2.motor = m.id; u2.mot = t; } });
+    mi.cv = cvEff(car, (function () { var u2 = cloneUp(o.up); if (stock) { delete u2.motor; u2.mot = 0; } else { u2.motor = m.id; u2.mot = t; } return u2; })());
+    return mi;
+  }).filter(Boolean).sort(function (a, b) { return a.tier - b.tier || a.rpm - b.rpm; });
 }
 </script>
 </body>

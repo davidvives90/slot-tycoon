@@ -82,7 +82,7 @@ function nativeState() {
     favs: Object.keys(S.fav || {}).map(Number),
     owned: Object.keys(S.owned).map(Number).map(function (id) {
       var o = S.owned[id];
-      return { id: id, used: upgradeTotal(o.up), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0, value: carValue(id), bars: nativeBars(CARS[id], o.up, o.wear) };
+      var mo = motorOf(CARS[id], o.up); return { id: id, used: upgradeTotal(o.up), cv: cvEff(CARS[id], o.up), kg: kgEff(CARS[id], o.up), motor: mo.brand + ' ' + mo.name, tyre: o.wear.tyre || 0, braid: o.wear.braid || 0, value: carValue(id), bars: nativeBars(CARS[id], o.up, o.wear) };
     })
   };
 }
@@ -128,11 +128,14 @@ NATIVE_SCREENS.shop = 1; NATIVE_SCREENS.champs = 1;
 function nativeShop() {
   if (S.active == null || !S.owned[S.active]) return { carId: -1 };
   var id = S.active, car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
-  var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'] };
+  var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'], dmg: ['Chasis y carrocería', 'Los golpes y las salidas de pista dejan daños: menos punta, aceleración y agarre.'] };
   return {
     carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: Math.round(st.vmax * 3.6 * 32), money: S.money,
-    maint: ['tyre', 'braid'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
-    upgrades: UPGRADES.map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv) }; })
+    maint: ['tyre', 'braid', 'dmg'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
+    upgrades: UPGRADES.filter(function (u) { return u.id !== 'mot'; }).map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv), gain: lv >= UPG_MAX ? '' : statGain(car, o.up, function (u2) { u2[u.id] = lv + 1; }), now: lv ? statGain(car, o.up, function () { }, function (u2) { u2[u.id] = 0; }) : '' }; }),
+    cvBase: car.cv, cv: cvEff(car, o.up), kgBase: car.kg, kg: kgEff(car, o.up), accPct: Math.round((st.kAcc / carStats(car, {}).kAcc - 1) * 100), gripPct: Math.round((st.grip / carStats(car, {}).grip - 1) * 100),
+    motor: motorInfo(car, o, motorOf(car, o.up)), legacyMot: !o.up.motor ? (o.up.mot || 0) : 0,
+    motors: motorList(car, o)
   };
 }
 function nativeShopAction(a, key) {
@@ -142,11 +145,25 @@ function nativeShopAction(a, key) {
     var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
     if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
     var cost = upgCost(car, key, lv); if (S.money < cost) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
+    var g = statGain(car, o.up, function (u2) { u2[key] = lv + 1; });
     S.money -= cost; o.up[key] = lv + 1; o.spent += cost; sfx('buy'); save(); checkAch('buy');
-    msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1);
+    msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1) + (g ? ': ' + g : '');
+  } else if (a === 'motor') {
+    var m = motorById(key); if (!m) return { ok: false, msg: 'Motor desconocido', shop: nativeShop() };
+    var t = Math.max(0, motorTier(car.cls, m)), curT = o.up.mot || 0, stock = MOTOR_STOCK[car.cls] === key;
+    if (t > 5 || upgradeTotal(o.up) - curT + t > car.pot) return { ok: false, msg: 'No cabe en el potencial de este coche', shop: nativeShop() };
+    o.motors = o.motors || [];
+    var have = stock || o.motors.indexOf(key) >= 0, price = have ? 0 : motorPrice(car, m);
+    if (S.money < price) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
+    var cv0 = cvEff(car, o.up), v0 = carStats(car, o.up).vmax;
+    if (!have) { S.money -= price; o.spent += price; o.motors.push(key); sfx('buy'); checkAch('buy'); }
+    if (stock) { delete o.up.motor; o.up.mot = 0; } else { o.up.motor = key; o.up.mot = t; }
+    save();
+    var dk = Math.round((carStats(car, o.up).vmax - v0) * 3.6 * 32);
+    msg = 'Montado ' + m.brand + ' ' + m.name + ': ' + cv0 + ' → ' + cvEff(car, o.up) + ' CV' + (dk ? ', ' + (dk > 0 ? '+' : '−') + Math.abs(dk) + ' km/h de punta' : '');
   } else if (a === 'maint') {
     var mc = maintCost(car, key); if (S.money < mc) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
-    S.money -= mc; o.wear[key] = 0; sfx('buy'); save(); msg = key === 'tyre' ? 'Neumáticos nuevos' : 'Trencillas nuevas';
+    S.money -= mc; o.wear[key] = 0; sfx('buy'); save(); msg = key === 'tyre' ? 'Neumáticos nuevos' : key === 'dmg' ? 'Coche reparado' : 'Trencillas nuevas';
   }
   return { ok: true, msg: msg, shop: nativeShop() };
 }
@@ -216,7 +233,7 @@ function nativeChamp() {
   return {
     active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,
     track: { name: tr.name, country: tr.def.real ? tr.def.country : '', km: tr.def.real ? tr.def.km : 0, length: +tr.len.toFixed(1), record: S.records[tid] ? fmtT(S.records[tid]) : '', map: nativeMapPoints(tr) },
-    rain: !!cd.rain, night: !!cd.night, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
+    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
     banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
     sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
     car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },
@@ -240,7 +257,7 @@ function nativeResult() {
     ok: true, pos: last.myPos, track: last.track, prize: last.prize, replay: !!last.replay, timed: !!last.timed, laps: last.laps || 0, money: S.money,
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
-    tyre: last.wear.t, braid: last.wear.b, final: S.current.race >= c.tracks.length,
+    tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
     extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }),
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
@@ -279,7 +296,7 @@ function carBrief(id, up, wear, tid, nm) {
   if (id == null || !CARS[id]) return null;
   var c = CARS[id], st = tid && S.owned[id] ? playerStats(id, tid, nm) : carStats(c, up || (S.owned[id] ? S.owned[id].up : {}), null, wear || (S.owned[id] ? S.owned[id].wear : null));
   var b = statBars(st);
-  return { id: id, name: c.name, cls: c.cls, clsName: CLASSES[c.cls].name, cv: c.cv, kg: c.kg, bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)] };
+  var uu = up || (S.owned[id] ? S.owned[id].up : {}); return { id: id, name: c.name, cls: c.cls, clsName: CLASSES[c.cls].name, cv: cvEff(c, uu), kg: kgEff(c, uu), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)] };
 }
 function trackBrief(t) { return { id: t.id, name: t.name, info: nativeStrip(trackInfo(t)), record: S.records[t.id] ? fmtT(S.records[t.id]) : '', fav: !!(S.favT && S.favT[t.id]), digital: !!t.digital }; }
 var NATIVE_API = {
@@ -287,6 +304,7 @@ var NATIVE_API = {
     var cur = S.current && champById(S.current.champ);
     return { money: S.money, car: carBrief(S.active), season: S.season || 1, titles: CHAMPS.filter(function (c) { return S.results[c.id] === 1; }).length, totalChamps: CHAMPS.length,
       races: S.races || 0, earned: S.earned || 0, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
+      notice: S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
       canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null };
   },
   homeAction: function (a) {
@@ -308,14 +326,14 @@ var NATIVE_API = {
     if (dig && lane > 1) lane = 0;
     var nm = !!o.nm, gh = S.ghosts[tid + '_' + lane + (nm ? '_nm' : '')] || S.ghosts[tid + '_' + lane];
     SCREENS.practice.tid = tid; SCREENS.practice.lane = lane; SCREENS.practice.nm = nm;
-    if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.night != null) SCREENS.practice.night = !!o.night;
-    return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, night: !!SCREENS.practice.night, track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
+    if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.tod) { SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; }
+    return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, tod: SCREENS.practice.night ? 'night' : SCREENS.practice.dusk ? 'dusk' : 'day', track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
       ghost: gh ? { t: fmtT(gh.t), car: CARS[gh.car] ? CARS[gh.car].name : '', imported: !!gh.imported } : null,
       lanes: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }) };
   },
   practiceAction: function (a, o) {
     o = o || {};
-    if (a === 'start') { SCREENS.practice.rain = !!o.rain; SCREENS.practice.night = !!o.night; audioInit(); startSession('practice', { tid: o.tid, lane: o.lane, noMag: !!o.nm, rain: !!o.rain, night: !!o.night }); return true; }
+    if (a === 'start') { SCREENS.practice.rain = !!o.rain; SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; audioInit(); startSession('practice', { tid: o.tid, lane: o.lane, noMag: !!o.nm, rain: !!o.rain, night: o.tod === 'night', dusk: o.tod === 'dusk' }); return true; }
     if (a === 'delGhost') { delete S.ghosts[o.tid + '_' + o.lane]; delete S.ghosts[o.tid + '_' + o.lane + '_nm']; save(); return true; }
     if (a === 'share') return ghostCode(o.tid, o.lane, !!o.nm) || '';
     if (a === 'import') { var r = importGhost(o.code || ''); return r ? { tid: r.tid, lane: r.lane, nm: !!r.nm, t: fmtT(r.t / 1000) } : null; }
@@ -324,13 +342,14 @@ var NATIVE_API = {
   quick: function () {
     return { cars: Object.keys(S.owned).map(Number).map(function (id) { return carBrief(id); }), active: S.active == null ? -1 : S.active,
       diffs: Object.keys(DIFFS).map(function (k) { return { id: k, label: DIFFS[k].label }; }),
-      last: QR ? { car: QR.car, tid: QR.tid, laps: QR.laps, diff: QR.diff, rain: QR.weather === 'rain', night: QR.light === 'night', nm: !!QR.nm } : null };
+      last: QR ? { car: QR.car, tid: QR.tid, laps: QR.laps, diff: QR.diff, rain: QR.weather === 'rain', tod: QR.light === 'night' || QR.light === 'dusk' ? QR.light : 'day', nm: !!QR.nm } : null };
   },
   quickStart: function (o) {
-    QR = { car: o.car, tid: o.tid, laps: o.laps, diff: o.diff, weather: o.rain ? 'rain' : 'dry', light: o.night ? 'night' : 'day', nm: !!o.nm };
-    var car = CARS[o.car], def = trackDef(o.tid), d = DIFFS[o.diff] || DIFFS.normal; if (!car || !def || !S.owned[o.car]) return false;
+    QR = { car: o.car, tid: o.tid, laps: o.laps, diff: o.diff, weather: o.rain ? 'rain' : 'dry', light: o.tod || 'day', nm: !!o.nm };
+    var car = CARS[o.car], base = trackDef(o.tid), d = DIFFS[o.diff] || DIFFS.normal; if (!car || !base || !S.owned[o.car]) return false;
+    var def = trackDef(autoTrack(o.tid, car.cls, !base.digital && o.nm));
     var c = { id: 'quick', name: 'Carrera rápida', quick: true, friendly: true, cls: car.cls, tracks: [def.id], laps: o.laps, lvl: d.lvl, skill: d.skill, diff: o.diff,
-      digital: def.digital || undefined, noMag: !def.digital && o.nm || undefined, weather: o.rain ? 'rain' : 'dry', light: o.night ? 'night' : 'day', prize: 0, bonus: 0, fee: 0 };
+      digital: def.digital || undefined, noMag: !def.digital && o.nm || undefined, weather: o.rain ? 'rain' : 'dry', light: o.tod || 'day', prize: 0, bonus: 0, fee: 0 };
     S.quickChamp = c; S.active = o.car; save(); audioInit(); startChamp(c, [o.car], true); return true;
   },
   settings: function () {
@@ -365,7 +384,7 @@ var NATIVE_API = {
   galleryDel: function (i) { var ph = loadPhotos(); ph.splice(i, 1); localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); return true; },
   daily: function () {
     var dc = dailyChallenge(), st = S.daily[dc.date] || {}, t = getTrack(dc.tid);
-    return { date: dc.date, track: { name: t.name, map: nativeMapPoints(t) }, car: carBrief(dc.car, dc.up), rain: dc.rain, night: dc.night, target: fmtT(dc.target), best: st.best ? fmtT(st.best) : '', done: !!st.done, reward: dc.reward };
+    return { date: dc.date, track: { name: t.name, map: nativeMapPoints(t) }, car: carBrief(dc.car, dc.up), rain: dc.rain, night: dc.night, dusk: !!dc.dusk, target: fmtT(dc.target), best: st.best ? fmtT(st.best) : '', done: !!st.done, reward: dc.reward };
   },
   dailyStart: function () { audioInit(); startSession('daily'); return true; },
   sponsor: function () {
@@ -428,8 +447,7 @@ var NATIVE_API = {
       catName: CF.cat.indexOf('m:') === 0 ? 'Solo ' + CARS[+CF.cat.slice(2)].name : 'Clase ' + CLASSES[CF.cat].name,
       diffs: Object.keys(DIFFS).map(function (k) { return { id: k, label: DIFFS[k].label }; }),
       tracks: TRACKS.filter(function (t) { return !!t.digital === !!CF.digital; }).map(function (t) {
-        var rg = t.real ? null : lapRange(CF.cat, t.id, CF.noMag), ok = t.real || (rg[0] >= 6 && rg[1] <= 20);
-        return { id: t.id, name: t.name, real: !!t.real, info: t.real ? t.km + ' km' : rg[0].toFixed(1) + '–' + rg[1].toFixed(1) + ' s', ok: ok, order: CF.tracks.indexOf(t.id) + 1 };
+        return { id: t.id, name: t.name, real: !!t.real, info: t.real ? t.km + ' km' : '', ok: true, order: CF.tracks.indexOf(t.id) + 1 };
       }) };
   },
   customSet: function (k, v) { CF[k] = v; if (k === 'cat' || k === 'noMag' || k === 'digital') CF.tracks = []; return true; },
@@ -437,7 +455,8 @@ var NATIVE_API = {
   customCreate: function () {
     if (CF.tracks.length < 2) return 'Elige al menos 2 circuitos';
     var d = DIFFS[CF.diff], val = valueChamp(CF);
-    var c = { id: 'cu_' + Date.now(), name: (CF.name || 'Mi campeonato').slice(0, 32), tracks: CF.tracks.slice(), laps: CF.laps, lvl: d.lvl, skill: d.skill, diff: CF.diff,
+    var ccls = CF.cat.indexOf('m:') === 0 ? CARS[+CF.cat.slice(2)].cls : CF.cat;
+    var c = { id: 'cu_' + Date.now(), name: (CF.name || 'Mi campeonato').slice(0, 32), tracks: CF.tracks.map(function (t) { return autoTrack(t, ccls, CF.noMag && !CF.digital); }), laps: CF.laps, lvl: d.lvl, skill: d.skill, diff: CF.diff,
       prize: val.prize, bonus: val.bonus, fee: val.fee, noMag: CF.noMag || undefined, friendly: CF.friendly || undefined, digital: CF.digital || undefined, weather: CF.weather, light: CF.light, custom: true };
     if (CF.cat.indexOf('m:') === 0) c.model = +CF.cat.slice(2); else c.cls = CF.cat;
     if (CF.fuel) c.tank = Math.max(2, Math.ceil(CF.laps * 0.58));
@@ -463,4 +482,43 @@ function nativeGo(name, o) {
   if (o.tid) { setupTrack = o.tid; if (name === 'practice') SCREENS.practice.tid = o.tid; }
   if (name === 'setupBack') name = setupBack || 'shop';
   show(name); return true;
+}
+
+// ===== Mejoras que se ven: qué gana el coche con cada cambio =====
+function cloneUp(up) { var u = {}; for (var k in up) u[k] = up[k]; return u; }
+// diferencia de prestaciones entre dos configuraciones, en texto corto: «+12 CV · +3 km/h · −8 kg»
+function statGain(car, up, change, base) {
+  var a = cloneUp(up), b = cloneUp(up); if (base) base(a); change(b);
+  var s0 = carStats(car, a), s1 = carStats(car, b), out = [];
+  var dcv = cvEff(car, b) - cvEff(car, a), dkg = kgEff(car, b) - kgEff(car, a), dk = Math.round((s1.vmax - s0.vmax) * 3.6 * 32);
+  var pct = function (x, y) { return Math.round((y / x - 1) * 100); };
+  var sg = function (n) { return (n > 0 ? '+' : '−') + Math.abs(n); };
+  if (dcv) out.push(sg(dcv) + ' CV');
+  if (dk) out.push(sg(dk) + ' km/h punta');
+  var da = pct(s0.kAcc, s1.kAcc), dg = pct(s0.grip, s1.grip), db = pct(s0.kBrake, s1.kBrake), ds = pct(s0.slideMax, s1.slideMax);
+  if (da) out.push(sg(da) + ' % aceleración');
+  if (dg) out.push(sg(dg) + ' % agarre');
+  if (db) out.push(sg(db) + ' % frenada');
+  if (ds) out.push(sg(ds) + ' % aguante en derrape');
+  if (dkg) out.push(sg(dkg) + ' kg');
+  return out.join(' · ');
+}
+function motorPrice(car, m) { var t = Math.max(0, motorTier(car.cls, m)); return Math.round(CLASSES[car.cls].upg * 1.3 * (1.5 + Math.pow(t, 1.55) * 1.6) * engDiscount() / 10) * 10; }
+var CAN_NAME = { S: 'lata corta', L: 'lata larga', F: 'plano', N: 'estrecho' };
+function motorInfo(car, o, m) {
+  return { id: m.id, brand: m.brand, name: m.name, rpm: m.rpm, tq: m.tq, can: CAN_NAME[m.can] || '', tier: Math.max(0, motorTier(car.cls, m)), stock: MOTOR_STOCK[car.cls] === m.id };
+}
+function motorList(car, o) {
+  var used = upgradeTotal(o.up), curT = o.up.mot || 0, cur = motorOf(car, o.up), owned = o.motors || [];
+  return MOTORS.map(function (m) {
+    var t = motorTier(car.cls, m); if (t > 5 || (t < 0 && MOTOR_STOCK[car.cls] !== m.id)) return null;
+    t = Math.max(0, t);
+    var stock = MOTOR_STOCK[car.cls] === m.id, have = stock || owned.indexOf(m.id) >= 0;
+    var mi = motorInfo(car, o, m);
+    mi.price = have ? 0 : motorPrice(car, m); mi.owned = have; mi.current = cur.id === m.id && !(stock && o.up.mot && !o.up.motor);
+    mi.fits = used - curT + t <= car.pot;
+    mi.gain = mi.current ? '' : statGain(car, o.up, function (u2) { if (stock) { delete u2.motor; u2.mot = 0; } else { u2.motor = m.id; u2.mot = t; } });
+    mi.cv = cvEff(car, (function () { var u2 = cloneUp(o.up); if (stock) { delete u2.motor; u2.mot = 0; } else { u2.motor = m.id; u2.mot = t; } return u2; })());
+    return mi;
+  }).filter(Boolean).sort(function (a, b) { return a.tier - b.tier || a.rpm - b.rpm; });
 }

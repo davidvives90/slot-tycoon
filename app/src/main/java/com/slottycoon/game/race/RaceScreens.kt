@@ -30,6 +30,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
+/** Hora del día: cambia la luz de toda la pista. */
+val TOD = listOf("day" to "🌤 Mañana", "dusk" to "🌇 Tarde", "night" to "🌙 Noche")
+
 /** Circuito con su dibujo y un botón para cambiarlo. */
 @Composable
 private fun TrackCard(track: JsonElement?, record: String, onChange: () -> Unit) {
@@ -96,10 +99,10 @@ fun PracticeRoute() {
             }
             return@GameScreenScaffold
         }
-        val tid = d.jStr("tid"); val lane = d.jInt("lane"); val nm = d.jBool("nm"); val rain = d.jBool("rain"); val night = d.jBool("night")
+        val tid = d.jStr("tid"); val lane = d.jInt("lane"); val nm = d.jBool("nm"); val rain = d.jBool("rain"); val tod = d.jStr("tod").ifEmpty { "day" }
         val digital = d.jGet("track").jBool("digital")
-        fun update(t: String = tid, l: Int = lane, n: Boolean = nm, r: Boolean = rain, ni: Boolean = night) {
-            req = buildJsonObject { put("tid", t); put("lane", l); put("nm", n); put("rain", r); put("night", ni) }
+        fun update(t: String = tid, l: Int = lane, n: Boolean = nm, r: Boolean = rain, ni: String = tod) {
+            req = buildJsonObject { put("tid", t); put("lane", l); put("nm", n); put("rain", r); put("tod", ni) }
         }
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { TrackCard(d.jGet("track"), d.jStr("record")) { picking = true } }
@@ -121,7 +124,7 @@ fun PracticeRoute() {
                 SettingCard("Condiciones") {
                     if (!digital) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sin imán", Modifier.weight(1f)); Switch(nm, { update(n = it) }) }
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("🌧 Lluvia", Modifier.weight(1f)); Switch(rain, { update(r = it) }) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("🌙 Noche", Modifier.weight(1f)); Switch(night, { update(ni = it) }) }
+                    ChoiceChips(TOD, tod) { update(ni = it) }
                 }
             }
             item {
@@ -143,7 +146,7 @@ fun PracticeRoute() {
             }
             item {
                 RaceButton("¡A pista!", {
-                    scope.launch { engine.call("practiceAction", "start", buildJsonObject { put("tid", tid); put("lane", lane); put("nm", nm); put("rain", rain); put("night", night) }) }
+                    scope.launch { engine.call("practiceAction", "start", buildJsonObject { put("tid", tid); put("lane", lane); put("nm", nm); put("rain", rain); put("tod", tod) }) }
                 }, Modifier.fillMaxWidth())
             }
             item { Spacer(Modifier.height(16.dp)) }
@@ -186,7 +189,7 @@ fun QuickRoute() {
     var laps by remember { mutableIntStateOf(5) }
     var diff by remember { mutableStateOf("normal") }
     var rain by remember { mutableStateOf(false) }
-    var night by remember { mutableStateOf(false) }
+    var tod by remember { mutableStateOf("day") }
     var nm by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var carPicking by remember { mutableStateOf(false) }
@@ -194,7 +197,7 @@ fun QuickRoute() {
     LaunchedEffect(d) {
         val last = d.jGet("last")
         if (d != null) {
-            if (last != null) { car = last.jInt("car"); tid = last.jStr("tid"); laps = last.jInt("laps"); diff = last.jStr("diff"); rain = last.jBool("rain"); night = last.jBool("night"); nm = last.jBool("nm") }
+            if (last != null) { car = last.jInt("car"); tid = last.jStr("tid"); laps = last.jInt("laps"); diff = last.jStr("diff"); rain = last.jBool("rain"); tod = last.jStr("tod").ifEmpty { "day" }; nm = last.jBool("nm") }
             else car = d.jInt("active").takeIf { it >= 0 } ?: d.jArr("cars").firstOrNull()?.jInt("id") ?: -1
         }
     }
@@ -243,7 +246,7 @@ fun QuickRoute() {
                 SettingCard("Condiciones") {
                     if (!digital) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sin imán", Modifier.weight(1f)); Switch(nm, { nm = it }) }
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("🌧 Lluvia", Modifier.weight(1f)); Switch(rain, { rain = it }) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("🌙 Noche", Modifier.weight(1f)); Switch(night, { night = it }) }
+                    ChoiceChips(TOD, tod) { tod = it }
                 }
             }
             item {
@@ -251,7 +254,7 @@ fun QuickRoute() {
                     scope.launch {
                         engine.call("quickStart", buildJsonObject {
                             put("car", sel.jInt("id")); put("tid", tid); put("laps", laps); put("diff", diff)
-                            put("rain", rain); put("night", night); put("nm", nm && !digital)
+                            put("rain", rain); put("tod", tod); put("nm", nm && !digital)
                         })
                     }
                 }, Modifier.fillMaxWidth())

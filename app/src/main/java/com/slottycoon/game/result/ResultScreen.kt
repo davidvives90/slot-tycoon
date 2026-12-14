@@ -115,6 +115,8 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Desgaste de tu coche", style = MaterialTheme.typography.titleSmall)
                         WearBar("Neumáticos", v.tyre); WearBar("Trencillas", v.braid)
+                        if (v.dmg > 0.005) WearBar("Daños", v.dmg)
+                        if (v.hits > 0) Text("${v.hits} golpe" + (if (v.hits > 1) "s" else "") + " en esta carrera. Repara el chasis en el taller.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

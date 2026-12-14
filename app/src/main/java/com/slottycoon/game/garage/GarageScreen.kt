@@ -93,8 +93,10 @@ private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (
                     Text(car.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         ClassBadge(item.className, car.cls)
-                        Text("${car.cv} CV · ${car.kg} kg", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val cvNow = if (item.owned.cv > 0) item.owned.cv else car.cv
+                        Text("$cvNow CV · ${if (item.owned.kg > 0) item.owned.kg else car.kg} kg", fontSize = 11.sp, color = if (cvNow > car.cv) Color(0xFF7CE0A3) else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (item.owned.motor.isNotEmpty()) Text("Motor " + item.owned.motor, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Mejoras ${item.owned.used} / ${car.pot} · Vale ${formatMoney(item.owned.value)}", fontSize = 11.sp, color = Gold)
                     if (item.inChamp) Text("🏆 En un campeonato", fontSize = 11.sp, color = Color(0xFF69B3E7))
                 }

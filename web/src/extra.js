@@ -161,13 +161,13 @@ function dailyChallenge() {
   var cars = CARS.filter(function (c) { return c.cls !== 'CAM'; });
   for (var tries = 0; tries < 30; tries++) {
     var tid = tracks[Math.floor(rnd() * tracks.length)].id, car = cars[Math.floor(rnd() * cars.length)];
-    var up = rivalUpgrades(car, 0.5), rain = rnd() < 0.3, night = rnd() < 0.3;
+    var up = rivalUpgrades(car, 0.5), rain = rnd() < 0.3, night = rnd() < 0.3, dusk = !night && rnd() < 0.35;
     var rg = lapRange('m:' + car.id, tid, false);
     if (rg[0] >= 6.3 && rg[1] <= 19) {
       var key = k + tid + car.id;
       if (!dailyChallenge.cache || dailyChallenge.cache.key !== key)
         dailyChallenge.cache = { key: key, target: simLapTime(car, up, getTrack(tid), 1, 0.955, 3, function () { return 0.5; }, null, false) * (rain ? 1.06 : 1) };
-      return { date: k, tid: tid, car: car.id, up: up, rain: rain, night: night, target: dailyChallenge.cache.target, reward: Math.round(CLASSES[car.cls].price * 0.25 / 50) * 50 + 500 };
+      return { date: k, tid: tid, car: car.id, up: up, rain: rain, night: night, dusk: dusk, target: dailyChallenge.cache.target, reward: Math.round(CLASSES[car.cls].price * 0.25 / 50) * 50 + 500 };
     }
   }
   return { date: k, tid: 'judia', car: 0, up: {}, rain: false, night: false, target: 9, reward: 600 };
@@ -236,7 +236,7 @@ function animatePodium(cvs, podium) {
   cvs.width = W * dpr; cvs.height = H * dpr;
   var g2 = cvs.getContext('2d'); g2.scale(dpr, dpr);
   var conf = []; for (var i = 0; i < 90; i++) conf.push({ x: Math.random() * W, y: -Math.random() * H, v: 40 + Math.random() * 70, r: Math.random() * 6, c: ['#ffd54a', '#e53935', '#1e88e5', '#43a047', '#fff'][i % 5], w: 3 + Math.random() * 4 });
-  var t0 = performance.now(), blocks = [[1, W * 0.5, 0.62], [0, W * 0.2, 0.45], [2, W * 0.8, 0.32]];
+  var t0 = performance.now(), blocks = [[0, W * 0.5, 0.62], [1, W * 0.2, 0.45], [2, W * 0.8, 0.32]];
   function fr(ts) {
     if (!document.body.contains(cvs)) return;
     var t = (ts - t0) / 1000;

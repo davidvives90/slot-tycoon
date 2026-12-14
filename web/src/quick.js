@@ -51,7 +51,7 @@ SCREENS.quick = function scrQuick(root) {
     '<div class="card tap" id="pt"><div class="grow"><div class="meta">Circuito · toca para cambiar</div><div class="cn big">' + esc(def.name) + '</div><div class="meta">' + trackInfo(def) + ' · ' + (def.digital ? '8 coches, 2 carriles' : '4 coches, 4 carriles') + '</div></div>' + miniMap(tr, 110, 74) + '</div>' +
     '<div class="card col"><div class="cn">Vueltas: <b id="lv">' + QR.laps + '</b></div><input type="range" min="1" max="15" id="laps" value="' + QR.laps + '"></div>' +
     '<div class="card col"><div class="cn">Rivales</div>' + chips('diff', [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil'], ['leyenda', 'Leyenda']]) +
-    '<div class="cn" style="margin-top:10px">Condiciones</div>' + chips('weather', [['dry', '☀️ Seco'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', 'Día'], ['night', '🌙 Noche']]) +
+    '<div class="cn" style="margin-top:10px">Condiciones</div>' + chips('weather', [['dry', '☀️ Seco'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', '🌤 Mañana'], ['dusk', '🌇 Tarde'], ['night', '🌙 Noche']]) +
     (def.digital ? '' : chips('nm', [[false, '🧲 Con imán'], [true, 'Sin imán']])) + '</div>' +
     '<button class="btn big" id="go">⚡ ¡A correr!</button>';
   bindNav(root);

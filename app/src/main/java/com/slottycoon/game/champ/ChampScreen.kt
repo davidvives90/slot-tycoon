@@ -106,8 +106,8 @@ fun ChampScreen(
                             Text(v.track.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             if (v.track.country.isNotEmpty()) Text("${v.track.country}, ${v.track.km} km reales", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                (if (v.rain) "🌧 Lluvia, 18 % menos agarre" else "☀️ Seco") + "   " + (if (v.night) "🌙 Noche" else "Día"),
-                                fontSize = 13.sp, color = if (v.rain || v.night) Pit.Braid else MaterialTheme.colorScheme.onSurfaceVariant,
+                                (if (v.rain) "🌧 Lluvia, 18 % menos agarre" else "☀️ Seco") + "   " + (if (v.night) "🌙 Noche" else if (v.dusk) "🌇 Atardecer" else "🌤 Mañana"),
+                                fontSize = 13.sp, color = if (v.rain || v.night || v.dusk) Pit.Braid else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
                                 (if (v.minutes > 0) "Resistencia de ${v.minutes} min" else "${v.laps} vueltas") + ", cuerda ${v.track.length} m" +

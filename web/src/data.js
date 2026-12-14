@@ -1,14 +1,15 @@
 // ===== DATOS: coches, clases, circuitos, campeonatos =====
 var CLASSES = {
-  KART: { name: 'Karting', grip: 4.9, brake: 3.6, price: 1500, upg: 80 },
-  CAM: { name: 'Camiones', grip: 3.7, brake: 2.8, price: 5200, upg: 300 },
-  RAID: { name: 'Rally Raid', grip: 4.3, brake: 3.0, price: 9000, upg: 520 },
-  CLA: { name: 'Clásicos', grip: 3.9, brake: 3.0, price: 1000, upg: 90 },
-  TUR: { name: 'Turismos', grip: 4.4, brake: 3.2, price: 3800, upg: 260 },
-  RAL: { name: 'Rally', grip: 4.6, brake: 3.3, price: 7000, upg: 450 },
-  GT:  { name: 'GT', grip: 5.2, brake: 3.5, price: 14000, upg: 850 },
-  PRO: { name: 'Prototipos', grip: 5.9, brake: 3.8, price: 26000, upg: 1500 },
-  F:   { name: 'Fórmula', grip: 6.6, brake: 4.1, price: 46000, upg: 2600 }
+  // spd: ritmo de la clase. Las primeras van más despacio para aprender; las rápidas corren en circuitos más grandes
+  KART: { name: 'Karting', grip: 4.9, brake: 3.6, price: 1500, upg: 80, spd: 0.66 },
+  CAM: { name: 'Camiones', grip: 3.7, brake: 2.8, price: 5200, upg: 300, spd: 0.72 },
+  RAID: { name: 'Rally Raid', grip: 4.3, brake: 3.0, price: 9000, upg: 520, spd: 0.78 },
+  CLA: { name: 'Clásicos', grip: 3.9, brake: 3.0, price: 1000, upg: 90, spd: 0.66 },
+  TUR: { name: 'Turismos', grip: 4.4, brake: 3.2, price: 3800, upg: 260, spd: 0.72 },
+  RAL: { name: 'Rally', grip: 4.6, brake: 3.3, price: 7000, upg: 450, spd: 0.78 },
+  GT:  { name: 'GT', grip: 5.2, brake: 3.5, price: 14000, upg: 850, spd: 0.85 },
+  PRO: { name: 'Prototipos', grip: 5.9, brake: 3.8, price: 26000, upg: 1500, spd: 0.91 },
+  F:   { name: 'Fórmula', grip: 6.6, brake: 4.1, price: 46000, upg: 2600, spd: 0.96 }
 };
 var CLASS_ORDER = ['KART', 'CLA', 'TUR', 'CAM', 'RAL', 'RAID', 'GT', 'PRO', 'F'];
 
@@ -304,62 +305,62 @@ var TRACKS = [
 // cls: clase permitida, model: id de coche (monomarca). lvl: fracción de potencial que usan los rivales.
 // skill: precisión de la IA (1 = al límite de agarre). prize: premio al 1º por carrera. bonus: premio al campeón.
 var CHAMPS = [
-  { id: 'ini', name: 'Copa Iniciación', cls: 'CLA', req: null, fee: 0, tracks: ['horquilla', 'ocho', 'judia', 'herradura', 'salon'], laps: 6, lvl: 0.15, skill: 0.89, prize: 450, bonus: 1200 },
-  { id: 'mini', name: 'Trofeo Mini Cooper', model: 0, req: 'ini', fee: 250, tracks: ['judia', 'puente8', 'ocho', 'salto', 'desvan', 'herradura'], laps: 7, lvl: 0.55, skill: 0.93, prize: 650, bonus: 2500 },
-  { id: 'clapro', name: 'Clásicos Pro', cls: 'CLA', req: 'ini', fee: 400, tracks: ['herradura', 'pasillo', 'desvan', 'serpiente', 'embudo', 'mesa'], laps: 7, lvl: 0.6, skill: 0.94, prize: 900, bonus: 3500 },
-  { id: 'cla_sm', name: 'Clásicos Sin Imán', cls: 'CLA', noMag: true, req: 'clapro', fee: 700, tracks: ['ovalo', 'judia', 'nieve', 'ocho', 'salon'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1200, bonus: 4200 },
-  { id: 'clio', name: 'Copa Clio', model: 12, req: 'clapro', fee: 900, tracks: ['judia', 'montana', 'desvan', 'anillo', 'salon'], laps: 7, lvl: 0.45, skill: 0.93, prize: 1500, bonus: 5000 },
-  { id: 'tcr', name: 'Turismos TCR', cls: 'TUR', req: 'clapro', fee: 1200, tracks: ['salon', 'pasillo', 'mesa', 'salto', 'desvan', 'anillo'], laps: 7, lvl: 0.4, skill: 0.93, prize: 1900, bonus: 6500 },
-  { id: 'leon', name: 'Copa León', model: 13, req: 'tcr', fee: 1600, tracks: ['herradura', 'embudo', 'anillo', 'mesa', 'serpiente'], laps: 8, lvl: 0.6, skill: 0.95, prize: 2400, bonus: 8000 },
-  { id: 'dtm', name: 'DTM Leyendas', cls: 'TUR', req: 'tcr', fee: 2200, tracks: ['mesa', 'cisne', 'nordschleife', 'granpremio', 'serpiente', 'monza'], laps: 8, lvl: 0.7, skill: 0.95, prize: 3000, bonus: 11000 },
-  { id: 'tur_sm', name: 'Turismos Sin Imán', cls: 'TUR', noMag: true, req: 'dtm', fee: 3000, tracks: ['herradura', 'nieve', 'ocho', 'salon', 'judia'], laps: 7, lvl: 0.7, skill: 0.95, prize: 4300, bonus: 15000 },
-  { id: 'grb', name: 'Rally Grupo B', cls: 'RAL', req: 'dtm', fee: 3200, tracks: ['desvan', 'salto', 'nordschleife', 'anillo', 'nieve'], laps: 7, lvl: 0.5, skill: 0.94, prize: 4200, bonus: 14000 },
-  { id: 'wrc', name: 'Mundial de Rally', cls: 'RAL', req: 'grb', fee: 4500, tracks: ['nordschleife', 'salto', 'mesa', 'nieve', 'anillo', 'serpiente'], laps: 8, lvl: 0.75, skill: 0.96, prize: 5600, bonus: 20000 },
-  { id: 'gtopen', name: 'GT Open', cls: 'GT', req: 'wrc', fee: 7000, tracks: ['mesa', 'cisne', 'anillo', 'monza', 'granpremio', 'nordschleife'], laps: 8, lvl: 0.5, skill: 0.95, prize: 8500, bonus: 30000 },
-  { id: 'gt_sm', name: 'GT Sin Imán', cls: 'GT', noMag: true, req: 'gtopen', fee: 10000, tracks: ['salon', 'embudo', 'herradura', 'pasillo'], laps: 8, lvl: 0.75, skill: 0.96, prize: 13000, bonus: 45000 },
-  { id: 'carrera', name: 'Porsche Carrera Cup', model: 40, req: 'gtopen', fee: 8000, tracks: ['anillo', 'granpremio', 'nordschleife', 'mesa', 'serpiente'], laps: 8, lvl: 0.7, skill: 0.96, prize: 9500, bonus: 34000 },
-  { id: 'ferrari', name: 'Ferrari Challenge', model: 41, req: 'gtopen', fee: 9000, tracks: ['monza', 'embudo', 'mesa', 'anillo', 'nordschleife'], laps: 8, lvl: 0.7, skill: 0.96, prize: 10500, bonus: 38000 },
-  { id: 'lambo', name: 'Lamborghini Super Trofeo', model: 42, req: 'gtopen', fee: 9000, tracks: ['nordschleife', 'serpiente', 'granpremio', 'anillo', 'monza'], laps: 8, lvl: 0.75, skill: 0.965, prize: 10500, bonus: 38000 },
-  { id: 'gtwc', name: 'GT World Challenge', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['nordschleife', 'monza', 'mesa', 'anillo', 'serpiente'], laps: 12, tank: 7, lvl: 0.85, skill: 0.97, prize: 14000, bonus: 50000 },
-  { id: 'lemans', name: 'Leyendas de Le Mans', cls: 'PRO', req: 'gtwc', fee: 18000, tracks: ['monza', 'mesa', 'nordschleife', 'anillo', 'granpremio'], laps: 12, tank: 7, lvl: 0.6, skill: 0.96, prize: 22000, bonus: 80000 },
-  { id: 'pro_sm', name: 'Leyendas Sin Imán', cls: 'PRO', noMag: true, req: 'lemans', fee: 22000, tracks: ['herradura', 'embudo', 'judia', 'salon'], laps: 8, lvl: 0.7, skill: 0.965, prize: 30000, bonus: 100000 },
-  { id: 'wec', name: 'Hypercar WEC', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['nordschleife', 'pasillo', 'monza', 'anillo', 'mesa', 'serpiente'], laps: 14, tank: 8, lvl: 0.85, skill: 0.97, prize: 30000, bonus: 110000 },
-  { id: 'fclas', name: 'Fórmula Clásica', cls: 'F', req: 'wec', fee: 35000, tracks: ['monza', 'anillo', 'nordschleife', 'mesa'], laps: 10, lvl: 0.7, skill: 0.97, prize: 42000, bonus: 150000 },
-  { id: 'f_sm', name: 'Fórmula Vintage Sin Imán', cls: 'F', noMag: true, req: 'fclas', fee: 40000, tracks: ['judia', 'embudo', 'salon', 'herradura', 'ocho'], laps: 8, lvl: 0.75, skill: 0.97, prize: 55000, bonus: 200000 },
-  { id: 'f1', name: 'Gran Premio Mundial', cls: 'F', req: 'fclas', fee: 50000, tracks: ['nordschleife', 'monza', 'granpremio', 'cisne', 'mesa', 'embudo', 'anillo', 'serpiente'], laps: 12, tank: 7, lvl: 0.9, skill: 0.975, prize: 60000, bonus: 300000 }
+  { id: 'ini', name: 'Copa Iniciación', cls: 'CLA', req: null, fee: 0, tracks: ['horquilla@1.36', 'ocho', 'judia', 'herradura@0.68', 'salon'], laps: 6, lvl: 0.15, skill: 0.89, prize: 450, bonus: 1200 },
+  { id: 'mini', name: 'Trofeo Mini Cooper', model: 0, req: 'ini', fee: 250, tracks: ['judia@1.26', 'puente8@1.58', 'ocho@1.29', 'salto@1.14', 'desvan@0.73', 'herradura@0.82'], laps: 7, lvl: 0.55, skill: 0.93, prize: 650, bonus: 2500 },
+  { id: 'clapro', name: 'Clásicos Pro', cls: 'CLA', req: 'ini', fee: 400, tracks: ['herradura@0.79', 'pasillo@0.85', 'desvan@0.70', 'serpiente@0.74', 'embudo@0.88', 'mesa@0.64'], laps: 7, lvl: 0.6, skill: 0.94, prize: 900, bonus: 3500 },
+  { id: 'cla_sm', name: 'Clásicos Sin Imán', cls: 'CLA', noMag: true, req: 'clapro', fee: 700, tracks: ['ovalo@1.27', 'judia@0.80', 'nieve@0.86', 'ocho@0.77', 'salon@0.77'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1200, bonus: 4200 },
+  { id: 'clio', name: 'Copa Clio', model: 12, req: 'clapro', fee: 900, tracks: ['judia@1.65', 'montana@2.26', 'desvan', 'anillo@0.87', 'salon@1.52'], laps: 7, lvl: 0.45, skill: 0.93, prize: 1500, bonus: 5000 },
+  { id: 'tcr', name: 'Turismos TCR', cls: 'TUR', req: 'clapro', fee: 1200, tracks: ['salon@1.57', 'pasillo@1.17', 'mesa@0.91', 'salto@1.55', 'desvan', 'anillo@0.90'], laps: 7, lvl: 0.4, skill: 0.93, prize: 1900, bonus: 6500 },
+  { id: 'leon', name: 'Copa León', model: 13, req: 'tcr', fee: 1600, tracks: ['herradura@1.22', 'embudo@1.41', 'anillo', 'mesa', 'serpiente@1.14'], laps: 8, lvl: 0.6, skill: 0.95, prize: 2400, bonus: 8000 },
+  { id: 'dtm', name: 'DTM Leyendas', cls: 'TUR', req: 'tcr', fee: 2200, tracks: ['mesa', 'cisne@1.13', 'nordschleife@0.87', 'granpremio@1.44', 'serpiente@1.15', 'monza@1.41'], laps: 8, lvl: 0.7, skill: 0.95, prize: 3000, bonus: 11000 },
+  { id: 'tur_sm', name: 'Turismos Sin Imán', cls: 'TUR', noMag: true, req: 'dtm', fee: 3000, tracks: ['herradura@0.80', 'nieve@1.35', 'ocho@1.19', 'salon@1.19', 'judia@1.25'], laps: 7, lvl: 0.7, skill: 0.95, prize: 4300, bonus: 15000 },
+  { id: 'grb', name: 'Rally Grupo B', cls: 'RAL', req: 'dtm', fee: 3200, tracks: ['desvan@1.35', 'salto@2.05', 'nordschleife', 'anillo@1.21', 'nieve@2.46'], laps: 7, lvl: 0.5, skill: 0.94, prize: 4200, bonus: 14000 },
+  { id: 'wrc', name: 'Mundial de Rally', cls: 'RAL', req: 'grb', fee: 4500, tracks: ['nordschleife@1.14', 'salto@2.15', 'mesa@1.28', 'nieve@2.61', 'anillo@1.28', 'serpiente@1.54'], laps: 8, lvl: 0.75, skill: 0.96, prize: 5600, bonus: 20000 },
+  { id: 'gtopen', name: 'GT Open', cls: 'GT', req: 'wrc', fee: 7000, tracks: ['mesa@1.74', 'cisne@1.89', 'anillo@1.73', 'monza@2.28', 'granpremio@2.49', 'nordschleife@1.55'], laps: 8, lvl: 0.5, skill: 0.95, prize: 8500, bonus: 30000 },
+  { id: 'gt_sm', name: 'GT Sin Imán', cls: 'GT', noMag: true, req: 'gtopen', fee: 10000, tracks: ['salon@2.23', 'embudo@1.90', 'herradura@1.58', 'pasillo@1.70'], laps: 8, lvl: 0.75, skill: 0.96, prize: 13000, bonus: 45000 },
+  { id: 'carrera', name: 'Porsche Carrera Cup', model: 40, req: 'gtopen', fee: 8000, tracks: ['anillo@1.80', 'granpremio@2.55', 'nordschleife@1.62', 'mesa@1.80', 'serpiente@2.22'], laps: 8, lvl: 0.7, skill: 0.96, prize: 9500, bonus: 34000 },
+  { id: 'ferrari', name: 'Ferrari Challenge', model: 41, req: 'gtopen', fee: 9000, tracks: ['monza@2.34', 'embudo@2.57', 'mesa@1.81', 'anillo@1.80', 'nordschleife@1.61'], laps: 8, lvl: 0.7, skill: 0.96, prize: 10500, bonus: 38000 },
+  { id: 'lambo', name: 'Lamborghini Super Trofeo', model: 42, req: 'gtopen', fee: 9000, tracks: ['nordschleife@1.61', 'serpiente@2.17', 'granpremio@2.56', 'anillo@1.79', 'monza@2.33'], laps: 8, lvl: 0.75, skill: 0.965, prize: 10500, bonus: 38000 },
+  { id: 'gtwc', name: 'GT World Challenge', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['nordschleife@1.65', 'monza@2.35', 'mesa@1.83', 'anillo@1.83', 'serpiente@2.25'], laps: 12, tank: 7, lvl: 0.85, skill: 0.97, prize: 14000, bonus: 50000 },
+  { id: 'lemans', name: 'Leyendas de Le Mans', cls: 'PRO', req: 'gtwc', fee: 18000, tracks: ['monza@3.00', 'mesa@2.42', 'nordschleife@2.20', 'anillo@2.42', 'granpremio@3.38'], laps: 12, tank: 7, lvl: 0.6, skill: 0.96, prize: 22000, bonus: 80000 },
+  { id: 'pro_sm', name: 'Leyendas Sin Imán', cls: 'PRO', noMag: true, req: 'lemans', fee: 22000, tracks: ['herradura@2.28', 'embudo@2.72', 'judia@3.33', 'salon@3.12'], laps: 8, lvl: 0.7, skill: 0.965, prize: 30000, bonus: 100000 },
+  { id: 'wec', name: 'Hypercar WEC', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['nordschleife@2.32', 'pasillo@3.05', 'monza@3.14', 'anillo@2.56', 'mesa@2.55', 'serpiente@3.21'], laps: 14, tank: 8, lvl: 0.85, skill: 0.97, prize: 30000, bonus: 110000 },
+  { id: 'fclas', name: 'Fórmula Clásica', cls: 'F', req: 'wec', fee: 35000, tracks: ['monza@3.60', 'anillo@3.02', 'nordschleife@2.75', 'mesa@3.02'], laps: 10, lvl: 0.7, skill: 0.97, prize: 42000, bonus: 150000 },
+  { id: 'f_sm', name: 'Fórmula Vintage Sin Imán', cls: 'F', noMag: true, req: 'fclas', fee: 40000, tracks: ['judia@3.60', 'embudo@3.41', 'salon@3.60', 'herradura@2.90', 'ocho@3.60'], laps: 8, lvl: 0.75, skill: 0.97, prize: 55000, bonus: 200000 },
+  { id: 'f1', name: 'Gran Premio Mundial', cls: 'F', req: 'fclas', fee: 50000, tracks: ['nordschleife@2.83', 'monza@3.60', 'granpremio@3.60', 'cisne@3.23', 'mesa@3.10', 'embudo@3.60', 'anillo@3.10', 'serpiente@3.60'], laps: 12, tank: 7, lvl: 0.9, skill: 0.975, prize: 60000, bonus: 300000 }
 ,
   // ----- Copas temáticas -----
-  { id: 'vel_cla', cup: 'vel', name: 'Copa Velocidad Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['superoval', 'autodromo', 'monza', 'pasillo', 'trioval'], laps: 7, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
-  { id: 'tec_cla', cup: 'tec', name: 'Copa Técnica Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['laberinto', 'horquilla', 'montecarlo', 'embudo', 'salon'], laps: 6, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
-  { id: 'ral_cla', cup: 'ral', name: 'Copa Rally Clásicos', cls: 'CLA', req: 'clapro', fee: 600, tracks: ['tobogan', 'safari', 'salto', 'nieve', 'desvan'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1100, bonus: 4000 },
-  { id: 'vel_tur', cup: 'vel', name: 'Copa Velocidad Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['superoval', 'trioval', 'autodromo', 'monza', 'pasillo'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
-  { id: 'tec_tur', cup: 'tec', name: 'Copa Técnica Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['laberinto', 'montecarlo', 'horquilla', 'embudo', 'granpremio'], laps: 7, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
-  { id: 'ral_ral', cup: 'ral', name: 'Copa Rally Mundial', cls: 'RAL', req: 'grb', fee: 4000, tracks: ['tobogan', 'safari', 'salto', 'nieve', 'serpiente', 'granpremio'], laps: 7, lvl: 0.65, skill: 0.95, prize: 5000, bonus: 17000 },
-  { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan', 'safari', 'nieve', 'salto'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
-  { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval', 'trioval', 'autodromo', 'monza', 'pasillo'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
-  { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo', 'embudo', 'granpremio', 'tobogan', 'pasillo'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
+  { id: 'vel_cla', cup: 'vel', name: 'Copa Velocidad Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['superoval', 'autodromo', 'monza', 'pasillo@0.82', 'trioval@1.17'], laps: 7, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
+  { id: 'tec_cla', cup: 'tec', name: 'Copa Técnica Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['laberinto@1.18', 'horquilla@1.49', 'montecarlo@0.66', 'embudo@0.84', 'salon'], laps: 6, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
+  { id: 'ral_cla', cup: 'ral', name: 'Copa Rally Clásicos', cls: 'CLA', req: 'clapro', fee: 600, tracks: ['tobogan', 'safari', 'salto', 'nieve@1.32', 'desvan@0.70'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1100, bonus: 4000 },
+  { id: 'vel_tur', cup: 'vel', name: 'Copa Velocidad Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['superoval@1.56', 'trioval@1.73', 'autodromo@1.61', 'monza@1.39', 'pasillo@1.24'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
+  { id: 'tec_tur', cup: 'tec', name: 'Copa Técnica Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['laberinto@1.84', 'montecarlo', 'horquilla@2.23', 'embudo@1.36', 'granpremio@1.38'], laps: 7, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
+  { id: 'ral_ral', cup: 'ral', name: 'Copa Rally Mundial', cls: 'RAL', req: 'grb', fee: 4000, tracks: ['tobogan@1.94', 'safari@2.11', 'salto@2.09', 'nieve@2.53', 'serpiente@1.48', 'granpremio@1.81'], laps: 7, lvl: 0.65, skill: 0.95, prize: 5000, bonus: 17000 },
+  { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan@1.41', 'safari@1.48', 'nieve@1.76', 'salto@1.54'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
+  { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.57', 'trioval@2.88', 'autodromo@2.88', 'monza@2.31', 'pasillo@2.18'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
+  { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.56'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
   // ----- Digital (Advance): 8 coches, 2 carriles, cambios de carril -----
-  { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin', 'd_sierra', 'd_ciudad', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
-  { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra', 'd_costa', 'd_gran', 'd_ciudad'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
-  { id: 'dig_gt', cup: 'dig', digital: true, name: 'Digital GT', cls: 'GT', req: 'gtopen', fee: 5500, tracks: ['d_gran', 'd_costa', 'd_sierra', 'd_ocho'], laps: 9, lvl: 0.7, skill: 0.96, prize: 12500, bonus: 44000 },
-  { id: 'dig_f', cup: 'dig', digital: true, name: 'Digital Fórmula', cls: 'F', req: 'fclas', fee: 24000, tracks: ['d_gran', 'd_costa', 'd_sierra'], laps: 10, lvl: 0.8, skill: 0.97, prize: 55000, bonus: 200000 },
+  { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin@0.85', 'd_sierra@0.71', 'd_ciudad@0.63', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
+  { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra@1.14', 'd_costa@1.32', 'd_gran@1.22', 'd_ciudad'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
+  { id: 'dig_gt', cup: 'dig', digital: true, name: 'Digital GT', cls: 'GT', req: 'gtopen', fee: 5500, tracks: ['d_gran@2.25', 'd_costa@2.41', 'd_sierra@2.24', 'd_ocho@2.73'], laps: 9, lvl: 0.7, skill: 0.96, prize: 12500, bonus: 44000 },
+  { id: 'dig_f', cup: 'dig', digital: true, name: 'Digital Fórmula', cls: 'F', req: 'fclas', fee: 24000, tracks: ['d_gran@3.60', 'd_costa@3.60', 'd_sierra@3.60'], laps: 10, lvl: 0.8, skill: 0.97, prize: 55000, bonus: 200000 },
   // ----- Clases nuevas -----
-  { id: 'kart', cup: 'tec', name: 'Copa Karting', cls: 'KART', req: null, fee: 0, tracks: ['kartodromo', 'laberinto', 'montecarlo', 'herradura', 'judia'], laps: 7, lvl: 0.2, skill: 0.9, prize: 520, bonus: 1700 },
-  { id: 'kart_kz', cup: 'tec', name: 'Karting KZ Pro', cls: 'KART', req: 'kart', fee: 450, tracks: ['kartodromo', 'montecarlo', 'embudo', 'judia', 'herradura'], laps: 8, lvl: 0.6, skill: 0.94, prize: 950, bonus: 3600 },
-  { id: 'cam', cup: 'vel', name: 'Campeonato de Camiones', cls: 'CAM', req: 'tcr', fee: 2400, tracks: ['superoval', 'autodromo', 'mesa', 'pasillo', 'peralte'], laps: 7, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 12000 },
-  { id: 'raid', cup: 'ral', name: 'Rally Raid Dakar', cls: 'RAID', req: 'grb', fee: 5200, tracks: ['dakar', 'baja', 'tobogan', 'safari', 'salto'], laps: 6, lvl: 0.6, skill: 0.95, prize: 6200, bonus: 21000 },
-  { id: 'dig_end', cup: 'dig', digital: true, name: 'Digital Resistencia (3 min)', cls: 'GT', req: 'gtopen', fee: 6500, tracks: ['d_curvas', 'd_gran', 'd_costa'], laps: 999, timed: 180, tank: 6, lvl: 0.7, skill: 0.96, prize: 15000, bonus: 52000 },
+  { id: 'kart', cup: 'tec', name: 'Copa Karting', cls: 'KART', req: null, fee: 0, tracks: ['kartodromo@0.71', 'laberinto@1.56', 'montecarlo', 'herradura', 'judia@1.50'], laps: 7, lvl: 0.2, skill: 0.9, prize: 520, bonus: 1700 },
+  { id: 'kart_kz', cup: 'tec', name: 'Karting KZ Pro', cls: 'KART', req: 'kart', fee: 450, tracks: ['kartodromo@0.80', 'montecarlo', 'embudo@1.26', 'judia@1.64', 'herradura'], laps: 8, lvl: 0.6, skill: 0.94, prize: 950, bonus: 3600 },
+  { id: 'cam', cup: 'vel', name: 'Campeonato de Camiones', cls: 'CAM', req: 'tcr', fee: 2400, tracks: ['superoval@1.33', 'autodromo@1.29', 'mesa@0.75', 'pasillo', 'peralte@1.90'], laps: 7, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 12000 },
+  { id: 'raid', cup: 'ral', name: 'Rally Raid Dakar', cls: 'RAID', req: 'grb', fee: 5200, tracks: ['dakar@1.54', 'baja@1.76', 'tobogan@1.76', 'safari@1.91', 'salto@1.90'], laps: 6, lvl: 0.6, skill: 0.95, prize: 6200, bonus: 21000 },
+  { id: 'dig_end', cup: 'dig', digital: true, name: 'Digital Resistencia (3 min)', cls: 'GT', req: 'gtopen', fee: 6500, tracks: ['d_curvas@2.57', 'd_gran@2.25', 'd_costa@2.41'], laps: 999, timed: 180, tank: 6, lvl: 0.7, skill: 0.96, prize: 15000, bonus: 52000 },
   // ---- Circuitos del mundo (Scalextric Digital, 8 coches) ----
-  { id: 'w_cla', cup: 'real', digital: true, name: 'Históricos Europeos', cls: 'CLA', req: 'clapro', fee: 700, tracks: ['r_monza', 'r_spa', 'r_nurburgring', 'r_brandshatch', 'r_zandvoort', 'r_monaco'], laps: 3, lvl: 0.5, skill: 0.93, prize: 950, bonus: 3600 },
-  { id: 'w_esp', cup: 'real', digital: true, name: 'Campeonato de España', cls: 'CLA', req: 'w_cla', fee: 900, tracks: ['r_jarama', 'r_jerez', 'r_valencia', 'r_aragon', 'r_barcelona', 'r_madring'], laps: 3, lvl: 0.6, skill: 0.94, prize: 1150, bonus: 4300 },
-  { id: 'w_tur', cup: 'real', digital: true, name: 'Turismos: Gira Europea', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['r_hockenheim', 'r_estoril', 'r_hungaroring', 'r_redbullring', 'r_imola', 'r_magnycours'], laps: 3, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 13000 },
-  { id: 'w_tur2', cup: 'real', digital: true, name: 'Turismos: Gira Mundial', cls: 'TUR', req: 'w_tur', fee: 3000, tracks: ['r_macau', 'r_bathurst', 'r_longbeach', 'r_buenosaires', 'r_istanbul', 'r_sochi'], laps: 3, lvl: 0.65, skill: 0.95, prize: 4200, bonus: 16000 },
-  { id: 'w_gt', cup: 'real', digital: true, name: 'GT Mundial', cls: 'GT', req: 'gtopen', fee: 8000, tracks: ['r_spa', 'r_suzuka', 'r_bathurst', 'r_lagunaseca', 'r_paulricard', 'r_nurburgring', 'r_mugello'], laps: 3, lvl: 0.6, skill: 0.95, prize: 12500, bonus: 48000 },
-  { id: 'w_gt2', cup: 'real', digital: true, name: 'GT América', cls: 'GT', req: 'w_gt', fee: 9000, tracks: ['r_cota', 'r_watkinsglen', 'r_indianapolis', 'r_lagunaseca', 'r_miami', 'r_lasvegas', 'r_mexico'], laps: 3, lvl: 0.7, skill: 0.96, prize: 13500, bonus: 52000 },
-  { id: 'w_pro', cup: 'real', digital: true, name: 'Resistencia Mundial', cls: 'PRO', req: 'lemans', fee: 22000, tracks: ['r_cota', 'r_spa', 'r_lemans', 'r_suzuka', 'r_bahrain', 'r_losail', 'r_monza'], laps: 2, lvl: 0.65, skill: 0.96, prize: 27000, bonus: 100000 },
-  { id: 'w_f1', cup: 'real', digital: true, name: 'Mundial de Fórmula (I)', cls: 'F', req: 'fclas', fee: 40000, tracks: ['r_bahrain', 'r_jeddah', 'r_albertpark', 'r_suzuka', 'r_shanghai', 'r_miami', 'r_imola', 'r_monaco', 'r_montreal', 'r_barcelona', 'r_redbullring', 'r_silverstone'], laps: 3, lvl: 0.65, skill: 0.96, prize: 42000, bonus: 160000 },
-  { id: 'w_f2', cup: 'real', digital: true, name: 'Mundial de Fórmula (II)', cls: 'F', req: 'w_f1', fee: 45000, tracks: ['r_hungaroring', 'r_spa', 'r_zandvoort', 'r_monza', 'r_baku', 'r_singapore', 'r_cota', 'r_mexico', 'r_interlagos', 'r_lasvegas', 'r_losail', 'r_yasmarina'], laps: 3, lvl: 0.75, skill: 0.97, prize: 48000, bonus: 185000 },
-  { id: 'w_fcl', cup: 'real', digital: true, name: 'Leyendas de la Fórmula', cls: 'F', req: 'fclas', fee: 36000, tracks: ['r_kyalami', 'r_jacarepagua', 'r_buenosaires', 'r_estoril', 'r_magnycours', 'r_hockenheim', 'r_sepang', 'r_istanbul'], laps: 3, lvl: 0.6, skill: 0.95, prize: 44000, bonus: 160000 }
+  { id: 'w_cla', cup: 'real', digital: true, name: 'Históricos Europeos', cls: 'CLA', req: 'clapro', fee: 700, tracks: ['r_monza@0.36', 'r_spa@0.36', 'r_nurburgring@0.36', 'r_brandshatch@0.46', 'r_zandvoort@0.36', 'r_monaco@0.36'], laps: 3, lvl: 0.5, skill: 0.93, prize: 950, bonus: 3600 },
+  { id: 'w_esp', cup: 'real', digital: true, name: 'Campeonato de España', cls: 'CLA', req: 'w_cla', fee: 900, tracks: ['r_jarama@0.48', 'r_jerez@0.39', 'r_valencia@0.38', 'r_aragon@0.36', 'r_barcelona@0.36', 'r_madring@0.36'], laps: 3, lvl: 0.6, skill: 0.94, prize: 1150, bonus: 4300 },
+  { id: 'w_tur', cup: 'real', digital: true, name: 'Turismos: Gira Europea', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['r_hockenheim@0.75', 'r_estoril@0.62', 'r_hungaroring@0.65', 'r_redbullring@0.57', 'r_imola@0.55', 'r_magnycours@0.36'], laps: 3, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 13000 },
+  { id: 'w_tur2', cup: 'real', digital: true, name: 'Turismos: Gira Mundial', cls: 'TUR', req: 'w_tur', fee: 3000, tracks: ['r_macau@0.41', 'r_bathurst@0.36', 'r_longbeach', 'r_buenosaires@0.42', 'r_istanbul@0.44', 'r_sochi@0.36'], laps: 3, lvl: 0.65, skill: 0.95, prize: 4200, bonus: 16000 },
+  { id: 'w_gt', cup: 'real', digital: true, name: 'GT Mundial', cls: 'GT', req: 'gtopen', fee: 8000, tracks: ['r_spa@0.60', 'r_suzuka@0.36', 'r_bathurst@0.66', 'r_lagunaseca@2.18', 'r_paulricard@0.83', 'r_nurburgring@0.89', 'r_mugello@0.54'], laps: 3, lvl: 0.6, skill: 0.95, prize: 12500, bonus: 48000 },
+  { id: 'w_gt2', cup: 'real', digital: true, name: 'GT América', cls: 'GT', req: 'w_gt', fee: 9000, tracks: ['r_cota', 'r_watkinsglen@0.91', 'r_indianapolis@1.42', 'r_lagunaseca@2.22', 'r_miami@0.82', 'r_lasvegas@0.79', 'r_mexico@1.34'], laps: 3, lvl: 0.7, skill: 0.96, prize: 13500, bonus: 52000 },
+  { id: 'w_pro', cup: 'real', digital: true, name: 'Resistencia Mundial', cls: 'PRO', req: 'lemans', fee: 22000, tracks: ['r_cota@1.34', 'r_spa@0.89', 'r_lemans@0.37', 'r_suzuka@0.36', 'r_bahrain@1.39', 'r_losail', 'r_monza@1.26'], laps: 2, lvl: 0.65, skill: 0.96, prize: 27000, bonus: 100000 },
+  { id: 'w_f1', cup: 'real', digital: true, name: 'Mundial de Fórmula (I)', cls: 'F', req: 'fclas', fee: 40000, tracks: ['r_bahrain@1.72', 'r_jeddah', 'r_albertpark@1.43', 'r_suzuka@0.40', 'r_shanghai@0.70', 'r_miami@1.43', 'r_imola@1.77', 'r_monaco@1.11', 'r_montreal@2.37', 'r_barcelona@1.47', 'r_redbullring@1.89', 'r_silverstone@1.49'], laps: 3, lvl: 0.65, skill: 0.96, prize: 42000, bonus: 160000 },
+  { id: 'w_f2', cup: 'real', digital: true, name: 'Mundial de Fórmula (II)', cls: 'F', req: 'w_f1', fee: 45000, tracks: ['r_hungaroring@2.29', 'r_spa@1.14', 'r_zandvoort@2.10', 'r_monza@1.55', 'r_baku@1.45', 'r_singapore@1.53', 'r_cota@1.70', 'r_mexico@2.24', 'r_interlagos@2.13', 'r_lasvegas@1.37', 'r_losail@1.36', 'r_yasmarina@1.54'], laps: 3, lvl: 0.75, skill: 0.97, prize: 48000, bonus: 185000 },
+  { id: 'w_fcl', cup: 'real', digital: true, name: 'Leyendas de la Fórmula', cls: 'F', req: 'fclas', fee: 36000, tracks: ['r_kyalami@0.89', 'r_jacarepagua@1.49', 'r_buenosaires@1.45', 'r_estoril@2.06', 'r_magnycours', 'r_hockenheim@2.36', 'r_sepang@1.72', 'r_istanbul@1.56'], laps: 3, lvl: 0.6, skill: 0.95, prize: 44000, bonus: 160000 }
 ];
 
 var RIVAL_NAMES = ['Toni "Chispas" Vidal', 'Marta Ferrer', 'Paco Trencillas', 'Lucía Ortega', 'Raúl "El Imán" Soler', 'Nuria Blasco',
@@ -403,3 +404,42 @@ var GOALS = {
   noOff: 'Terminar sin ninguna salida', purple: 'Marcar 2 sectores lila (mejores de la carrera)', beatBest: 'Ganar al rival mejor clasificado'
 };
 var GOAL_PAY = { top3clean: 0.55, fastest: 0.45, win: 0.7, top2: 0.5, noOff: 0.35, purple: 0.5, beatBest: 0.45 };
+
+// ===== Motores reales de slot 1:32 (rpm en vacío y par de arranque a 12 V, datos de fabricante) =====
+// can: S = lata corta, L = lata larga (boxer), F = plano (Flat-6), N = estrecho (F1)
+var MOTORS = [
+  { id: 'sit-v12-19', brand: 'Slot.it', name: 'V12/3-19', rpm: 19500, tq: 130, can: 'S' },
+  { id: 'policar-dfv', brand: 'Policar', name: 'F1 DFV-25K', rpm: 24500, tq: 95, can: 'N' },
+  { id: 'nsr-shark20', brand: 'NSR', name: 'Shark EVO 20K', rpm: 20000, tq: 150, can: 'S' },
+  { id: 'sit-v12-21', brand: 'Slot.it', name: 'V12/4 21K', rpm: 21000, tq: 150, can: 'S' },
+  { id: 'nsr-shark215', brand: 'NSR', name: 'Shark EVO 21.5', rpm: 21900, tq: 164, can: 'S' },
+  { id: 'sit-v123-215', brand: 'Slot.it', name: 'V12/3 21.5K', rpm: 21500, tq: 170, can: 'S' },
+  { id: 'ts-mach21', brand: 'Thunderslot', name: 'Mach 21.5K', rpm: 21500, tq: 175, can: 'S' },
+  { id: 'sit-v12-23', brand: 'Slot.it', name: 'V12/4 23K', rpm: 23000, tq: 170, can: 'S' },
+  { id: 'nsr-shark25', brand: 'NSR', name: 'Shark EVO 25', rpm: 25000, tq: 180, can: 'S' },
+  { id: 'sit-v123-25', brand: 'Slot.it', name: 'V12/3 25K', rpm: 25000, tq: 180, can: 'S' },
+  { id: 'sit-v123-29', brand: 'Slot.it', name: 'V12/3 29K', rpm: 29000, tq: 160, can: 'S' },
+  { id: 'nsr-shark28', brand: 'NSR', name: 'Shark EVO 28K', rpm: 28000, tq: 200, can: 'S' },
+  { id: 'nsr-shark32', brand: 'NSR', name: 'Shark EVO 32K', rpm: 32000, tq: 210, can: 'S' },
+  { id: 'sit-flat6-205', brand: 'Slot.it', name: 'Flat-6 20.5K', rpm: 20500, tq: 200, can: 'F' },
+  { id: 'sit-flat6r-22', brand: 'Slot.it', name: 'Flat-6 R 22K', rpm: 22000, tq: 220, can: 'F' },
+  { id: 'sit-flat6s-225', brand: 'Slot.it', name: 'Flat-6 S 22.5K', rpm: 22500, tq: 230, can: 'F' },
+  { id: 'sit-flat6rs-25', brand: 'Slot.it', name: 'Flat-6 RS 25K', rpm: 25000, tq: 240, can: 'F' },
+  { id: 'nsr-babyking', brand: 'NSR', name: 'Baby King EVO3 17K', rpm: 17000, tq: 245, can: 'L' },
+  { id: 'ninco-nc6', brand: 'Ninco', name: 'NC-6 Crusher', rpm: 19050, tq: 284, can: 'L' },
+  { id: 'sa-sprinter', brand: 'Scaleauto', name: 'SC-0025C Sprinter', rpm: 21500, tq: 300, can: 'L' },
+  { id: 'sit-boxer2', brand: 'Slot.it', name: 'Boxer/2 21.5K', rpm: 21500, tq: 340, can: 'L' },
+  { id: 'nsr-king21', brand: 'NSR', name: 'King EVO3 21K', rpm: 21400, tq: 350, can: 'L' }
+];
+// motor que trae de serie cada clase
+var MOTOR_STOCK = { KART: 'sit-v12-19', CLA: 'sit-v12-19', TUR: 'nsr-shark20', CAM: 'nsr-babyking', RAL: 'ninco-nc6', RAID: 'nsr-babyking', GT: 'sit-v12-21', PRO: 'sit-flat6-205', F: 'policar-dfv' };
+var MOTOR_TIER = 1.14; // cada «nivel» de potencial equivale a un 14 % más de potencia del motor
+function motorById(id) { for (var i = 0; i < MOTORS.length; i++) if (MOTORS[i].id === id) return MOTORS[i]; return null; }
+function motorStock(cls) { return motorById(MOTOR_STOCK[cls]); }
+// potencia relativa (rpm x par / 4) frente al motor de serie, en niveles de potencial
+function motorTier(cls, m) { var s0 = motorStock(cls); return Math.round(Math.log(m.rpm * m.tq / (s0.rpm * s0.tq)) / Math.log(MOTOR_TIER)); }
+// multiplicadores: la potencia sube todo; dentro de la misma potencia, más rpm dan punta y más par, empuje y freno motor
+function motorMul(cls, m) {
+  var s0 = motorStock(cls), rr = m.rpm / s0.rpm, tr = m.tq / s0.tq, pr = rr * tr;
+  return { v: Math.pow(pr, 0.28) * Math.pow(rr, 0.15), a: Math.pow(pr, 0.18) * Math.pow(tr, 0.12), b: Math.pow(tr, 0.15) };
+}

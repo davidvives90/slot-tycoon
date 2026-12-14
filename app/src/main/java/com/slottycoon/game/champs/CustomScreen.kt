@@ -61,7 +61,7 @@ fun CustomRoute() {
             item {
                 SettingCard("Meteo") {
                     ChoiceChips(listOf("dry" to "☀️ Seco", "mix" to "Aleatorio", "rain" to "🌧 Lluvia"), cf.jStr("weather")) { set("weather", it) }
-                    ChoiceChips(listOf("day" to "Día", "mix" to "Aleatorio", "night" to "🌙 Noche"), cf.jStr("light")) { set("light", it) }
+                    ChoiceChips(listOf("day" to "🌤 Mañana", "dusk" to "🌇 Tarde", "mix" to "Aleatorio", "night" to "🌙 Noche"), cf.jStr("light")) { set("light", it) }
                 }
             }
             item {
@@ -96,7 +96,7 @@ fun CustomRoute() {
                 }
             }
             item { SectionTitle("Circuitos ($picked de 8, en orden)") }
-            item { Text("Toca para añadir o quitar. Los marcados en gris no encajan con estos coches: vueltas de menos de 6 s o más de 20 s.", fontSize = 12.sp, color = Pit.Fog) }
+            item { Text("Toca para añadir o quitar. Cada circuito se amplía o se reduce para que la vuelta dure lo que pide la clase: unos 14 s con clásicos y unos 19 s con fórmulas.", fontSize = 12.sp, color = Pit.Fog) }
             items(d.jArr("tracks"), key = { it.jStr("id") }) { t ->
                 val order = t.jInt("order")
                 val ok = t.jBool("ok")

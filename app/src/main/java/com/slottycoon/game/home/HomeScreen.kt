@@ -34,6 +34,7 @@ fun HomeRoute() {
     val d = rpc.data ?: return
     var askTutorial by remember { mutableStateOf(false) }
     var askSeason by remember { mutableStateOf(false) }
+    var notice by remember(d.jStr("notice")) { mutableStateOf(d.jStr("notice")) }
     LaunchedEffect(d.jBool("tutorialAsked")) {
         if (!d.jBool("tutorialAsked")) { askTutorial = true; engine.call("homeAction", "tutorialAsked") }
     }
@@ -132,6 +133,12 @@ fun HomeRoute() {
         )
     }
 
+    if (notice.isNotEmpty() && !askTutorial) AlertDialog(
+        onDismissRequest = { notice = "" },
+        title = { Text("Novedades") },
+        text = { Text(notice) },
+        confirmButton = { Button(onClick = { notice = "" }) { Text("Entendido") } },
+    )
     if (askTutorial) AlertDialog(
         onDismissRequest = { askTutorial = false },
         title = { Text("¡Bienvenido a Slot Racing!") },

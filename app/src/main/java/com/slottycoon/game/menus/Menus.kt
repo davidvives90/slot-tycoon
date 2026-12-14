@@ -267,7 +267,7 @@ fun DailyRoute() {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(d.jStr("date"), fontSize = 12.sp, color = Pit.Fog)
                         Text(d.jGet("track").jStr("name"), style = MaterialTheme.typography.headlineSmall)
-                        Text((if (d.jBool("rain")) "🌧 Lluvia" else "☀️ Seco") + "   " + (if (d.jBool("night")) "🌙 Noche" else "Día"), fontSize = 13.sp, color = Pit.Fog)
+                        Text((if (d.jBool("rain")) "🌧 Lluvia" else "☀️ Seco") + "   " + (if (d.jBool("night")) "🌙 Noche" else if (d.jBool("dusk")) "🌇 Atardecer" else "🌤 Mañana"), fontSize = 13.sp, color = Pit.Fog)
                     }
                     TrackMap(d.jGet("track").jPoints("map"), Modifier.size(110.dp))
                 }

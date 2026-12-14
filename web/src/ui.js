@@ -3,7 +3,7 @@ var SAVE_KEY = 'slot_tycoon_v1';
 var S; // estado guardado
 var TRACK_CACHE = {};
 function getTrack(id) {
-  if (!TRACK_CACHE[id]) TRACK_CACHE[id] = buildTrack(TRACKS.filter(function (t) { return t.id === id; })[0]);
+  if (!TRACK_CACHE[id]) TRACK_CACHE[id] = buildTrack(trackDef(id));
   return TRACK_CACHE[id];
 }
 function trackOptions(sel) {
@@ -12,11 +12,24 @@ function trackOptions(sel) {
     ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
   return groups.map(function (g) { var l = TRACKS.filter(g[1]); if (g[0].indexOf('mundo') >= 0) l = l.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }); return l.length ? '<optgroup label="' + g[0] + '">' + l.map(opt).join('') + '</optgroup>' : ''; }).join('');
 }
-function trackDef(id) { return TRACKS.filter(function (t) { return t.id === id; })[0]; }
+// «judia@1.35»: el mismo trazado ampliado (rectas y radios por 1,35; la anchura del carril no cambia).
+// Los campeonatos de coches rápidos usan versiones más grandes para que la vuelta dure lo mismo.
+var SCALED_DEFS = {};
+function trackDef(id) {
+  if (id && id.indexOf('@') > 0) {
+    if (SCALED_DEFS[id]) return SCALED_DEFS[id];
+    var parts = id.split('@'), base = trackDef(parts[0]), k = +parts[1]; if (!base) return undefined;
+    var d = {}; for (var key in base) d[key] = base[key];
+    d.id = id; d.base = base.id; d.scale = k;
+    d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = c[2] * k; return c; });
+    return (SCALED_DEFS[id] = d);
+  }
+  return TRACKS.filter(function (t) { return t.id === id; })[0];
+}
 function champById(id) { return CHAMPS.filter(function (c) { return c.id === id; })[0] || ((typeof S !== 'undefined' && S && S.customs) || []).filter(function (c) { return c.id === id; })[0] || (id === 'quick' && typeof S !== 'undefined' && S ? S.quickChamp : undefined); }
 
 function newState() {
-  return { money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
+  return { physV: 2, money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
     races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close' };
 }
 function migrate() {
@@ -27,6 +40,8 @@ function migrate() {
   });
   if (S.current && S.current.sponsor === undefined && !S.current.offers) S.current.sponsor = null;
   if (S.assist === true) S.assist = 1; if (S.assist === false || S.assist == null) S.assist = 0;
+  // v4.5: nuevo ritmo por clase y circuitos a escala: los récords y fantasmas antiguos ya no son comparables
+  if ((S.physV || 1) < 2) { S.records = {}; S.ghosts = {}; S.physV = 2; S.physReset = true; }
   for (var id in S.owned) {
     var o = S.owned[id];
     o.setup = o.setup || {}; o.wear = o.wear || { tyre: 0, braid: 0 }; if (o.custom === undefined) o.custom = null;
@@ -56,7 +71,10 @@ function upgCost(car, comp, lvl) {
   var g = UPGRADES.filter(function (u) { return u.id === comp; })[0];
   return Math.round(CLASSES[car.cls].upg * g.w * Math.pow(lvl + 1, 1.55) * engDiscount() / 10) * 10;
 }
-function maintCost(car, part) { return Math.round(CLASSES[car.cls].upg * (part === 'tyre' ? 0.7 : 0.45) * engDiscount() / 10) * 10; }
+function maintCost(car, part) {
+  if (part === 'dmg') { var dw = S.owned[car.id] && S.owned[car.id].wear.dmg || 0; return Math.round(CLASSES[car.cls].upg * (0.25 + 1.6 * dw) * engDiscount() / 10) * 10; }
+  return Math.round(CLASSES[car.cls].upg * (part === 'tyre' ? 0.7 : 0.45) * engDiscount() / 10) * 10;
+}
 function carValue(id) {
   var o = S.owned[id], car = CARS[id];
   return Math.round((car.price * 0.5 + (o ? o.spent * 0.35 : 0)) / 10) * 10;
@@ -492,7 +510,8 @@ function startChamp(c, owned, direct) {
     // condiciones de cada carrera: lluvia y noche
     var cond = c.tracks.map(function () {
       var pr = c.cup === 'ral' ? 0.35 : 0.15, pn = c.tank || c.timed ? 0.5 : 0.18;
-      return { rain: c.weather === 'rain' || (c.weather !== 'dry' && Math.random() < pr), night: c.light === 'night' || (c.light !== 'day' && Math.random() < pn) };
+      var night = c.light === 'night' || (c.light !== 'day' && c.light !== 'dusk' && Math.random() < pn);
+      return { rain: c.weather === 'rain' || (c.weather !== 'dry' && Math.random() < pr), night: night, dusk: !night && (c.light === 'dusk' || (c.light !== 'day' && c.light !== 'night' && Math.random() < 0.25)) };
     });
     S.current = { cond: cond, champ: c.id, car: pickId, race: 0, rivals: rivals, pts: rivals.map(function () { return 0; }).concat([0]), log: [], offers: offers, quali: null };
     if (c.friendly) { S.current.sponsor = null; delete S.current.offers; }
@@ -556,7 +575,7 @@ SCREENS.champ = function scrChamp(root) {
   var sp = cur.sponsor;
   root.innerHTML = topbar(esc(c.name), 'home') +
     '<div class="card"><div class="grow"><div class="meta">Carrera ' + (cur.race + 1) + ' de ' + c.tracks.length + '</div><div class="cn big">' + esc(tr.name) + '</div>' + (tr.def.real ? '<div class="meta">🌍 ' + esc(tr.def.country) + ' · ' + tr.def.km + ' km reales</div>' : '') +
-    (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : 'Día') + '</div>'; })() +
+    (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : cd.dusk ? '🌇 Atardecer' : '🌤 Mañana') + '</div>'; })() +
     '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : c.laps + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
     (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes (zona PIT tras la meta). Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
     banter(cur) +
@@ -894,6 +913,23 @@ var DIFFS = {
   dificil: { label: 'Difícil', lvl: 0.75, skill: 0.965, f: 1.05 }, leyenda: { label: 'Leyenda', lvl: 0.95, skill: 0.98, f: 1.45 }
 };
 var LAP_EST = {};
+// Circuito a la medida de la clase: si la vuelta típica se aleja del objetivo, usa el trazado ampliado o reducido
+var CLASS_LAP = { KART: 14.5, CLA: 14.5, TUR: 15.5, CAM: 15.5, RAL: 16.5, RAID: 16.5, GT: 17.5, PRO: 18.5, F: 19 };
+var AUTO_TRACK = {};
+function autoTrack(tid, cls, nm) {
+  tid = String(tid).split('@')[0];
+  var key = tid + '|' + cls + '|' + (nm ? 1 : 0); if (AUTO_TRACK[key]) return AUTO_TRACK[key];
+  var T = CLASS_LAP[cls] || 15, pool = CARS.filter(function (k) { return k.cls === cls; }).sort(function (a, b) { return a.cv / a.kg - b.cv / b.kg; });
+  var car = pool[Math.floor(pool.length / 2)], rnd = function () { return 0.5; };
+  var lt = function (id) { try { var tr = getTrack(id); return simLapTime(car, rivalUpgrades(car, 0.5), tr, Math.min(1, tr.nMain - 1), 0.95, 2, rnd, null, nm); } catch (e) { return null; } };
+  var t0 = lt(tid), out = tid;
+  if (t0 != null && Math.abs(t0 - T) > 0.9) {
+    var lo = 0.4, hi = 3.6, k = 1;
+    for (var i = 0; i < 10; i++) { k = (lo + hi) / 2; var t = lt(tid + '@' + k.toFixed(3)); if (t == null || t > T) hi = k; else lo = k; }
+    k = Math.round(k * 100) / 100; if (lt(tid + '@' + k.toFixed(2)) != null) out = tid + '@' + k.toFixed(2);
+  }
+  return (AUTO_TRACK[key] = out);
+}
 function lapRange(cat, tid, nm) {
   var key = cat + '|' + tid + '|' + (nm ? 1 : 0);
   if (LAP_EST[key]) return LAP_EST[key];
@@ -931,7 +967,7 @@ SCREENS.custom = function scrCustom(root) {
     '<div class="card col"><div class="cn">Rivales</div>' + chips('diff', Object.keys(DIFFS).map(function (k) { return [k, DIFFS[k].label]; })) + '</div>' +
     '<div class="card col"><div class="cn">Imán</div>' + chips('noMag', [[false, '🧲 Con imán'], [true, 'Sin imán (más difícil)']]) + '</div>' +
     '<div class="card col"><div class="cn">Repostajes</div>' + chips('fuel', [[false, 'No'], [true, '⛽ Sí, obligatorios']]) + (CF.fuel ? '<div class="meta tiny">Depósito para ' + Math.max(2, Math.ceil(CF.laps * 0.58)) + ' vueltas.</div>' : '') + '</div>' +
-    '<div class="card col"><div class="cn">Meteo</div>' + chips('weather', [['dry', '☀️ Seco'], ['mix', 'Aleatorio'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', 'Día'], ['mix', 'Aleatorio'], ['night', '🌙 Noche']]) + '</div>' +
+    '<div class="card col"><div class="cn">Meteo</div>' + chips('weather', [['dry', '☀️ Seco'], ['mix', 'Aleatorio'], ['rain', '🌧 Lluvia']]) + chips('light', [['day', '🌤 Mañana'], ['dusk', '🌇 Tarde'], ['mix', 'Aleatorio'], ['night', '🌙 Noche']]) + '</div>' +
     '<div class="card col"><div class="cn">Economía</div>' + chips('friendly', [[false, '💰 Con premios'], [true, 'Amistoso (sin dinero)']]) + '</div>' +
     '<div class="card col valuation"><div class="cn">Valoración automática</div>' + (CF.friendly ? '<div class="meta">Campeonato amistoso: sin inscripción ni premios.</div>' :
       '<div class="vrow"><span>Inscripción</span><b>' + fmt(v.fee) + '</b></div><div class="vrow"><span>Premio por carrera (1º / 2º / 3º / 4º)</span><b>' + PRIZE_SPLIT.map(function (f) { return fmt(Math.round(v.prize * f / 10) * 10); }).join(' / ') + '</b></div>' +
@@ -983,9 +1019,9 @@ function startSession(mode, opt) {
       entrants.push({ name: r.name, car: CARS[r.car], up: r.up, skill: r.skill, mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
     });
     laps = mode === 'quali' ? 2 : c.laps;
-    var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.night = cd.night;
+    var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.night = cd.night; opt.dusk = cd.dusk;
   } else if (mode === 'daily') {
-    var dc = dailyChallenge(); track = getTrack(dc.tid); opt.rain = dc.rain; opt.night = dc.night;
+    var dc = dailyChallenge(); track = getTrack(dc.tid); opt.rain = dc.rain; opt.night = dc.night; opt.dusk = dc.dusk;
     entrants.push({ name: 'Tú', car: CARS[dc.car], up: dc.up, isPlayer: true, lane: 1 });
     laps = 3;
   } else if (mode === 'practice') {
@@ -998,7 +1034,7 @@ function startSession(mode, opt) {
     laps = 3;
   }
   var racers = entrants.map(function (e, i) {
-    var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps });
+    var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
     r.offsLap = 0; r.mate = !!e.mate; r.pen = 0;
     if (opt.rain) r.st.grip *= 0.82; // pista mojada
     if (!r.isPlayer) r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill);
@@ -1017,7 +1053,7 @@ function startSession(mode, opt) {
   var p = racers[0];
   R = { mode: mode, track: track, champ: c, racers: racers, player: p, laps: laps, t: 0, phase: 'lights', lightT: 0, goDelay: 0.4 + Math.random() * 0.8,
     sessSec: [0, 0, 0], sessLap: 0, cpFirst: {}, recordLap: S.records[track.def.id] || 0, smoke: new Smoke(), spray: new Spray(), sparks: new Sparks(), msgT: 0, msg: '', paused: false,
-    buf: [], ghostRec: [], ghost: null, tutStep: 0, cutWarned: false, noMag: nm, tank: tank, rain: !!opt.rain, night: !!opt.night,
+    buf: [], ghostRec: [], ghost: null, tutStep: 0, cutWarned: false, noMag: nm, tank: tank, rain: !!opt.rain, night: !!opt.night, dusk: !opt.night && !!opt.dusk,
     timed: mode === 'race' && c.timed ? c.timed : 0, yellow: 0, sc: 0, flagOut: false, ovt: 0, lastPos: 0, vibT: 0, rainP: [],
     prof: aiProfile(track.lanes[p.lane], p.st, 1.0),
     rnd: function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; } };
@@ -1182,6 +1218,8 @@ function traffic(n) {
         continue;
       }
       if (back.v > front.v) {
+        // roces y golpes por detrás: los dos coches se tocan
+        var dv = back.v - front.v; if (dv > 0.25) { addDamage(back, dv * 0.025); addDamage(front, dv * 0.015); }
         if (back.v - front.v > 0.8) { front.slideW += (Math.random() < 0.5 ? -1 : 1) * 2.2; if (back.isPlayer) { flash('¡Golpe por detrás!', true); vibrate(60); } }
         back.v = front.v * 0.97;
       }
@@ -1233,7 +1271,7 @@ function bottleneck(n) {
       var both = tr.mw[A.idx] < 0.75 && tr.mw[B.idx] < 0.75;
       if (both && Math.abs(gap) < 18) {
         var back = gap > 0 ? B : A, front = back === A ? B : A;
-        knockOff(back, tr); front.v *= 0.6; front.slideW += (Math.random() < 0.5 ? -1 : 1) * 3;
+        knockOff(back, tr); front.v *= 0.6; addDamage(front, 0.04); front.slideW += (Math.random() < 0.5 ? -1 : 1) * 3;
         var ps0 = carPose(back, tr); R.sparks.add(ps0.x, ps0.y, 20);
         if (back.isPlayer || front.isPlayer) { flash('💥 ¡CHOQUE EN EL EMBUDO!', true); vibrate(200); sfx('crash'); }
       }
@@ -1386,6 +1424,7 @@ function drawScene(dt, poses, followPose) {
   var gp = poses.ghost;
   if (gp) drawCar(g, cam, { car: CARS[R.ghost.car], lane: R.player.lane }, gp, null, DPR, true);
   var list = poses.cars.slice();
+  setTimeOfDay(R.night ? 'night' : R.dusk ? 'dusk' : 'day');
   list.sort(function (a, b) { return b.d - a.d; });
   if (S.assist >= 2 && !poses.replay && R.phase === 'race' && !R.player.off && !R.player.finished) drawIdealLine(g, cam, R.track, R.player, playerProf(R.player.lane));
   R.smoke.draw(g, cam, R.paused ? 0 : dt);
@@ -1400,7 +1439,7 @@ function drawScene(dt, poses, followPose) {
   if (R.night) drawNight(g, cam, R.track, list, CW, CH, DPR);
   if (R.rain) drawRain(g, CW, CH, DPR, R.t || 0);
   if (S.tilt !== false && S.cam !== 'pano') tiltShift(g, cv.width, cv.height);
-  colorGrade(g, cv.width, cv.height, R.night);
+  colorGrade(g, cv.width, cv.height, R.night ? 'night' : R.dusk ? 'dusk' : 'day');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(vignette, 0, 0);
   drawMiniMap(mmg, R.mm, R.track, R.racers);
@@ -1454,7 +1493,8 @@ function draw(dt) {
   $('spdFill').style.width = Math.min(100, p.v / p.st.vmax * 100) + '%';
   // medidor de carga lateral
   var L = R.track.lanes[p.lane], k = Math.abs(L.k[p.idx]);
-  var load = p.off ? 1.3 : (p.v * p.v * k) / p.st.grip;
+  var load = p.off ? 1.3 : (p.v * p.v * k) / racerGrip(p);
+  hudCarState(p);
   var gm = $('gload');
   gm.style.width = Math.min(100, load / 1.3 * 100) + '%';
   gm.style.background = load > 1 ? '#ff3d00' : load > 0.85 ? '#ffc400' : '#00e676';
@@ -1602,15 +1642,17 @@ function endRace(abandon) {
   // desgaste
   var o = c.quick ? { wear: { tyre: 0, braid: 0 } } : S.owned[cur.car], tyreF = setupFor(cur.car, R.track.def.id).tyre === 'B' ? 1.7 : setupFor(cur.car, R.track.def.id).tyre === 'D' ? 0.55 : 1;
   var mechF = [1, 0.7, 0.5][S.team.mech || 0], lapsDone = Math.min(R.laps, p.lap + 1), md = cur.mods || {};
-  o.wear.tyre = Math.min(1, o.wear.tyre + lapsDone * 0.012 * tyreF * (1 + p.offs * 0.08) * mechF * (md.wear || 1));
+  // el neumático se ha ido gastando en carrera (más cuanto más derrapas); los golpes dejan daños en chasis y carrocería
+  o.wear.tyre = Math.min(1, o.wear.tyre + p.wearAdd * mechF * (md.wear || 1));
   o.wear.braid = Math.min(1, o.wear.braid + (lapsDone * 0.01 + p.offs * 0.012) * mechF * (md.wear || 1) * (md.braidWear || 1));
+  o.wear.dmg = Math.min(1, (o.wear.dmg || 0) + p.dmg * 0.6 * mechF);
   var sessSec = R.sessSec.slice();
   res.forEach(function (x) { x.secC = x.secB.map(function (v, i) { return !v ? '' : v <= sessSec[i] ? 'p' : 'g'; }); });
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   cur.log.push(myPos);
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
-  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
+  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
   R = null;
   save();
   if (!c.friendly) checkAch('race', achRace);
@@ -1691,3 +1733,13 @@ function boot() {
   show(start);
 }
 window.addEventListener('load', boot);
+
+// estado del coche en carrera: neumático y daños, con aviso para entrar en boxes
+function hudCarState(p) {
+  var el = $('hCar'); if (!el) return;
+  if (R.mode !== 'race' && R.mode !== 'practice') { el.textContent = ''; return; }
+  var tyre = Math.max(0, Math.round((1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd)) * 100)), dm = Math.round(p.dmg * 100);
+  el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">NEUM ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
+  if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: para en boxes para repararlo', true); }
+  if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
+}

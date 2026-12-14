@@ -32,6 +32,9 @@ data class Catalog(val classes: List<CarClass> = emptyList(), val cars: List<Cat
 data class OwnedCar(
     val id: Int,
     val used: Int = 0,
+    val cv: Int = 0,
+    val kg: Int = 0,
+    val motor: String = "",
     val tyre: Double = 0.0,
     val braid: Double = 0.0,
     val value: Double = 0.0,
@@ -56,7 +59,15 @@ data class ActionResult(val ok: Boolean, val msg: String = "", val state: GameSt
 data class MaintItem(val part: String, val name: String, val desc: String, val wear: Double, val cost: Double)
 
 @Serializable
-data class UpgradeItem(val id: String, val name: String, val desc: String, val level: Int, val max: Int, val cost: Double)
+data class UpgradeItem(val id: String, val name: String, val desc: String, val level: Int, val max: Int, val cost: Double, val gain: String = "", val now: String = "")
+
+/** Motor real de slot (rpm en vacío y par de arranque a 12 V). */
+@Serializable
+data class MotorItem(
+    val id: String = "", val brand: String = "", val name: String = "", val rpm: Int = 0, val tq: Int = 0, val can: String = "",
+    val tier: Int = 0, val stock: Boolean = false, val price: Double = 0.0, val owned: Boolean = false, val current: Boolean = false,
+    val fits: Boolean = true, val gain: String = "", val cv: Int = 0,
+)
 
 @Serializable
 data class ShopState(
@@ -70,6 +81,15 @@ data class ShopState(
     val money: Double = 0.0,
     val maint: List<MaintItem> = emptyList(),
     val upgrades: List<UpgradeItem> = emptyList(),
+    val cvBase: Int = 0,
+    val cv: Int = 0,
+    val kgBase: Int = 0,
+    val kg: Int = 0,
+    val accPct: Int = 0,
+    val gripPct: Int = 0,
+    val motor: MotorItem? = null,
+    val legacyMot: Int = 0,
+    val motors: List<MotorItem> = emptyList(),
 )
 
 @Serializable
@@ -125,6 +145,7 @@ data class ChampView(
     val track: TrackView = TrackView(),
     val rain: Boolean = false,
     val night: Boolean = false,
+    val dusk: Boolean = false,
     val laps: Int = 0,
     val minutes: Int = 0,
     val digital: Boolean = false,
@@ -166,6 +187,8 @@ data class ResultView(
     val sponsor: SponsorResult? = null, val tyre: Double = 0.0, val braid: Double = 0.0, @kotlinx.serialization.SerialName("final") val isFinal: Boolean = false,
     val rows: List<ResultRow> = emptyList(),
     val extras: List<ResultExtra> = emptyList(),
+    val dmg: Double = 0.0,
+    val hits: Int = 0,
     val format: String = "",
 )
 
