@@ -22,6 +22,7 @@ jobs:
           cd web/src
           cat data.js real_tracks.js sim.js render.js cars_art.js ui.js extra.js quick.js native.js > /tmp/all.js
           node --check /tmp/all.js
+          cd ../.. && python3 web/build.py
 
       - uses: actions/setup-java@v4
         with:

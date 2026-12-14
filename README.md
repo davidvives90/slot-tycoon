@@ -14,7 +14,7 @@ app/                  App Android (Kotlin, Compose, Material 3)
        data/                  Copia espejo de la partida y guardado de fotos
        backup/                Pantalla nativa de copia de seguridad (Compose + ViewModel)
 web/src/              Motor del juego (JavaScript): física, gráficos, menús
-web/build.py          Une el motor en app/src/main/assets/index.html (lo ejecuta Gradle solo)
+web/build.py          Une el motor en app/src/main/assets/index.html (GitHub lo ejecuta en cada compilación; en local: `python3 web/build.py`)
 tools/                Generadores: circuitos reales, economía, coches
 ```
 

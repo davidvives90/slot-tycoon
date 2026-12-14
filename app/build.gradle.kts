@@ -61,7 +61,8 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-// Genera el motor web (assets/index.html) a partir de web/src antes de compilar.
+// Regenera el motor web (assets/index.html) a partir de web/src: ./gradlew buildWeb
+// (GitHub Actions lo hace siempre; el resultado también va en el repo para compilar sin Python).
 val buildWeb by tasks.registering(Exec::class) {
     val py = if (System.getProperty("os.name").lowercase().contains("windows")) "python" else "python3"
     commandLine(py, rootProject.file("web/build.py").absolutePath, file("src/main/assets/index.html").absolutePath)
@@ -69,7 +70,6 @@ val buildWeb by tasks.registering(Exec::class) {
     outputs.file(file("src/main/assets/index.html"))
     isIgnoreExitValue = false
 }
-tasks.named("preBuild") { dependsOn(buildWeb) }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
