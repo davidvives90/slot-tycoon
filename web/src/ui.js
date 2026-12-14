@@ -144,6 +144,8 @@ function engineRpm(sf, thr) {
 }
 function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
   if (!AU) return;
+  // valores no numéricos (p. ej. al empezar sin velocidad máxima calculada) romperían el audio
+  speedFrac = isFinite(speedFrac) ? speedFrac : 0; thr = isFinite(thr) ? thr : 0; slide = isFinite(slide) ? slide : 0; rivalFrac = isFinite(rivalFrac) ? rivalFrac : 0;
   var t = AU.ctx.currentTime, on = S.sound ? 1 : 0;
   var rpm = engineRpm(speedFrac, thr), jit = 1 + (Math.random() - 0.5) * 0.012;
   var f = (34 + rpm * 150) * jit;            // frecuencia de explosiones

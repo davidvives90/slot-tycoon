@@ -2,6 +2,21 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.2.0] - 2026-12-14
+### Entorno 3D
+- **Raíles de acero gris**, dos por carril, a cada lado de la ranura.
+- **Asfalto con más detalle**: árido fino con relieve, manchas de aceite, juntas con lengüetas entre tramos, tornillos de unión, costura central y goma oscura en la trazada de cada carril.
+- **Césped realista**: miles de briznas en varias capas con relieve, tréboles y florecillas, zonas más secas y más frescas para que no se note la repetición, y matas de hierba alta en 3D.
+- **Pianos** con estrías en relieve, pintura saltada, goma en el lado de pista, polvo fuera y canto lateral.
+- **Escapatorias de grava** con piedrecitas en relieve y borde irregular hacia el césped.
+- **Árboles variados**: frondosos con ramas, de otoño, cipreses y pinos piñoneros. Copas con volumen, sombra interior y hojas en relieve, y corteza en los troncos.
+- **Más decorado**: barreras de neumáticos apiladas en el exterior de las curvas, vallas publicitarias (marcas inventadas), guardarraíl doble, arbustos en grupos (algunos en flor), flores silvestres, piedras, farolas con base y moldura de madera barnizada en el tablero.
+- **Público** con piernas, brazos y ropa variada.
+- En móviles lentos, la calidad adaptable también quita las matas de hierba.
+
+### Correcciones
+- El sonido del motor podía fallar si le llegaba un valor no numérico.
+
 ## [5.1.0] - 2026-12-14
 ### Coches 3D
 - **Coches 3D rehechos**, con proporciones reales: antes eran la mitad de altos y por eso se veían falsos.
