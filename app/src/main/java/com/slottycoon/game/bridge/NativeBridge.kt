@@ -53,6 +53,17 @@ class NativeBridge(
     @JavascriptInterface
     fun setCatalog(json: String) = engine.onCatalog(json)
 
+    /** Mensajes del juego mientras hay una pantalla nativa encima. */
+    @JavascriptInterface
+    fun toast(text: String) = engine.onToast(text)
+
+    @JavascriptInterface
+    fun message(text: String) = engine.onMessage(text)
+
+    /** Empieza una sesión en pista: se quita la capa nativa. */
+    @JavascriptInterface
+    fun toWeb() { runOnMain(Runnable { engine.toWeb() }) }
+
     companion object {
         const val JS_NAME = "SlotNative"
     }

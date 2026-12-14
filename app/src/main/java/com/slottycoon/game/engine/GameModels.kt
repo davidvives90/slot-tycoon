@@ -136,7 +136,19 @@ data class ChampView(
     val standings: List<StandingRow> = emptyList(),
     val team: String = "",
     val log: List<LogEntry> = emptyList(),
+    val format: RoundFormat? = null,
+    val upcoming: List<UpcomingRound> = emptyList(),
+    val event: ChampEvent? = null,
+    val nemesis: Nemesis? = null,
+    val news: List<String> = emptyList(),
+    val mods: List<String> = emptyList(),
 )
+
+@Serializable data class RoundFormat(val id: String = "", val label: String = "", val desc: String = "")
+@Serializable data class UpcomingRound(val track: String = "", val format: String = "", val done: Boolean = false, val now: Boolean = false)
+@Serializable data class ChampEvent(val title: String = "", val text: String = "", val a: String = "", val ad: String = "", val b: String = "", val bd: String = "")
+@Serializable data class Nemesis(val name: String = "", val diff: Int = 0)
+@Serializable data class ResultExtra(val label: String = "", val amount: Double = 0.0)
 
 @Serializable data class MateResult(val name: String, val pos: Int, val prize: Double)
 @Serializable data class SponsorResult(val name: String, val goal: String, val ok: Boolean, val pay: Double = 0.0)
@@ -153,8 +165,13 @@ data class ResultView(
     val timed: Boolean = false, val laps: Int = 0, val money: Double = 0.0, val mate: MateResult? = null, val wages: Double = 0.0,
     val sponsor: SponsorResult? = null, val tyre: Double = 0.0, val braid: Double = 0.0, @kotlinx.serialization.SerialName("final") val isFinal: Boolean = false,
     val rows: List<ResultRow> = emptyList(),
+    val extras: List<ResultExtra> = emptyList(),
+    val format: String = "",
 )
 
-enum class NativeScreen(val key: String) { DEALER("dealer"), GARAGE("garage"), SHOP("shop"), CHAMPS("champs"), CHAMP("champ"), RESULT("result");
+enum class NativeScreen(val key: String) {
+    HOME("home"), DEALER("dealer"), GARAGE("garage"), SHOP("shop"), CHAMPS("champs"), CHAMP("champ"), RESULT("result"),
+    PRACTICE("practice"), QUICK("quick"), SETTINGS("settings"), TEAM("team"), ACH("ach"), GALLERY("gallery"), DAILY("daily"),
+    SPONSOR("sponsor"), QUALI("quali"), FINAL("final"), CUSTOM("custom"), SETUP("setup");
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } }
 }

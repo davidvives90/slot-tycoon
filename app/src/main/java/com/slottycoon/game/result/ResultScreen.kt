@@ -91,6 +91,7 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${v.pos}º", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 84.sp, color = posColor(v.pos), modifier = Modifier.scale(pop.value))
                     Text(v.track, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (v.format.isNotEmpty()) Text(v.format, style = MaterialTheme.typography.titleSmall, color = Pit.Gold)
                 }
             }
             item(key = "prize") {
@@ -98,6 +99,7 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Line("Premio" + if (v.replay) " (campeonato ya ganado: 60 %)" else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
                         v.mate?.let { Line("🤝 ${it.name} acabó ${it.pos}º", "+" + formatMoney(it.prize), Pit.Gold) }
+                        v.extras.forEach { x -> Line(x.label, (if (x.amount >= 0) "+" else "−") + formatMoney(kotlin.math.abs(x.amount)), if (x.amount >= 0) Pit.Gold else Color(0xFFFF8A80)) }
                         if (v.wages > 0) Line("Sueldos del equipo", "−" + formatMoney(v.wages), Color(0xFFFF8A80))
                         v.sponsor?.let { Line("${it.name}: ${it.goal}", if (it.ok) "+" + formatMoney(it.pay) else "No cumplido", if (it.ok) Color(0xFF00E676) else Color(0xFFFFCF70)) }
                     }

@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import org.json.JSONObject
 import kotlin.coroutines.resume
 
@@ -42,12 +46,21 @@ class GameEngine {
         runCatching { json.decodeFromString(Catalog.serializer(), text) }.onSuccess { _catalog.value = it }
     }
 
-    fun open(screen: NativeScreen) { icons.evictAll(); _screen.value = screen }
+    private var shopReturn: NativeScreen? = null
 
+    fun open(screen: NativeScreen) {
+        val prev = _screen.value
+        if (screen == NativeScreen.SHOP && prev != null && prev != NativeScreen.SHOP) shopReturn = prev
+        if (prev != screen) icons.evictAll()
+        _screen.value = screen
+    }
+
+    /** Atrás desde una pantalla nativa: el taller vuelve a donde estabas; el resto, al menú principal. */
     fun close() {
-        if (_screen.value == null) return
-        _screen.value = null
-        webView?.evaluateJavascript("window.nativeScreenClosed&&nativeScreenClosed()", null)
+        val cur = _screen.value ?: return
+        if (cur == NativeScreen.HOME) return
+        val target = if (cur == NativeScreen.SHOP) shopReturn?.key ?: "home" else "home"
+        webView?.evaluateJavascript("nativeGo(" + JSONObject.quote(target) + ")", null)
     }
 
     suspend fun refresh() {
@@ -77,10 +90,48 @@ class GameEngine {
 
     suspend fun champs(): ChampsState? = eval("nativeChamps()")?.let { raw -> runCatching { json.decodeFromString(ChampsState.serializer(), raw) }.getOrNull() }
 
-    /** Inscribirse, continuar, crear… Las que llevan al juego cierran la pantalla nativa. */
+    /** Inscribirse, continuar, crear… El motor decide a qué pantalla se va (nativa o la pista). */
     suspend fun champAction(action: String, id: String = ""): Boolean {
-        if (action != "delete") _screen.value = null
         return eval("nativeChampAction(" + JSONObject.quote(action) + "," + JSONObject.quote(id) + ")") == "true"
+    }
+
+    /** Acción de campeonato que devuelve un texto (eventos entre carreras). */
+    suspend fun champEvent(action: String): String = eval("nativeChampAction(" + JSONObject.quote(action) + ",'')")
+        ?.let { runCatching { json.decodeFromString<String>(it) }.getOrNull() }.orEmpty()
+
+    /** Llamada genérica a la API del motor para pantallas nativas (NATIVE_API en native.js). */
+    suspend fun call(fn: String, vararg args: Any?): JsonElement? {
+        val a = args.joinToString("") { "," + jsArg(it) }
+        val raw = eval("nativeCall(" + JSONObject.quote(fn) + a + ")") ?: return null
+        return runCatching { json.parseToJsonElement(raw) }.getOrNull()
+    }
+
+    /** Navega a otra pantalla del juego (nativa si existe). */
+    suspend fun go(screen: String, opts: String = "null") {
+        val native = NativeScreen.of(screen) != null || screen == "setupBack"
+        if (!native) _screen.value = null
+        eval("nativeGo(" + JSONObject.quote(screen) + "," + opts + ")")
+    }
+
+    /** Atrás desde una pantalla nativa: al menú principal. */
+    suspend fun back() { eval("nativeBack()") }
+
+    /** El juego pasa a la pista: se quita la capa nativa. */
+    fun toWeb() { _screen.value = null }
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    private val _toasts = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val toasts: SharedFlow<String> = _toasts.asSharedFlow()
+    fun onMessage(text: String) { _messages.tryEmit(text) }
+    fun onToast(text: String) { _toasts.tryEmit(text) }
+
+    private fun jsArg(v: Any?): String = when (v) {
+        null -> "null"
+        is String -> JSONObject.quote(v)
+        is Number, is Boolean -> v.toString()
+        is JsonElement -> v.toString()
+        else -> JSONObject.quote(v.toString())
     }
 
     /** Cierra la pantalla nativa y abre una del juego web (taller, personalizar, ocasión…). */

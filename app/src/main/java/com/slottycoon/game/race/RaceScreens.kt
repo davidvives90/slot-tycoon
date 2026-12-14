@@ -1,0 +1,361 @@
+package com.slottycoon.game.race
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.slottycoon.game.engine.*
+import com.slottycoon.game.ui.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlin.math.roundToInt
+
+/** Circuito con su dibujo y un botón para cambiarlo. */
+@Composable
+private fun TrackCard(track: JsonElement?, record: String, onChange: () -> Unit) {
+    PitCard(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onChange)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Circuito", fontSize = 12.sp, color = Pit.Fog)
+                Text(track.jStr("name"), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(track.jStr("info"), fontSize = 12.sp, color = Pit.Fog, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (record.isNotEmpty()) Text("Récord $record", fontSize = 13.sp, color = Pit.Gold)
+                Text("Cambiar ▾", fontSize = 13.sp, color = Pit.Braid)
+            }
+            TrackMap(track.jPoints("map"), Modifier.size(104.dp))
+        }
+    }
+}
+
+@Composable
+private fun LaneChips(lanes: List<JsonElement>, selected: Int, onPick: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        lanes.forEach { l ->
+            val on = l.jInt("id") == selected
+            val c = parseHex(l.jStr("color"))
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (on) c.copy(alpha = 0.35f) else Pit.Panel)
+                    .border(if (on) 2.dp else 1.dp, if (on) c else Color(0xFF23415F), RoundedCornerShape(12.dp))
+                    .clickable { onPick(l.jInt("id")) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(c))
+                    Text(" " + l.jStr("name"), fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
+
+private fun copyAndShare(ctx: Context, code: String) {
+    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("Fantasma Slot Racing", code))
+    val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, code) }
+    runCatching { ctx.startActivity(Intent.createChooser(send, "Compartir fantasma").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+// ---------- Entrenamiento ----------
+@Composable
+fun PracticeRoute() {
+    val engine = rememberEngine()
+    val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    var req by remember { mutableStateOf(buildJsonObject { }) }
+    val rpc = rememberRpc(req) { call("practice", req) }
+    var picking by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    GameScreenScaffold("Entrenar", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+        val d = rpc.data ?: return@GameScreenScaffold
+        val car = d.jGet("car")
+        if (car == null) {
+            Column(mod.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Necesitas un coche para entrenar.", style = MaterialTheme.typography.titleMedium)
+                RaceButton("Ir al concesionario", { scope.launch { engine.go("dealer") } }, Modifier.fillMaxWidth())
+            }
+            return@GameScreenScaffold
+        }
+        val tid = d.jStr("tid"); val lane = d.jInt("lane"); val nm = d.jBool("nm"); val rain = d.jBool("rain"); val night = d.jBool("night")
+        val digital = d.jGet("track").jBool("digital")
+        fun update(t: String = tid, l: Int = lane, n: Boolean = nm, r: Boolean = rain, ni: Boolean = night) {
+            req = buildJsonObject { put("tid", t); put("lane", l); put("nm", n); put("rain", r); put("night", ni) }
+        }
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { TrackCard(d.jGet("track"), d.jStr("record")) { picking = true } }
+            item {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CarIcon(car.jInt("id"), engine::carIcon)
+                            Text(car.jStr("name"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                            TextButton(onClick = { scope.launch { engine.go("setup", "{\"back\":\"practice\",\"tid\":\"$tid\"}") } }) { Text("Reglajes") }
+                        }
+                        StatBars(car.jInts("bars"))
+                    }
+                }
+            }
+            item { SectionTitle("Carril") }
+            item { LaneChips(d.jArr("lanes"), lane) { update(l = it) } }
+            item {
+                SettingCard("Condiciones") {
+                    if (!digital) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sin imán", Modifier.weight(1f)); Switch(nm, { update(n = it) }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("🌧 Lluvia", Modifier.weight(1f)); Switch(rain, { update(r = it) }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("🌙 Noche", Modifier.weight(1f)); Switch(night, { update(ni = it) }) }
+                }
+            }
+            item {
+                val gh = d.jGet("ghost")
+                SettingCard("Fantasma", if (gh == null) "Corre una vuelta y la mejor se queda como fantasma contra el que competir." else "${gh.jStr("t")} con ${gh.jStr("car")}" + if (gh.jBool("imported")) " (importado)" else "") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (gh != null) {
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    val code = engine.call("practiceAction", "share", buildJsonObject { put("tid", tid); put("lane", lane); put("nm", nm) }).jText
+                                    if (code.isNotEmpty()) { copyAndShare(ctx, code); snackbar.showSnackbar("Código copiado") }
+                                }
+                            }, Modifier.weight(1f)) { Text("Compartir") }
+                            TextButton(onClick = { scope.launch { engine.call("practiceAction", "delGhost", buildJsonObject { put("tid", tid); put("lane", lane) }); rpc.reload() } }) { Text("Borrar", color = Color(0xFFFF6E6E)) }
+                        }
+                        OutlinedButton(onClick = { importing = true }, Modifier.weight(1f)) { Text("Importar") }
+                    }
+                }
+            }
+            item {
+                RaceButton("¡A pista!", {
+                    scope.launch { engine.call("practiceAction", "start", buildJsonObject { put("tid", tid); put("lane", lane); put("nm", nm); put("rain", rain); put("night", night) }) }
+                }, Modifier.fillMaxWidth())
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+        if (picking) TrackPickerDialog(current = tid, onPick = { picking = false; update(t = it, l = if (lane > 1) 1 else lane) }, onDismiss = { picking = false })
+    }
+    if (importing) {
+        var code by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { importing = false },
+            title = { Text("Importar fantasma") },
+            text = { OutlinedTextField(code, { code = it }, label = { Text("Código SLOT1:…") }, minLines = 3, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = {
+                Button(onClick = {
+                    importing = false
+                    scope.launch {
+                        val r = engine.call("practiceAction", "import", buildJsonObject { put("code", code.trim()) })
+                        if (r == null || r.jStr("tid").isEmpty()) snackbar.showSnackbar("Código no válido")
+                        else {
+                            req = buildJsonObject { put("tid", r.jStr("tid")); put("lane", r.jInt("lane")); put("nm", r.jBool("nm")) }
+                            snackbar.showSnackbar("Fantasma importado: ${r.jStr("t")}")
+                        }
+                    }
+                }) { Text("Importar") }
+            },
+            dismissButton = { TextButton(onClick = { importing = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+// ---------- Carrera rápida ----------
+@Composable
+fun QuickRoute() {
+    val engine = rememberEngine()
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val rpc = rememberRpc { call("quick") }
+    var car by remember { mutableIntStateOf(-1) }
+    var tid by remember { mutableStateOf("judia") }
+    var laps by remember { mutableIntStateOf(5) }
+    var diff by remember { mutableStateOf("normal") }
+    var rain by remember { mutableStateOf(false) }
+    var night by remember { mutableStateOf(false) }
+    var nm by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var carPicking by remember { mutableStateOf(false) }
+    val d = rpc.data
+    LaunchedEffect(d) {
+        val last = d.jGet("last")
+        if (d != null) {
+            if (last != null) { car = last.jInt("car"); tid = last.jStr("tid"); laps = last.jInt("laps"); diff = last.jStr("diff"); rain = last.jBool("rain"); night = last.jBool("night"); nm = last.jBool("nm") }
+            else car = d.jInt("active").takeIf { it >= 0 } ?: d.jArr("cars").firstOrNull()?.jInt("id") ?: -1
+        }
+    }
+    val track = rememberRpc(tid) { call("trackMap", tid) }.data
+    GameScreenScaffold("Carrera rápida", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+        if (d == null) return@GameScreenScaffold
+        val cars = d.jArr("cars")
+        if (cars.isEmpty()) {
+            Column(mod.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Necesitas un coche.", style = MaterialTheme.typography.titleMedium)
+                RaceButton("Ir al concesionario", { scope.launch { engine.go("dealer") } }, Modifier.fillMaxWidth())
+            }
+            return@GameScreenScaffold
+        }
+        val sel = cars.firstOrNull { it.jInt("id") == car } ?: cars.first()
+        val digital = track.jBool("digital")
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text("Una carrera suelta contra rivales con tu mismo tipo de coche. Sin premio ni desgaste del campeonato: solo por diversión.", fontSize = 13.sp, color = Pit.Fog) }
+            item {
+                PitCard(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { carPicking = true }) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CarIcon(sel.jInt("id"), engine::carIcon)
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(sel.jStr("name"), style = MaterialTheme.typography.titleSmall)
+                                Text("Clase ${sel.jStr("clsName")}", fontSize = 12.sp, color = Pit.Fog)
+                            }
+                            if (cars.size > 1) Text("Cambiar ▾", fontSize = 13.sp, color = Pit.Braid)
+                        }
+                        StatBars(sel.jInts("bars"))
+                    }
+                }
+            }
+            item { TrackCard(track, "") { picking = true } }
+            item {
+                SettingCard("Vueltas: $laps") {
+                    Slider(laps.toFloat(), { laps = it.roundToInt() }, valueRange = 1f..15f, steps = 13)
+                }
+            }
+            item {
+                SettingCard("Rivales") {
+                    ChoiceChips(d.jArr("diffs").map { it.jStr("id") to it.jStr("label") }, diff) { diff = it }
+                }
+            }
+            item {
+                SettingCard("Condiciones") {
+                    if (!digital) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sin imán", Modifier.weight(1f)); Switch(nm, { nm = it }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("🌧 Lluvia", Modifier.weight(1f)); Switch(rain, { rain = it }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("🌙 Noche", Modifier.weight(1f)); Switch(night, { night = it }) }
+                }
+            }
+            item {
+                RaceButton("¡A la parrilla!", {
+                    scope.launch {
+                        engine.call("quickStart", buildJsonObject {
+                            put("car", sel.jInt("id")); put("tid", tid); put("laps", laps); put("diff", diff)
+                            put("rain", rain); put("night", night); put("nm", nm && !digital)
+                        })
+                    }
+                }, Modifier.fillMaxWidth())
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+    if (picking) TrackPickerDialog(current = tid, onPick = { tid = it; picking = false }, onDismiss = { picking = false })
+    if (carPicking) AlertDialog(
+        onDismissRequest = { carPicking = false },
+        confirmButton = { TextButton(onClick = { carPicking = false }) { Text("Cerrar") } },
+        title = { Text("Elige coche") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                d.jArr("cars").forEach { c ->
+                    item(key = c.jInt("id")) {
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { car = c.jInt("id"); carPicking = false }.padding(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CarIcon(c.jInt("id"), engine::carIcon, width = 64.dp, height = 38.dp)
+                            Column(Modifier.padding(start = 10.dp)) {
+                                Text(c.jStr("name"), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Clase ${c.jStr("clsName")}", fontSize = 12.sp, color = Pit.Fog)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+// ---------- Puesta a punto ----------
+@Composable
+fun SetupRoute() {
+    val engine = rememberEngine()
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var tid by remember { mutableStateOf("") }
+    val rpc = rememberRpc(tid) { call("setup", tid) }
+    var picking by remember { mutableStateOf(false) }
+    val back: () -> Unit = { scope.launch { engine.go("setupBack") } }
+    androidx.activity.compose.BackHandler(onBack = back)
+    GameScreenScaffold("Puesta a punto", rememberMoney(), snackbar, back) { mod ->
+        val d = rpc.data ?: return@GameScreenScaffold
+        if (!d.jBool("ok")) return@GameScreenScaffold
+        val cur = d.jStr("tid")
+        val su = d.jGet("su")
+        fun set(k: String, v: Any) { scope.launch { engine.call("setupSet", cur, k, v); rpc.reload() } }
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                SettingCard("Circuito: " + d.jStr("track") + if (d.jBool("saved")) " ✓" else "", "Los reglajes se guardan para este coche en este circuito.", trailing = {
+                    TextButton(onClick = { picking = true }) { Text("Cambiar") }
+                })
+            }
+            item {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CarIcon(d.jGet("car").jInt("id"), engine::carIcon)
+                            Text(d.jGet("car").jStr("name"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
+                        }
+                        StatBars(d.jInts("bars"))
+                    }
+                }
+            }
+            item { StepCard("Altura del imán", "Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán.", "Alto", "Bajo", su.jInt("mag")) { set("mag", it) } }
+            item { StepCard("Relación piñón / corona", "Corta: sale disparado de las curvas. Larga: más punta en las rectas.", "Corta", "Larga", su.jInt("gear")) { set("gear", it) } }
+            item {
+                SettingCard("Compuesto de neumático", "Blando: +6 % agarre, se gasta 1,7 veces más rápido. Duro: −4 % agarre y dura casi el doble.") {
+                    ChoiceChips(listOf("B" to "Blando", "M" to "Medio", "D" to "Duro"), su.jStr("tyre")) { set("tyre", it) }
+                }
+            }
+            item {
+                var f by remember(su) { mutableFloatStateOf(su.jDbl("fuel").toFloat().coerceIn(0.4f, 1f)) }
+                SettingCard("Combustible de salida: ${(f * 100).roundToInt()} %", "Solo en carreras con repostaje. Menos carga: coche más ligero, pero paras antes en boxes.") {
+                    Slider(f, { f = it }, valueRange = 0.4f..1f, steps = 11, onValueChangeFinished = { set("fuel", (f * 20).roundToInt() / 20.0) })
+                }
+            }
+            item {
+                SettingCard("Con imán y sin imán", "Agarre con imán ${d.jDbl("gMag")} g, sin imán ${d.jDbl("gNoMag")} g (${d.jInt("less")} % menos). Sin imán el coche derrapa antes, pero se deja cruzar más.")
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+        if (picking) TrackPickerDialog(current = cur, onPick = { tid = it; picking = false }, onDismiss = { picking = false })
+    }
+}
+
+@Composable
+private fun StepCard(title: String, desc: String, lo: String, hi: String, value: Int, onSet: (Int) -> Unit) {
+    SettingCard(title, desc) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(lo, fontSize = 12.sp, color = Pit.Fog)
+            (-2..2).forEach { v ->
+                val on = v == value
+                Box(
+                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                        .background(if (on) Pit.Red else Pit.Panel).border(1.dp, if (on) Pit.Red else Color(0xFF23415F), RoundedCornerShape(8.dp))
+                        .clickable { onSet(v) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(if (v > 0) "+$v" else "$v", fontWeight = FontWeight.Bold) }
+            }
+            Text(hi, fontSize = 12.sp, color = Pit.Fog)
+        }
+    }
+}

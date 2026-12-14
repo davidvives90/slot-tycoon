@@ -17,7 +17,7 @@ function champById(id) { return CHAMPS.filter(function (c) { return c.id === id;
 
 function newState() {
   return { money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
-    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false };
+    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close' };
 }
 function migrate() {
   var d = newState();
@@ -65,7 +65,7 @@ function eligible(c, car) { return c.model != null ? car.id === c.model : car.cl
 function seasonPrize() { return 1 + 0.25 * Math.min(4, (S.season || 1) - 1); } // tope: x2 desde la temporada 5
 function teamStandings(cur) {
   var mi = -1; cur.rivals.forEach(function (r, i) { if (r.mate) mi = i; }); if (mi < 0) return '';
-  var me = cur.pts[cur.rivals.length], mate = cur.pts[mi], others = cur.rivals.map(function (r, i) { return i === mi ? -1 : cur.pts[i]; }).sort(function (a, b) { return b - a; });
+  var me = cur.pts[0], mate = cur.pts[mi + 1], others = cur.rivals.map(function (r, i) { return i === mi ? -1 : cur.pts[i + 1]; }).sort(function (a, b) { return b - a; });
   var best2 = (others[0] || 0) + (others[1] || 0);
   return '<div class="card"><div class="grow"><div class="cn">🤝 Campeonato de equipos</div><div class="meta">Tu equipo: <b>' + (me + mate) + ' pts</b> (tú ' + me + ' + ' + esc(cur.rivals[mi].name.split(' ')[0]) + ' ' + mate + ') · Mejor pareja rival: ' + best2 + ' pts</div></div></div>';
 }
@@ -94,33 +94,49 @@ function audioInit() {
     var comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
     var master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp);
     function gainNode(v) { var gn = ctx.createGain(); gn.gain.value = v; gn.connect(master); return gn; }
-    // motor eléctrico de slot: zumbido agudo con armónicos
-    var gM = gainNode(0), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4; bp.connect(gM);
-    var o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.connect(bp); o1.start();
-    var o2 = ctx.createOscillator(); o2.type = 'square'; var g2 = ctx.createGain(); g2.gain.value = 0.35; o2.connect(g2); g2.connect(bp); o2.start();
+    // motor de combustión: dos osciladores graves, distorsión suave, filtro que se abre con el gatillo y pulsos de explosión
+    var gM = gainNode(0), bp = ctx.createBiquadFilter(); bp.type = 'lowpass'; bp.Q.value = 2.2; bp.connect(gM);
+    var shp = ctx.createWaveShaper(), curve = new Float32Array(1024);
+    for (var ci = 0; ci < 1024; ci++) { var xx = ci / 512 - 1; curve[ci] = Math.tanh(xx * 2.6) * 0.9; }
+    shp.curve = curve; shp.oversample = '2x'; shp.connect(bp);
+    var am = ctx.createGain(); am.gain.value = 0.62; am.connect(shp);
+    var o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.connect(am); o1.start();
+    var o2 = ctx.createOscillator(); o2.type = 'square'; var g2 = ctx.createGain(); g2.gain.value = 0.55; o2.connect(g2); g2.connect(am); o2.start();
+    var lfo = ctx.createOscillator(); lfo.type = 'sine'; var lfoG = ctx.createGain(); lfoG.gain.value = 0.38; lfo.connect(lfoG); lfoG.connect(am.gain); lfo.start();
+    // un poco del zumbido del motor eléctrico del slot, muy de fondo
     var gW = gainNode(0), o3 = ctx.createOscillator(); o3.type = 'sine'; o3.connect(gW); o3.start();
     // coches rivales (de fondo)
-    var gR = gainNode(0), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(gR);
-    var o4 = ctx.createOscillator(); o4.type = 'triangle'; o4.connect(lp); o4.start();
+    var gR = gainNode(0), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(gR);
+    var o4 = ctx.createOscillator(); o4.type = 'sawtooth'; o4.connect(lp); o4.start();
     // chirrido de neumáticos
     var gS = gainNode(0), sq = ctx.createBiquadFilter(); sq.type = 'bandpass'; sq.frequency.value = 2700; sq.Q.value = 7; sq.connect(gS);
     var n1 = ctx.createBufferSource(); n1.buffer = noiseBuf(ctx, false); n1.loop = true; n1.connect(sq); n1.start();
     // público
     var gC = gainNode(0), cl = ctx.createBiquadFilter(); cl.type = 'lowpass'; cl.frequency.value = 700; cl.connect(gC);
     var n2 = ctx.createBufferSource(); n2.buffer = noiseBuf(ctx, true); n2.loop = true; n2.connect(cl); n2.start();
-    AU = { ctx: ctx, master: master, gM: gM, bp: bp, o1: o1, o2: o2, gW: gW, o3: o3, gR: gR, o4: o4, gS: gS, sq: sq, gC: gC, white: noiseBuf(ctx, false) };
+    AU = { ctx: ctx, master: master, gM: gM, bp: bp, o1: o1, o2: o2, lfo: lfo, gW: gW, o3: o3, gR: gR, o4: o4, gS: gS, sq: sq, gC: gC, white: noiseBuf(ctx, false) };
   } catch (e) { AU = null; }
+}
+// régimen del motor con marchas: sube de vueltas en cada marcha y cae al cambiar
+var GEARS = [0, 0.2, 0.38, 0.56, 0.74, 0.9, 1.01];
+function engineRpm(sf, thr) {
+  var g = 0; while (g < GEARS.length - 2 && sf > GEARS[g + 1]) g++;
+  var frac = (sf - GEARS[g]) / (GEARS[g + 1] - GEARS[g]);
+  return Math.min(1.05, 0.28 + frac * 0.62 + thr * 0.1 + (g === 0 ? 0 : 0.04));
 }
 function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
   if (!AU) return;
   var t = AU.ctx.currentTime, on = S.sound ? 1 : 0;
-  var f = 140 + speedFrac * 780;
-  AU.o1.frequency.setTargetAtTime(f, t, 0.03); AU.o2.frequency.setTargetAtTime(f * 2.01, t, 0.03); AU.o3.frequency.setTargetAtTime(f * 3.3, t, 0.03);
-  AU.bp.frequency.setTargetAtTime(600 + thr * 1600 + speedFrac * 900, t, 0.05);
-  AU.gM.gain.setTargetAtTime(on * (0.015 + 0.08 * thr + 0.05 * speedFrac), t, 0.04);
-  AU.gW.gain.setTargetAtTime(on * 0.012 * speedFrac, t, 0.05);
-  AU.o4.frequency.setTargetAtTime(110 + rivalFrac * 500, t, 0.1);
-  AU.gR.gain.setTargetAtTime(on * 0.025 * Math.min(1, rivalFrac * 1.5), t, 0.1);
+  var rpm = engineRpm(speedFrac, thr), jit = 1 + (Math.random() - 0.5) * 0.012;
+  var f = (34 + rpm * 150) * jit;            // frecuencia de explosiones
+  AU.o1.frequency.setTargetAtTime(f, t, 0.025); AU.o2.frequency.setTargetAtTime(f * 0.5, t, 0.025);
+  AU.lfo.frequency.setTargetAtTime(f * 0.5, t, 0.025);
+  AU.bp.frequency.setTargetAtTime(260 + thr * 1500 + rpm * 700, t, 0.05);
+  AU.gM.gain.setTargetAtTime(on * (0.035 + 0.11 * thr + 0.05 * rpm), t, 0.04);
+  AU.o3.frequency.setTargetAtTime(300 + speedFrac * 900, t, 0.04);
+  AU.gW.gain.setTargetAtTime(on * 0.004 * speedFrac, t, 0.05);
+  AU.o4.frequency.setTargetAtTime(40 + rivalFrac * 120, t, 0.12);
+  AU.gR.gain.setTargetAtTime(on * 0.03 * Math.min(1, rivalFrac * 1.5), t, 0.1);
   AU.gS.gain.setTargetAtTime(on * Math.min(0.16, slide * 0.35), t, 0.03);
   AU.sq.frequency.setTargetAtTime(2200 + slide * 1500, t, 0.05);
   AU.gC.gain.setTargetAtTime(on * (crowd || 0), t, 0.4);
@@ -530,6 +546,8 @@ SCREENS.champ = function scrChamp(root) {
   if (cur.offers && cur.sponsor === undefined) { show('sponsor'); return; }
   var c = champById(cur.champ), tid = c.tracks[cur.race], tr = getTrack(tid);
   var car = CARS[cur.car], o = S.owned[cur.car];
+  ensureDepth(cur); rollEvent(cur);
+  if (roundFmt(cur) === 'reverse' && !cur.quali) reverseGrid(cur);
   var q = cur.quali, qHtml;
   if (q && q.picking) { show('quali'); return; }
   if (!q) qHtml = '<div class="card col"><div class="cn">Clasificación</div><div class="meta">' + (c.digital ? '2 vueltas en solitario. El orden decide la parrilla (2 coches por fila). La pole suma 1 punto.' : '2 vueltas en solitario por el carril azul. El orden de la clasificación decide quién elige carril primero. La pole suma 1 punto.') + '</div>' +
@@ -542,6 +560,8 @@ SCREENS.champ = function scrChamp(root) {
     '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : c.laps + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
     (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes (zona PIT tras la meta). Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
     banter(cur) +
+    (roundFmt(cur) !== 'normal' ? '<div class="card"><div class="grow"><div class="cn">' + FORMATS[roundFmt(cur)].label + '</div><div class="meta">' + FORMATS[roundFmt(cur)].desc + '</div></div></div>' : '') +
+    (cur.event ? '<div class="card col ev"><div class="cn">' + esc(cur.event.title) + '</div><div class="meta">' + esc(cur.event.text) + '</div><div class="row"><button class="btn small" id="evA">' + esc(cur.event.a) + '</button><button class="btn small ghost" id="evB">' + esc(cur.event.b) + '</button></div><div class="tiny">' + esc(cur.event.ad) + '</div></div>' : '') +
     (sp ? '<div class="card spon"><div class="slogo" style="background:' + sp.color + '">' + esc(sp.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2)) + '</div><div class="grow"><div class="meta">' + esc(sp.name) + '</div><div class="cn">🎯 ' + GOALS[sp.goal] + '</div><div class="meta">Prima ' + fmt(sp.bonus) + '</div></div></div>' : '') +
     '<div class="card active-car">' + carIcon(car) + '<div class="grow"><div class="cn">' + esc(car.name) + '</div>' + bars(playerStats(cur.car, tid, c.noMag)) +
     '<div class="meta">Neum. ' + wearBar(o.wear.tyre) + ' Trenc. ' + wearBar(o.wear.braid) + '</div></div></div>' +
@@ -558,6 +578,7 @@ SCREENS.champ = function scrChamp(root) {
     root.querySelector('#qgo').onclick = function () { audioInit(); startSession('quali'); };
     root.querySelector('#qskip').onclick = function () { finishQuali(0); };
   } else root.querySelector('#go').onclick = function () { audioInit(); startSession('race'); };
+  if (cur.event) { root.querySelector('#evA').onclick = function () { var m = chooseEvent(cur, true); toast(m); rerender(scrChamp, root); }; root.querySelector('#evB').onclick = function () { toast(chooseEvent(cur, false)); rerender(scrChamp, root); }; var gb = root.querySelector('#go'); if (gb) gb.disabled = true; }
   root.querySelector('#quit').onclick = function () { confirmBox('¿Abandonar? Perderás la inscripción.', function () { S.current = null; save(); show('home'); }); };
 };
 
@@ -653,6 +674,8 @@ SCREENS.settings = function scrSettings(root) {
     '<div class="card col"><div class="cn">Ayudas</div><div class="meta">1: aviso «FRENA». 2: además, línea ideal pintada en la pista (verde acelera, roja frena). 3: además, frenada automática.</div>' + opt('assist', [[0, 'Ninguna'], [1, 'Aviso'], [2, 'Línea ideal'], [3, 'Total']]) + '</div>' +
     '<div class="card col"><div class="cn">Calibrar gatillo</div><div class="meta">Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.</div>' +
     '<div class="rng"><span>Inicio ' + Math.round(S.trigMin * 100) + ' %</span><input type="range" min="0" max="0.3" step="0.01" id="tmin" value="' + S.trigMin + '"></div><div class="rng"><span>Máximo ' + Math.round(S.trigMax * 100) + ' %</span><input type="range" min="0.6" max="1" step="0.01" id="tmax" value="' + S.trigMax + '"></div></div>' +
+    '<div class="card"><div class="grow"><div class="cn">Efecto maqueta</div><div class="meta">Desenfoca arriba y abajo como una foto de una maqueta. Desactívalo si el móvil va justo.</div></div><button class="btn small" data-tg="tilt">' + (S.tilt !== false ? 'Sí' : 'No') + '</button></div>' +
+    '<div class="card col"><div class="cn">Repetición del final</div><div class="meta">Siempre se puede saltar con «Saltar».</div>' + opt('replayMode', [['always', 'Siempre'], ['close', 'Solo finales ajustados'], ['never', 'Nunca']]) + '</div>' +
     '<div class="card"><div class="grow"><div class="cn">Modo zurdo</div><div class="meta">Gatillo de derecha a izquierda y botón de cambio a la izquierda.</div></div><button class="btn small" data-tg="lefty">' + (S.lefty ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card"><div class="grow"><div class="cn">Sonido</div></div><button class="btn small" data-tg="sound">' + (S.sound ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card"><div class="grow"><div class="cn">Vibración</div></div><button class="btn small" data-tg="vibe">' + (S.vibe ? 'Sí' : 'No') + '</button></div>' +
@@ -664,7 +687,7 @@ SCREENS.settings = function scrSettings(root) {
   var bk = root.querySelector('#bkp'); if (bk) bk.onclick = function () { NATIVE.openBackup(); };
   root.querySelector('#tmin').onchange = function (e) { S.trigMin = +e.target.value; save(); rerender(scrSettings, root); };
   root.querySelector('#tmax').onchange = function (e) { S.trigMax = +e.target.value; save(); rerender(scrSettings, root); };
-  root.querySelectorAll('[data-tg]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tg'); S[k] = !S[k]; save(); if (k === 'sound' && S.sound) audioInit(); if (k === 'sound' && !S.sound) audioSilence(); document.body.classList.toggle('lefty', !!S.lefty); rerender(scrSettings, root); }; });
+  root.querySelectorAll('[data-tg]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tg'); S[k] = k === 'tilt' ? S.tilt === false : !S[k]; save(); if (k === 'sound' && S.sound) audioInit(); if (k === 'sound' && !S.sound) audioSilence(); document.body.classList.toggle('lefty', !!S.lefty); rerender(scrSettings, root); }; });
   root.querySelector('#tut').onclick = function () { audioInit(); startTutorial(); };
   root.querySelector('#rst').onclick = function () { confirmBox('¿Seguro? Se perderá todo.', function () { S = newState(); S.tutorialAsked = true; save(); show('home'); }); };
 };
@@ -1004,6 +1027,7 @@ function startSession(mode, opt) {
   if (mode === 'practice' || mode === 'tutorial' || mode === 'daily') { R.phase = 'race'; R.t = 0; }
   if (R.timed) racers.forEach(function (r) { var est = 0, L = track.lanes[r.lane]; for (var q = 0; q < L.n; q++) est += (L.s[q + 1] - L.s[q]) / Math.max(0.2, (r.profile || R.prof)[q]); r.raceLaps = Math.ceil(R.timed / est) + 1; });
   show('race');
+  if (mode === 'race' && cur) applyRaceMods(cur);
   setupRaceCanvas();
   input.thr = 0; updateTrigger();
   $('hudLights').className = R.phase === 'lights' ? 'lights on' : 'lights'; $('hudLights').querySelectorAll('i').forEach(function (x) { x.className = ''; });
@@ -1036,7 +1060,7 @@ function setupRaceCanvas() {
   var pitch = S.cam === 'tv' ? 33 : 54;
   var cam0 = makeCamera(R.track, CW, CH, pitch);
   var carPx = cam0.px(R.track.cx[0], R.track.cy[0], 0) * 0.14 * CAR_VIS;
-  ZOOM = S.cam === 'pano' ? 1 : Math.max(1, Math.min(2.6, (S.cam === 'tv' ? 72 : 50) / carPx));
+  ZOOM = S.cam === 'pano' ? 1 : Math.max(1, Math.min(S.cam === 'tv' ? 2.8 : 3.6, (S.cam === 'tv' ? 72 : 60) / carPx));
   PX = S.cam === 'pano' ? 0 : Math.round(CW * 0.35); PY = S.cam === 'pano' ? 0 : Math.round(CH * 0.4);
   var iw = CW * ZOOM, ih = CH * ZOOM;
   LW = iw + 2 * PX; LH = ih + 2 * PY;
@@ -1044,7 +1068,7 @@ function setupRaceCanvas() {
   cam = { yaw: c0.yaw, scale: c0.scale, p: function (x, y, z) { var q = c0.p(x, y, z); q[0] += PX; q[1] += PY; return q; }, px: c0.px };
   // resolución del escenario limitada para no agotar memoria en móviles modestos
   LDPR = Math.min(DPR, 3000 / Math.max(LW, LH));
-  layer = renderTrackLayer(R.track, cam, LW, LH, LDPR, { pit: !!R.tank });
+  layer = renderTrackLayer(R.track, cam, LW, LH, LDPR, { pit: !!R.tank, rain: !!R.rain });
   R.upper = R.track.hasUpper ? renderTrackLayer(R.track, cam, LW, LH, LDPR, { pass: 'upper' }) : null;
   R.skid = new SkidLayer(LW, LH, LDPR);
   vignette = makeVignette(CW, CH, DPR);
@@ -1375,6 +1399,8 @@ function drawScene(dt, poses, followPose) {
   R.sparks.draw(g, cam, R.paused ? 0 : dt);
   if (R.night) drawNight(g, cam, R.track, list, CW, CH, DPR);
   if (R.rain) drawRain(g, CW, CH, DPR, R.t || 0);
+  if (S.tilt !== false && S.cam !== 'pano') tiltShift(g, cv.width, cv.height);
+  colorGrade(g, cv.width, cv.height, R.night);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(vignette, 0, 0);
   drawMiniMap(mmg, R.mm, R.track, R.racers);
@@ -1478,7 +1504,9 @@ function resumeRace() { if (!R) return; R.paused = false; lastFrame = 0; $('paus
 
 // ---------- final de sesión ----------
 function finishSession() {
-  if (R.mode === 'race') { // repetición del final antes de los resultados
+  if (R.mode === 'race') { // repetición del final antes de los resultados, según el ajuste
+    var mode = S.replayMode || 'close';
+    if (mode === 'never' || (mode === 'close' && !closeFinish())) { sfx('cheer'); endRace(false); return; }
     R.phase = 'replay'; R.rp = Math.max(0, R.buf.length - 300); audioSilence(); sfx('cheer');
     $('replayBar').style.display = 'flex';
     return;
@@ -1495,6 +1523,21 @@ function finishSession() {
     var best2 = R.player.bestLap; R = null; save(); show('home');
     infoBox('<b>¡Tutorial completado!</b><br>Mejor vuelta: ' + fmtT(best2) + (first ? '<br>Has ganado <b>500 €</b>.' : '') + '<br><br>Ahora compra un coche, mejóralo en el taller y apúntate a la Copa Iniciación.', '¡Vamos!');
   }
+}
+// ¿final ajustado? Tu llegada a menos de medio segundo de otro coche, o los dos primeros a menos de 0,3 s
+function closeFinish() {
+  var p = R.player, done = R.racers.filter(function (r) { return r.finished; });
+  if (!p.finished) return false;
+  var near = done.some(function (r) { return r !== p && Math.abs(r.finishTime - p.finishTime) < 0.5; });
+  // los que aún no han cruzado pero están a punto (misma vuelta, a menos de medio segundo)
+  near = near || R.racers.some(function (r) {
+    if (r.finished || r === p) return false;
+    var L = R.track.lanes[r.lane], rem = (L.len - (r.s % L.len)) % L.len;
+    return r.lap >= R.laps - 1 && r.v > 0.2 && rem / r.v < 0.5;
+  });
+  var top = done.slice().sort(function (a, b) { return a.finishTime - b.finishTime; });
+  if (top.length >= 2 && top[1].finishTime - top[0].finishTime < 0.3) near = true;
+  return near;
 }
 function replayStep(dt) {
   R.rp += dt * 60 * 0.55;
@@ -1520,13 +1563,13 @@ function endRace(abandon) {
   var mult = (replay ? 0.6 : 1) * seasonPrize();
   var fastest = R.racers.filter(function (r) { return r.bestLap; }).sort(function (a, b) { return a.bestLap - b.bestLap; })[0];
   var res = pos.map(function (r, i) {
-    var pts = (R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0);
+    var pts = Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur));
     cur.pts[r.ent] += pts;
     return { name: r.isPlayer ? 'Tú' : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
       stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color };
   });
   var myPos = pos.indexOf(p) + 1;
-  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult / 10) * 10;
+  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) / 10) * 10;
   S.money += prize; S.earned += prize; S.races++;
   // patrocinador
   // equipo: premio del compañero (50 %) y sueldos del personal
@@ -1558,15 +1601,16 @@ function endRace(abandon) {
   });
   // desgaste
   var o = c.quick ? { wear: { tyre: 0, braid: 0 } } : S.owned[cur.car], tyreF = setupFor(cur.car, R.track.def.id).tyre === 'B' ? 1.7 : setupFor(cur.car, R.track.def.id).tyre === 'D' ? 0.55 : 1;
-  var mechF = [1, 0.7, 0.5][S.team.mech || 0], lapsDone = Math.min(R.laps, p.lap + 1);
-  o.wear.tyre = Math.min(1, o.wear.tyre + lapsDone * 0.012 * tyreF * (1 + p.offs * 0.08) * mechF);
-  o.wear.braid = Math.min(1, o.wear.braid + (lapsDone * 0.01 + p.offs * 0.012) * mechF);
+  var mechF = [1, 0.7, 0.5][S.team.mech || 0], lapsDone = Math.min(R.laps, p.lap + 1), md = cur.mods || {};
+  o.wear.tyre = Math.min(1, o.wear.tyre + lapsDone * 0.012 * tyreF * (1 + p.offs * 0.08) * mechF * (md.wear || 1));
+  o.wear.braid = Math.min(1, o.wear.braid + (lapsDone * 0.01 + p.offs * 0.012) * mechF * (md.wear || 1) * (md.braidWear || 1));
   var sessSec = R.sessSec.slice();
   res.forEach(function (x) { x.secC = x.secB.map(function (v, i) { return !v ? '' : v <= sessSec[i] ? 'p' : 'g'; }); });
+  var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   cur.log.push(myPos);
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
-  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, wear: { t: o.wear.tyre, b: o.wear.braid } };
+  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
   R = null;
   save();
   if (!c.friendly) checkAch('race', achRace);
@@ -1580,6 +1624,7 @@ SCREENS.result = function (root, last) {
     '<div class="card prize"><div class="grow">Premio' + (last.replay ? ' <small>(campeonato ya ganado: 60%)</small>' : '') + '</div><b>+' + fmt(last.prize) + '</b></div>' +
     (last.mate ? '<div class="card"><div class="grow">🤝 ' + esc(last.mate.name) + ' acabó ' + last.mate.pos + 'º</div><b class="pz">+' + fmt(last.mate.prize) + '</b></div>' : '') +
     (last.wages ? '<div class="card"><div class="grow">Sueldos del equipo</div><b class="neg">−' + fmt(last.wages) + '</b></div>' : '') +
+    (last.extras || []).map(function (x) { return '<div class="card"><div class="grow">' + esc(x.label) + '</div><b class="' + (x.amount < 0 ? 'neg' : 'pz') + '">' + (x.amount < 0 ? '−' : '+') + fmt(Math.abs(x.amount)) + '</b></div>'; }).join('') +
     (last.spon ? '<div class="card ' + (last.spon.ok ? 'good' : 'warn') + '">' + esc(last.spon.name) + ': ' + last.spon.goal + ' — ' + (last.spon.ok ? '<b>¡Cumplido! +' + fmt(last.spon.pay) + '</b>' : 'no cumplido') + '</div>' : '') +
     '<table class="tbl res"><tr><th>#</th><th>Piloto</th><th>' + (last.timed ? 'Total' : 'Total (' + last.laps + ' v.)') + '</th><th>V. rápida</th><th>Pts</th></tr>' + last.res.map(function (r, i) {
       return '<tr class="' + (r.me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><i class="ln" style="background:' + (r.color || LANE_COLORS[r.lane]) + '"></i>' + esc(r.name) + '<div class="tiny">' + esc(r.car) + (r.offs ? ' · ' + r.offs + ' salida' + (r.offs > 1 ? 's' : '') : '') + (r.stops ? ' · ' + r.stops + ' parada' + (r.stops > 1 ? 's' : '') : '') + (r.pen ? ' · +' + r.pen + ' s pen.' : '') + (last.timed ? ' · ' + r.laps + ' v.' : '') + '</div></td>' +

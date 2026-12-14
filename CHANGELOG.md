@@ -2,6 +2,27 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.4.0] - 2026-12-14
+### Nuevo
+- **Todos los menús son nativos** (Jetpack Compose): menú principal, entrenamiento (circuito, carril, sin imán, lluvia, noche y fantasmas para compartir o importar), carrera rápida, puesta a punto, ajustes, equipo, logros, fotos, reto del día, patrocinio, clasificación con elección de carril, final del campeonato con podio y creador de campeonatos. En el WebView quedan solo la pista, el editor de circuitos, la pintura del coche y el mercado de ocasión.
+- **Repetición del final configurable**: siempre, solo en finales ajustados (por defecto: menos de medio segundo con otro coche o un final apretado por la victoria) o nunca. Se puede saltar en cualquier caso.
+- **Campeonatos con más miga**:
+  - Formatos de carrera: sprint (más corta, mitad de puntos), parrilla invertida (sin clasificación, el líder sale último) y doble puntuación en la última carrera.
+  - Eventos entre carreras con dos opciones: motor recién rodado, rueda de prensa contra un rival, neumáticos de lluvia, apuesta local, trencillas que chispean y alquiler de pista libre.
+  - Rival directo: el piloto más cercano en la general. Ganarle da un 15 % extra del premio.
+  - Los rivales mejoran sus coches a lo largo del campeonato.
+  - Noticias del paddock y calendario con el formato de cada carrera.
+### Gráficos
+- Efecto maqueta (desenfoque arriba y abajo, se puede quitar en Ajustes) y gradación de color más cálida.
+- Sombra de contacto bajo los coches y brillo de la carrocería que sigue al giro.
+- Goma acumulada en la trazada, sombreado en el borde del césped y brillo plástico en la pista.
+- Con lluvia la pista se ve mojada, con charcos y reflejos.
+- La cámara de seguimiento se acerca más: los coches se ven más grandes.
+### Sonido
+- Motor de combustión en lugar del zumbido eléctrico: explosiones según las revoluciones, cambio de marchas simulado y solo un toque del motor eléctrico de fondo. Los rivales también suenan a gasolina.
+### Correcciones
+- La clasificación por equipos sumaba los puntos del piloto equivocado.
+
 ## [4.3.0] - 2026-12-14
 ### Nuevo
 - **Campeonato en curso nativo**: circuito con su silueta, meteo y luz, vueltas y récord, avisos (sin imán, repostaje), comentario de un rival, patrocinador y su objetivo, tu coche con prestaciones y desgaste, clasificación (clasificar o saltar) y botón «¡A la parrilla!», clasificación general con duelos y compañero de equipo, resultados anteriores y abandonar con confirmación.

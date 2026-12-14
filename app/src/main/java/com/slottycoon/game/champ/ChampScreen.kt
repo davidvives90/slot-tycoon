@@ -71,6 +71,10 @@ class ChampViewModel(app: Application) : AndroidViewModel(app) {
     val view: StateFlow<ChampView?> = _view.asStateFlow()
     fun reload() { viewModelScope.launch { _view.value = engine.champ() } }
     fun act(action: String) { viewModelScope.launch { engine.champAction(action) } }
+    private val _msg = MutableStateFlow<String?>(null)
+    val msg: StateFlow<String?> = _msg.asStateFlow()
+    fun event(action: String) { viewModelScope.launch { _msg.value = engine.champEvent(action); _view.value = engine.champ() } }
+    fun msgShown() { _msg.value = null }
     fun shop() = engine.open(NativeScreen.SHOP)
     suspend fun icon(id: Int, w: Int, h: Int): ImageBitmap? = engine.carIcon(id, w, h)
 }
@@ -78,13 +82,18 @@ class ChampViewModel(app: Application) : AndroidViewModel(app) {
 @Composable
 fun ChampRoute(vm: ChampViewModel = viewModel()) {
     val v by vm.view.collectAsStateWithLifecycle()
+    val msg by vm.msg.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.reload() }
-    ChampScreen(v, vm::act, vm::shop, vm::icon)
+    ChampScreen(v, vm::act, vm::shop, vm::icon, vm::event, msg, vm::msgShown)
 }
 
 @Composable
-fun ChampScreen(v: ChampView?, act: (String) -> Unit, onShop: () -> Unit, icon: suspend (Int, Int, Int) -> ImageBitmap?) {
+fun ChampScreen(
+    v: ChampView?, act: (String) -> Unit, onShop: () -> Unit, icon: suspend (Int, Int, Int) -> ImageBitmap?,
+    onEvent: (String) -> Unit = {}, msg: String? = null, onMsgShown: () -> Unit = {},
+) {
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(msg) { if (!msg.isNullOrEmpty()) { snackbar.showSnackbar(msg); onMsgShown() } }
     var confirmQuit by remember { mutableStateOf(false) }
     GameScreenScaffold(v?.name ?: "Campeonato", v?.money ?: 0.0, snackbar, { act("home") }) { mod ->
         if (v == null || !v.active) return@GameScreenScaffold
@@ -119,6 +128,50 @@ fun ChampScreen(v: ChampView?, act: (String) -> Unit, onShop: () -> Unit, icon: 
                             Text(b.line, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                         }
                     }
+                }
+            }
+            v.format?.let { f ->
+                item(key = "fmt") {
+                    PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold, accentWidth = 2.dp) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(f.label, style = MaterialTheme.typography.titleMedium, color = Pit.Gold)
+                            Text(f.desc, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            v.event?.let { e ->
+                item(key = "event") {
+                    PitCard(Modifier.fillMaxWidth(), accent = Pit.Braid, accentWidth = 2.dp) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(e.title, style = MaterialTheme.typography.titleMedium, color = Pit.Braid)
+                            Text(e.text, style = MaterialTheme.typography.bodyMedium)
+                            Button(onClick = { onEvent("eventA") }, modifier = Modifier.fillMaxWidth()) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(e.a, fontWeight = FontWeight.Bold)
+                                    if (e.ad.isNotEmpty()) Text(e.ad, fontSize = 11.sp)
+                                }
+                            }
+                            OutlinedButton(onClick = { onEvent("eventB") }, modifier = Modifier.fillMaxWidth()) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(e.b, fontWeight = FontWeight.Bold)
+                                    if (e.bd.isNotEmpty()) Text(e.bd, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (v.nemesis != null || v.mods.isNotEmpty()) item(key = "nem") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+                    v.nemesis?.let { n ->
+                        val d = n.diff
+                        Text(
+                            "⚔️ Rival directo: ${n.name}, " + when { d > 0 -> "te saca $d pts"; d < 0 -> "a ${-d} pts de ti"; else -> "empatados a puntos" } + ". Ganarle da un 15 % extra.",
+                            fontSize = 13.sp, color = Color(0xFFFF8A80),
+                        )
+                    }
+                    if (v.mods.isNotEmpty()) Text("Para esta carrera: " + v.mods.joinToString(", "), fontSize = 13.sp, color = Pit.Braid)
                 }
             }
             v.sponsor?.let { sp ->
@@ -174,7 +227,7 @@ fun ChampScreen(v: ChampView?, act: (String) -> Unit, onShop: () -> Unit, icon: 
                                     if (q.laneColor.isNotEmpty()) Box(Modifier.size(12.dp).clip(CircleShape).background(parseHex(q.laneColor)))
                                     Text("  ${q.text}", style = MaterialTheme.typography.titleSmall)
                                 }
-                                RaceButton("¡A la parrilla!", { act("race") }, Modifier.fillMaxWidth())
+                                RaceButton(if (v.event != null) "Decide antes el evento" else "¡A la parrilla!", { act("race") }, Modifier.fillMaxWidth(), enabled = v.event == null)
                             }
                         }
                     }
@@ -182,6 +235,30 @@ fun ChampScreen(v: ChampView?, act: (String) -> Unit, onShop: () -> Unit, icon: 
             }
             item(key = "st") { SectionTitle(if (v.quick) "Parrilla" else "Clasificación general") }
             item(key = "table") { Standings(v.standings) }
+            if (v.upcoming.size > 1) {
+                item(key = "upt") { SectionTitle("Calendario") }
+                item(key = "up") {
+                    PitCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            v.upcoming.forEachIndexed { i, u ->
+                                Row(
+                                    Modifier.fillMaxWidth().background(if (u.now) Pit.Red.copy(alpha = 0.16f) else Color.Transparent).padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("${i + 1}", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
+                                    Text(u.track, modifier = Modifier.weight(1f), fontSize = 14.sp, color = if (u.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (u.format.isNotEmpty()) Text(u.format, fontSize = 12.sp, color = Pit.Gold)
+                                    if (u.done) Text("  ✓", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (v.news.isNotEmpty()) {
+                item(key = "newst") { SectionTitle("Noticias del paddock") }
+                items(v.news, key = { "nw" + it.hashCode() }) { Text("• $it", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
+            }
             if (v.team.isNotEmpty()) item(key = "team") { Text(v.team, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (v.log.isNotEmpty()) {
                 item(key = "lt") { SectionTitle("Resultados") }

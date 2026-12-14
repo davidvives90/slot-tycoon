@@ -35,7 +35,7 @@ class ShopViewModel(app: Application) : AndroidViewModel(app), ShopActions {
 
     override fun onUpgrade(id: String) = run("upgrade", id)
     override fun onMaint(part: String) = run("maint", part)
-    override fun onSetup() { viewModelScope.launch { engine.openWeb("setup", "{\"back\":\"shop\"}") } }
+    override fun onSetup() { viewModelScope.launch { engine.go("setup", "{\"back\":\"shop\"}") } }
     override fun onGarage() = engine.open(NativeScreen.GARAGE)
     override fun onBack() = engine.close()
 

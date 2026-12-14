@@ -206,6 +206,8 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     var ea = edgePoint(track, bq, oe), eb = edgePoint(track, b1q, oe);
     g.fillStyle = '#6b717a'; polyPath(g, [cam.p(ea[0], ea[1], zAt(track, bq, oe)), cam.p(eb[0], eb[1], zAt(track, b1q, oe)), cam.p(eb[0], eb[1], 0), cam.p(ea[0], ea[1], 0)]); g.fill();
   }
+  // oclusión: el césped se oscurece junto a la pista
+  if (!up) { g.fillStyle = 'rgba(8,30,10,0.16)'; ribbon(g, cam, track, TRACK_HALF + 0.13, -TRACK_HALF - 0.13, 10); g.fillStyle = 'rgba(8,30,10,0.12)'; ribbon(g, cam, track, TRACK_HALF + 0.075, -TRACK_HALF - 0.075, 10); }
   // canto de la pieza (grosor del plástico) y borde gris
   if (!up) { g.save(); g.translate(0, Math.max(1.5, avg * 0.012)); g.fillStyle = '#4b5058'; ribbon(g, cam, track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 10); g.restore(); }
   g.fillStyle = '#8d939c';
@@ -230,6 +232,23 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
   for (var n2 = 0; n2 < 4000; n2++) {
     var ii3 = (rnd() * track.n) | 0, of3 = (rnd() * 2 - 1) * (TRACK_HALF - 0.01); if (!inPass(track, ii3)) continue; var ep3 = edgePoint(track, ii3, of3), pp3 = cam.p(ep3[0], ep3[1], zAt(track, ii3, of3));
     g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.07)'; g.fillRect(pp3[0], pp3[1], 1.2, 1.2);
+  }
+  // goma de los neumáticos a ambos lados de cada ranura y un leve brillo del plástico
+  track.lanes.forEach(function (L, li) {
+    if (li >= track.nMain) return;
+    g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = Math.max(2, avg * 0.05); strokeLane(g, cam, track, L);
+  });
+  (function () { var b0 = cam.p(track.bbox[0], track.bbox[1], 0), b1 = cam.p(track.bbox[2], track.bbox[3], 0), sh = g.createLinearGradient(b0[0], b0[1], b1[0], b1[1]);
+    sh.addColorStop(0, 'rgba(255,255,255,0.07)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,0.04)');
+    g.fillStyle = sh; ribbon(g, cam, track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 10); })();
+  if (opts && opts.rain) { // pista mojada: más oscura, con reflejos y charcos
+    g.fillStyle = 'rgba(10,20,40,0.22)'; ribbon(g, cam, track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 10);
+    for (var pd = 0; pd < 60 + track.n / 40; pd++) {
+      var pi2 = (rnd() * track.n) | 0, po2 = (rnd() * 2 - 1) * (TRACK_HALF - 0.03); if (!inPass(track, pi2)) continue;
+      var pe2 = edgePoint(track, pi2, po2), pp2 = cam.p(pe2[0], pe2[1], zAt(track, pi2, po2)), pr2 = cam.px(pe2[0], pe2[1], 0) * (0.01 + rnd() * 0.03);
+      var pg2 = g.createRadialGradient(pp2[0] - pr2 * 0.3, pp2[1] - pr2 * 0.3, 0, pp2[0], pp2[1], pr2 * 1.6); pg2.addColorStop(0, 'rgba(190,215,255,0.35)'); pg2.addColorStop(1, 'rgba(190,215,255,0)');
+      g.fillStyle = pg2; g.beginPath(); g.ellipse(pp2[0], pp2[1], pr2 * 1.6, pr2, 0, 0, 7); g.fill();
+    }
   }
   // líneas blancas de borde
   g.strokeStyle = 'rgba(245,245,245,0.85)'; g.lineWidth = Math.max(1, avg * 0.006);
@@ -679,10 +698,14 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
       spriteAt(g, cam, spr, spr.cv, pose.x - Math.cos(pose.yaw) * bk, pose.y - Math.sin(pose.yaw) * bk, z + h, pose.yaw, dpr, 0.22 * (sf - 0.4) / 0.6 / tk);
     }
   }
+  // sombra de contacto pegada al coche (ancla el coche al suelo)
+  spriteAt(g, cam, spr, spr.sil, pose.x, pose.y, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.08, 0.42 - z * 3));
   spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.15, pose.yaw, dpr);
   spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.45, pose.yaw, dpr);
   spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.75, pose.yaw, dpr);
   spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, z + h, pose.yaw, dpr);
+  // reflejo del barniz según hacia dónde mira el coche respecto a la luz (arriba a la izquierda)
+  if (spr.gloss) { var lk = Math.cos(pose.yaw - 2.3); spriteAt(g, cam, spr, spr.gloss, pose.x, pose.y, z + h, pose.yaw, dpr, 0.08 + 0.26 * Math.max(0, lk)); }
   baseT(g, dpr);
   // luces de freno al levantar el dedo
   if (r.v != null && !pose.off) {
@@ -893,4 +916,30 @@ function drawIdealLine(g, cam, track, r, prof) {
     g.fillStyle = 'rgba(' + col + ',' + (0.85 - k / 200) + ')';
     g.beginPath(); g.arc(p[0], p[1], rr, 0, Math.PI * 2); g.fill();
   }
+}
+
+// ===== Realismo (v4.4): efecto maqueta, gradación de color =====
+var TS = { cv: null };
+// desenfoque de tilt-shift: arriba y abajo borrosos, franja central nítida (como una foto de maqueta)
+function tiltShift(g, w, h) {
+  var sw = Math.max(2, Math.round(w / 2)), sh = Math.max(2, Math.round(h / 2));
+  if (!TS.cv || TS.cv.width !== sw || TS.cv.height !== sh) { TS.cv = document.createElement('canvas'); TS.cv.width = sw; TS.cv.height = sh; TS.g = TS.cv.getContext('2d'); }
+  var t = TS.g;
+  t.globalCompositeOperation = 'copy'; t.filter = 'blur(2.2px)'; t.drawImage(g.canvas, 0, 0, sw, sh); t.filter = 'none';
+  t.globalCompositeOperation = 'destination-in';
+  var m = t.createLinearGradient(0, 0, 0, sh);
+  m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.26, 'rgba(0,0,0,0)'); m.addColorStop(0.68, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,0.9)');
+  t.fillStyle = m; t.fillRect(0, 0, sw, sh);
+  t.globalCompositeOperation = 'source-over';
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(TS.cv, 0, 0, w, h);
+}
+// gradación: luces cálidas y sombras frías de día; azul de noche
+function colorGrade(g, w, h, night) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'soft-light';
+  var gr = g.createLinearGradient(0, 0, w * 0.6, h);
+  if (night) { gr.addColorStop(0, 'rgba(90,130,255,0.35)'); gr.addColorStop(1, 'rgba(20,30,90,0.4)'); }
+  else { gr.addColorStop(0, 'rgba(255,214,150,0.45)'); gr.addColorStop(1, 'rgba(60,90,150,0.35)'); }
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
 }

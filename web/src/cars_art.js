@@ -424,11 +424,16 @@ function carSprite(car, ppm, custom) {
   var g = cv.getContext('2d'); g.translate(cw / 2, ch / 2); paintCar(g, car, ppm, { custom: custom });
   var sil = document.createElement('canvas'); sil.width = cw; sil.height = ch;
   var s = sil.getContext('2d'); s.drawImage(cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = '#000'; s.fillRect(0, 0, cw, ch);
+  // máscara de brillo del barniz (franja diagonal recortada a la carrocería)
+  var gl = document.createElement('canvas'); gl.width = cw; gl.height = ch; var glg = gl.getContext('2d');
+  glg.drawImage(cv, 0, 0); glg.globalCompositeOperation = 'source-in';
+  var gg = glg.createLinearGradient(cw * 0.2, 0, cw * 0.8, ch); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.42, 'rgba(255,255,255,0.9)'); gg.addColorStop(0.5, 'rgba(255,255,255,0.15)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+  glg.fillStyle = gg; glg.fillRect(0, 0, cw, ch);
   // sombra difuminada (se calcula una vez por sprite)
   try { var sb = document.createElement('canvas'); sb.width = cw; sb.height = ch; var sbg = sb.getContext('2d'); sbg.filter = 'blur(' + Math.max(1, Math.round(ppm * 0.0035)) + 'px)'; sbg.drawImage(sil, 0, 0); if (sbg.filter !== 'none') sil = sb; } catch (e) { }
   var side = document.createElement('canvas'); side.width = cw; side.height = ch;
   var sd = side.getContext('2d'); sd.drawImage(cv, 0, 0); sd.globalCompositeOperation = 'source-atop'; sd.fillStyle = 'rgba(0,0,0,0.55)'; sd.fillRect(0, 0, cw, ch);
-  SPRITES[key] = { cv: cv, sil: sil, side: side, w: cw, h: ch, ppm: ppm, a: a };
+  SPRITES[key] = { cv: cv, sil: sil, side: side, gloss: gl, w: cw, h: ch, ppm: ppm, a: a };
   return SPRITES[key];
 }
 
