@@ -42,6 +42,7 @@ import com.slottycoon.game.backup.BackupViewModel
 import com.slottycoon.game.bridge.Haptics
 import com.slottycoon.game.bridge.NativeBridge
 import com.slottycoon.game.data.PhotoSaver
+import com.slottycoon.game.ui.NativeScreenHost
 import com.slottycoon.game.ui.SlotTycoonTheme
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         webView = createGameWebView()
+        (application as SlotTycoonApp).engine.attach(webView)
         if (savedInstanceState?.let { webView.restoreState(it) } == null) webView.loadUrl(GAME_URL)
 
         onBackPressedDispatcher.addCallback(this) { handleBack() }
@@ -81,11 +83,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             SlotTycoonTheme {
                 val state by backup.uiState.collectAsStateWithLifecycle()
+                val engine = (application as SlotTycoonApp).engine
+                val nativeScreen by engine.screen.collectAsStateWithLifecycle()
                 Box(Modifier.fillMaxSize().background(Color(0xFF0D0F13))) {
                     AndroidView(
                         factory = { webView },
                         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout),
                     )
+                    nativeScreen?.let { NativeScreenHost(it, engine) }
                     if (state.visible) BackupSheet(state, backup)
                 }
             }
@@ -102,6 +107,8 @@ class MainActivity : ComponentActivity() {
             versionName = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
             onOpenBackup = { runOnUiThread { backup.show() } },
             onNeedPhotoPermission = ::ensureLegacyStoragePermission,
+            engine = app.engine,
+            runOnMain = { runOnUiThread(it) },
         )
         return WebView(this).apply {
             setBackgroundColor(0xFF0D0F13.toInt())
@@ -178,7 +185,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); webView.onResume(); webView.resumeTimers() }
     override fun onPause() { webView.onPause(); webView.pauseTimers(); super.onPause() }
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); webView.saveState(outState) }
-    override fun onDestroy() { if (isFinishing) webView.destroy(); super.onDestroy() }
+    override fun onDestroy() {
+        if (isFinishing) { (application as SlotTycoonApp).engine.detach(); webView.destroy() }
+        super.onDestroy()
+    }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 

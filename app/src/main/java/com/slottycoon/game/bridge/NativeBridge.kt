@@ -15,6 +15,8 @@ class NativeBridge(
     private val versionName: String,
     private val onOpenBackup: () -> Unit,
     private val onNeedPhotoPermission: () -> Boolean,
+    private val engine: com.slottycoon.game.engine.GameEngine,
+    private val runOnMain: (Runnable) -> Unit,
 ) {
     @JavascriptInterface
     fun vibrate(ms: Int) = haptics.pulse(ms)
@@ -37,6 +39,19 @@ class NativeBridge(
 
     @JavascriptInterface
     fun appVersion(): String = versionName
+
+    /** Pantallas que ya están hechas en Compose. */
+    @JavascriptInterface
+    fun hasNativeScreen(name: String): Boolean = com.slottycoon.game.engine.NativeScreen.of(name) != null
+
+    @JavascriptInterface
+    fun openScreen(name: String) {
+        val screen = com.slottycoon.game.engine.NativeScreen.of(name) ?: return
+        runOnMain(Runnable { engine.open(screen) })
+    }
+
+    @JavascriptInterface
+    fun setCatalog(json: String) = engine.onCatalog(json)
 
     companion object {
         const val JS_NAME = "SlotNative"

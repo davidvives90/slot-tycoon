@@ -1,10 +1,10 @@
-# Slot Tycoon
+# Slot Racing
 
-Juego de gestión y carreras de Scalextric para Android: campeonatos, 195 coches, 91 circuitos (50 reales), modo Digital, equipo, temporadas y mucho más.
+Juego de gestión y carreras de Scalextric (antes «Slot Tycoon») para Android: campeonatos, 195 coches, 91 circuitos (50 reales), modo Digital, equipo, temporadas y mucho más.
 
 ## Cómo está hecho
 
-App nativa en **Kotlin + Jetpack Compose** (`app/`) que ejecuta el motor de carreras en un WebView. El paso a nativo va por fases: la app nativa ya se encarga de la pantalla de arranque, la vibración, la copia espejo de la partida, la copia de seguridad (exportar, compartir e importar), las fotos a la galería del móvil y el botón atrás; los menús irán pasando a Compose poco a poco.
+App nativa en **Kotlin + Jetpack Compose** (`app/`) que ejecuta el motor de carreras en un WebView. El paso a nativo va por fases: ya son nativos el arranque, la vibración, la copia de la partida, la copia de seguridad, las fotos, el botón atrás, el **concesionario** y el **garaje**; el resto de menús irán pasando a Compose poco a poco. El motor sigue siendo la fuente de verdad de la partida: las pantallas nativas le piden datos y acciones (`engine/GameEngine.kt` ↔ `web/src/native.js`).
 
 ```
 app/                  App Android (Kotlin, Compose, Material 3)
@@ -20,7 +20,9 @@ tools/                Generadores: circuitos reales, economía, coches
 
 ## Compilar
 
-**En GitHub:** cada `push` a `main` compila y deja la APK y el AAB en la pestaña *Actions* → la ejecución → *Artifacts*. Si creas una etiqueta `v4.0.1`, además se publica una *Release* con los archivos.
+**En GitHub:** cada `push` a `main` compila y deja «Slot Racing X.Y.Z.apk» y el AAB en *Actions* → la ejecución → *Artifacts*.
+
+**Versiones:** el número está en el archivo `VERSION` y lo que cambia en cada una, en [`CHANGELOG.md`](CHANGELOG.md). Al subir el número (con su apartado en el CHANGELOG), GitHub publica sola la *Release* `vX.Y.Z` con la APK, el AAB y esas notas.
 
 **En local:** Android Studio (con Python 3 instalado) o `./gradlew assembleRelease`.
 

@@ -170,7 +170,7 @@ function show(name, arg) {
 }
 function rerender(fn, root, arg) { var y = root.scrollTop; fn(root, arg); paintCarIcons(root); root.scrollTop = y; }
 function topbar(title, back) {
-  return '<div class="top">' + (back ? '<button class="back" data-go="' + back + '">‹</button>' : '<span class="logo-s">SLOT<b>TYCOON</b></span>') +
+  return '<div class="top">' + (back ? '<button class="back" data-go="' + back + '">‹</button>' : '<span class="logo-s">SLOT<b>RACING</b></span>') +
     '<div class="ttl">' + title + '</div><div class="money">' + fmt(S.money) + '</div></div>';
 }
 function bindNav(root) {
@@ -231,7 +231,7 @@ SCREENS.home = function (root) {
   var done = Object.keys(S.results).filter(function (k) { return S.results[k] === 1; }).length;
   var o = car ? S.owned[car.id] : null;
   root.innerHTML = topbar('', null) +
-    '<div class="hero"><div class="logo">SLOT<b>TYCOON</b></div><div class="sub">Campeonato de Scalextric</div></div>' +
+    '<div class="hero"><div class="logo-img"></div><div class="logo">SLOT<b>RACING</b></div><div class="sub">Campeonato de Scalextric</div></div>' +
     (car ? '<div class="card active-car">' + carIcon(car) + '<div class="grow"><div class="cn">' + esc(car.name) + '</div><div class="meta">' + CLASSES[car.cls].name + ' · ' + car.cv + ' CV · ' + car.kg + ' kg</div>' + bars(carStats(car, o.up, null, o.wear)) +
       (o.wear.tyre > 0.5 || o.wear.braid > 0.5 ? '<div class="meta warnc">⚠ Desgaste alto: pasa por el taller</div>' : '') + '</div></div>'
       : '<div class="card warn">No tienes coche. Ve al <b>Concesionario</b> y compra tu primer clásico.</div>') +
@@ -257,7 +257,7 @@ SCREENS.home = function (root) {
   if (!S.tutorialAsked) {
     S.tutorialAsked = true; save();
     setTimeout(function () {
-      confirmBox('<b>¡Bienvenido a Slot Tycoon!</b><br>¿Quieres hacer el tutorial? Aprenderás a dominar el gatillo y te llevas <b>500 €</b>.', function () { audioInit(); startTutorial(); }, 'Hacer tutorial');
+      confirmBox('<b>¡Bienvenido a Slot Racing!</b><br>¿Quieres hacer el tutorial? Aprenderás a dominar el gatillo y te llevas <b>500 €</b>.', function () { audioInit(); startTutorial(); }, 'Hacer tutorial');
     }, 300);
   }
 };

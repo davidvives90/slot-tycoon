@@ -25,7 +25,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "15").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "4.0"
+        versionName = System.getenv("VERSION_NAME") ?: rootProject.file("VERSION").readText().trim()
     }
 
     signingConfigs {
@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.webkit)
     implementation(libs.kotlinx.serialization.json)

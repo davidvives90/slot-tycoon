@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Slot Tycoon</string>
+    <string name="app_name">Slot Racing</string>
     <string name="backup_title">Copia de seguridad</string>
     <string name="backup_intro">Tu partida se guarda sola en el móvil y Android la incluye en su copia automática. Aquí puedes además sacarla a un archivo o recuperarla.</string>
     <string name="backup_export">Guardar copia en un archivo</string>

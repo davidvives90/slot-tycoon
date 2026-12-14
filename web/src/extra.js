@@ -273,7 +273,7 @@ function takePhoto() {
   c2.width = Math.round(cv.width * sc); c2.height = Math.round(cv.height * sc);
   var g2 = c2.getContext('2d'); g2.drawImage(cv, 0, 0, c2.width, c2.height);
   g2.fillStyle = 'rgba(0,0,0,.55)'; g2.fillRect(0, c2.height - 26, c2.width, 26);
-  g2.fillStyle = '#fff'; g2.font = '700 13px system-ui'; g2.fillText('SLOT TYCOON · ' + (R ? R.track.name : '') + ' · ' + todayKey(), 10, c2.height - 9);
+  g2.fillStyle = '#fff'; g2.font = '700 13px system-ui'; g2.fillText('SLOT RACING · ' + (R ? R.track.name : '') + ' · ' + todayKey(), 10, c2.height - 9);
   var ph = loadPhotos(); ph.unshift({ d: c2.toDataURL('image/jpeg', 0.78), t: todayKey(), n: R ? R.track.name : '' });
   while (ph.length > 12) ph.pop();
   try { localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); toast('📸 Foto guardada en la galería'); } catch (e) { toast('No queda espacio: borra fotos de la galería'); }
@@ -287,7 +287,7 @@ SCREENS.gallery = function scrGal(root) {
   if (!ph.length) box.innerHTML = '<p class="hint">Todavía no hay fotos.</p>';
   ph.forEach(function (p, i) {
     var d = el('<div class="ph"><img src="' + p.d + '"><div class="meta">' + esc(p.n) + ' · ' + p.t + '</div><div class="row">' + (NATIVE ? '<button class="btn small" data-dl="1">📲 Al móvil</button>' : '') + '<button class="btn small danger" data-del="1">🗑</button></div></div>');
-    var dl = d.querySelector('[data-dl]'); if (dl) dl.onclick = function () { toast(nativePhoto(p.d, 'SlotTycoon ' + p.n + ' ' + p.t) ? '📲 Guardada en la galería del móvil' : 'No se pudo guardar'); };
+    var dl = d.querySelector('[data-dl]'); if (dl) dl.onclick = function () { toast(nativePhoto(p.d, 'Slot Racing ' + p.n + ' ' + p.t) ? '📲 Guardada en la galería del móvil' : 'No se pudo guardar'); };
     d.querySelector('img').onclick = function () { var m = modal('<img src="' + p.d + '" style="width:100%;border-radius:8px"><p class="tiny">Mantén pulsada la imagen para guardarla, si tu móvil lo permite.</p><button class="btn" id="mOk" style="width:100%">Cerrar</button>'); m.querySelector('#mOk').onclick = function () { m.close(); }; };
     d.querySelector('[data-del]').onclick = function () { ph.splice(i, 1); localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); rerender(scrGal, root); };
     box.appendChild(d);

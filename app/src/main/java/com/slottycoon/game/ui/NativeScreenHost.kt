@@ -1,0 +1,32 @@
+package com.slottycoon.game.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import com.slottycoon.game.dealer.DealerRoute
+import com.slottycoon.game.engine.GameEngine
+import com.slottycoon.game.engine.NativeScreen
+import com.slottycoon.game.garage.GarageRoute
+
+/** Pantallas del juego que ya son nativas. Se pintan encima del WebView. */
+@Composable
+fun NativeScreenHost(screen: NativeScreen, engine: GameEngine) {
+    BackHandler { engine.close() }
+    LaunchedEffect(screen) { engine.refresh() }
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+            when (screen) {
+                NativeScreen.DEALER -> DealerRoute()
+                NativeScreen.GARAGE -> GarageRoute()
+            }
+        }
+    }
+}
