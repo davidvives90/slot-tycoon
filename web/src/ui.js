@@ -142,6 +142,18 @@ function engineRpm(sf, thr) {
   var frac = (sf - GEARS[g]) / (GEARS[g + 1] - GEARS[g]);
   return Math.min(1.05, 0.28 + frac * 0.62 + thr * 0.1 + (g === 0 ? 0 : 0.04));
 }
+// ofertas de patrocinio para un campeonato
+function sponsorOffers(c) { return shuffle(SPONSORS).slice(0, 3).map(function (sp) { return { name: sp.name, color: sp.color, goal: sp.goal, retainer: Math.round(c.prize * 0.25 / 10) * 10, bonus: Math.round(c.prize * GOAL_PAY[sp.goal] / 10) * 10 }; }); }
+// repara partidas guardadas con ofertas rotas (5.1.0–5.2.1 pisaban la lista de patrocinadores): se vuelven a ofrecer
+function repairSponsor(cur) {
+  if (!cur || !cur.champ) return;
+  var bad = function (o) { return !o || !o.name || !GOALS[o.goal] || !isFinite(o.bonus); };
+  var c = champById(cur.champ); if (!c) return;
+  if (cur.offers && cur.offers.some(bad)) { cur.offers = sponsorOffers(c); if (cur.sponsor !== undefined && (cur.sponsor === null || bad(cur.sponsor)) && cur.race === 0) cur.sponsor = undefined; }
+  if (cur.sponsor && bad(cur.sponsor)) cur.sponsor = null;
+  if (!isFinite(S.money)) S.money = 0;
+  save();
+}
 function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
   if (!AU) return;
   // valores no numéricos (p. ej. al empezar sin velocidad máxima calculada) romperían el audio
@@ -504,7 +516,7 @@ function startChamp(c, owned, direct) {
       var frac = Math.max(0, Math.min(1, c.lvl + (i - (nRiv - 1) / 2) * (c.digital ? 0.05 : 0.1)));
       return { name: rv.name, trait: rv.trait, car: car.id, up: rivalUpgrades(car, Math.min(1, frac + sea * 0.06)), skill: Math.min(0.995, c.skill + sea * 0.006 + (i - (nRiv - 1) / 2) * (c.digital ? 0.006 : 0.012) + tr.skill) };
     });
-    var offers = shuffle(SPONSORS).slice(0, 3).map(function (sp) { return { name: sp.name, color: sp.color, goal: sp.goal, retainer: Math.round(c.prize * 0.25 / 10) * 10, bonus: Math.round(c.prize * GOAL_PAY[sp.goal] / 10) * 10 }; });
+    var offers = sponsorOffers(c);
     // compañero de equipo: corre con otro de tus coches válidos
     var mateCar = Object.keys(S.owned).map(Number).filter(function (id) { return id !== pickId && eligible(c, CARS[id]); })[0];
     if (S.team.driver && mateCar != null) {

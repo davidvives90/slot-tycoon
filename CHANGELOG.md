@@ -2,6 +2,11 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.2.2] - 2026-12-14
+### Correcciones
+- **Patrocinadores**: los nombres de marca inventados para las pegatinas de los coches 3D pisaban la lista de patrocinadores del juego. Por eso las ofertas salían como "undefined" con prima 0 €, y la pantalla del campeonato se quedaba en blanco tras firmar una.
+- **Partidas afectadas**: se reparan solas. Si estás en la primera carrera, vuelven a salir las ofertas correctas para elegir; si ya ibas más avanzado, el campeonato sigue sin patrocinador.
+
 ## [5.2.1] - 2026-12-14
 ### Cámaras 3D
 - **Menos desenfoque**: la zona nítida es más del doble de ancha y el desenfoque de los bordes es mucho más suave. Solo se nota un poco en lo más lejano. Se puede quitar del todo en Ajustes.

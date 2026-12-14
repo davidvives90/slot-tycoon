@@ -45,6 +45,7 @@ if (NATIVE) {
   show = function (name, arg) {
     if (NATIVE_SCREENS[name] && NATIVE.hasNativeScreen && NATIVE.hasNativeScreen(name)) {
       // el campeonato necesita sus pasos web (patrocinador, elección de carril) antes de la pantalla nativa
+      if ((name === 'champ' || name === 'sponsor') && S.current) repairSponsor(S.current);
       if (name === 'champ' && S.current && S.current.offers && S.current.sponsor === undefined) name = 'sponsor';
       else if (name === 'champ' && S.current && S.current.quali && S.current.quali.picking) name = 'quali';
       if (!NATIVE.hasNativeScreen(name)) { _webShow(name, arg); return; }

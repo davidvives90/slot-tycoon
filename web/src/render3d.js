@@ -159,7 +159,7 @@ function tex3D() {
   T.checker.magFilter = THREE.NearestFilter;
   // --- vallas publicitarias (marcas inventadas)
   c = mkCanvas(1024, 512); g = c.getContext('2d');
-  SPONSORS.slice(0, 8).forEach(function (nm, k) {
+  DECAL_BRANDS.slice(0, 8).forEach(function (nm, k) {
     var x = (k % 2) * 512, y = ((k / 2) | 0) * 128, col = SPONSOR_COLS[k];
     g.fillStyle = col[0]; g.fillRect(x, y, 512, 128); g.fillStyle = col[1]; g.fillRect(x, y + 110, 512, 8);
     g.font = 'italic 900 78px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm, x + 256, y + 58);
@@ -406,7 +406,7 @@ function tinyText(g, txt, weight, size, x, y, maxW) {
   if (maxW) g.fillText(txt, 0, 0, maxW / k); else g.fillText(txt, 0, 0); g.restore();
 }
 function lumHex(hex) { var n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; }
-var SPONSORS = ['VELOX', 'NITRA', 'KOPPA', 'ZENTRO', 'AURIS', 'TORQ', 'MAREA', 'FLUX', 'OLIVA', 'CIRRO', 'BRAVA', 'SOLAR'];
+var DECAL_BRANDS = ['VELOX', 'NITRA', 'KOPPA', 'ZENTRO', 'AURIS', 'TORQ', 'MAREA', 'FLUX', 'OLIVA', 'CIRRO', 'BRAVA', 'SOLAR'];
 
 function liveryTexture(car, key, a, P, B) {
   var lv = LIVERY[car.id], pat = lv[1], c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111', num = lv[5];
@@ -507,7 +507,7 @@ function liveryTexture(car, key, a, P, B) {
     else plate(X1 - L * 0.1, 0, L * 0.06, Y * 0.5, Math.PI / 2);
   } else plate(X1 - L * 0.14, 0, L * 0.06, Y * 0.6, Math.PI / 2);
   // ----- patrocinadores inventados -----
-  var rnd = seeded(car.id * 31 + 7), sp = function () { return SPONSORS[Math.floor(rnd() * SPONSORS.length)]; };
+  var rnd = seeded(car.id * 31 + 7), sp = function () { return DECAL_BRANDS[Math.floor(rnd() * DECAL_BRANDS.length)]; };
   function decal(x, y, w, h, rot, txt, bg, fg) {
     g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = bg; rrPath(g, -w / 2, -h / 2, w, h, h * 0.18); g.fill();
     g.fillStyle = fg; tinyText(g, txt, 'italic 900', h * 0.78, 0, h * 0.05, w * 0.88); g.restore();
