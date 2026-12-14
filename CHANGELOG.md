@@ -2,6 +2,11 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.2.1] - 2026-12-14
+### Cámaras 3D
+- **Menos desenfoque**: la zona nítida es más del doble de ancha y el desenfoque de los bordes es mucho más suave. Solo se nota un poco en lo más lejano. Se puede quitar del todo en Ajustes.
+- **Cámaras más alejadas**: Seguimiento se aleja un 30 % y TV a pie de pista un 18 %, las dos algo más altas, para ver más pista alrededor del coche.
+
 ## [5.2.0] - 2026-12-14
 ### Entorno 3D
 - **Raíles de acero gris**, dos por carril, a cada lado de la ranura.
