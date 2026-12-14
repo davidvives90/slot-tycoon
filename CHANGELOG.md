@@ -2,6 +2,21 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.3.0] - 2026-12-14
+### Correcciones
+- **Coches en la parrilla desde el principio**: todos los coches se crean y se preparan antes de la salida, y el semáforo no empieza hasta que la escena ya se ha dibujado. Así no aparecen con retraso.
+- **Semáforo en Entrenamiento y Reto diario**: el tiempo ya no corre nada más entrar, sino que empieza cuando se apaga el semáforo.
+- **Circuitos con puentes**: desde la 5.1.0, una función de los gráficos 3D pisaba a otra del cálculo de los puentes. En esos circuitos la carrera podía quedarse congelada en el semáforo, sobre todo con gráficos 2D. Ahora la compilación se detiene si dos archivos repiten un nombre, para que no vuelva a pasar.
+
+### Ajustes
+- **Contador de FPS** opcional, discreto, en la esquina inferior izquierda. Cambia de color según el rendimiento: verde a 50 o más, amarillo a 30 o más y rojo por debajo.
+- **Calidad gráfica Baja / Media / Alta**:
+  - Baja: resolución normal y sin antialiasing, texturas a la mitad de tamaño, sombras simples, sin desenfoque, sin hierba alta, flores ni piedras, menos árboles, arbustos y neumáticos. Dibuja unos 180.000 triángulos frente a unos 400.000 en Alta.
+  - Media: un término medio, con unos 325.000 triángulos.
+
+### Controles
+- **Gatillo más corto**: el recorrido termina antes del borde derecho (o del izquierdo en modo zurdo), así llegas al 100 % sin que el dedo choque con la funda. Si deslizas más allá del final también cuenta como 100 %.
+
 ## [5.2.2] - 2026-12-14
 ### Correcciones
 - **Patrocinadores**: los nombres de marca inventados para las pegatinas de los coches 3D pisaban la lista de patrocinadores del juego. Por eso las ofertas salían como "undefined" con prima 0 €, y la pantalla del campeonato se quedaba en blanco tras firmar una.

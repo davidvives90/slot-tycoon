@@ -6,6 +6,15 @@ html = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
 css = open(os.path.join(src, 'style.css'), encoding='utf-8').read()
 order = ['data.js', 'real_tracks.js', 'sim.js', 'render.js', 'render3d.js', 'cars_art.js', 'ui.js', 'extra.js', 'quick.js', 'depth.js', 'native.js']
 js = '\n'.join(open(os.path.join(src, f), encoding='utf-8').read() for f in order)
+# todos los archivos comparten el ámbito global: un nombre repetido pisa al otro sin avisar (pasó con SPONSORS y smooth01)
+import re, sys
+seen = {}
+for f in order:
+    for m in re.finditer(r'^(?:function|var)\s+([A-Za-z_$][\w$]*)', open(os.path.join(src, f), encoding='utf-8').read(), re.M):
+        n = m.group(1)
+        if n in seen and seen[n] != f:
+            sys.exit('Nombre global repetido: %s (en %s y %s)' % (n, seen[n], f))
+        seen.setdefault(n, f)
 html = html.replace('/*CSS*/', css).replace('/*JS*/', js)
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'app', 'src', 'main', 'assets', 'index.html')
 os.makedirs(os.path.dirname(out), exist_ok=True)

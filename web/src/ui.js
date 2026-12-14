@@ -30,7 +30,7 @@ function champById(id) { return CHAMPS.filter(function (c) { return c.id === id;
 
 function newState() {
   return { physV: 2, money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
-    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close' };
+    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false };
 }
 function migrate() {
   var d = newState();
@@ -710,6 +710,8 @@ SCREENS.settings = function scrSettings(root) {
     '<div class="card col"><div class="cn">Calibrar gatillo</div><div class="meta">Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.</div>' +
     '<div class="rng"><span>Inicio ' + Math.round(S.trigMin * 100) + ' %</span><input type="range" min="0" max="0.3" step="0.01" id="tmin" value="' + S.trigMin + '"></div><div class="rng"><span>Máximo ' + Math.round(S.trigMax * 100) + ' %</span><input type="range" min="0.6" max="1" step="0.01" id="tmax" value="' + S.trigMax + '"></div></div>' +
     '<div class="card"><div class="grow"><div class="cn">Efecto maqueta</div><div class="meta">Desenfoca arriba y abajo como una foto de una maqueta. Desactívalo si el móvil va justo.</div></div><button class="btn small" data-tg="tilt">' + (S.tilt !== false ? 'Sí' : 'No') + '</button></div>' +
+    (webglOK() ? '<div class="card col"><div class="cn">Calidad gráfica</div><div class="meta">Bajo: menos resolución, texturas a la mitad y menos decorado. Alto: todo el detalle.</div>' + opt('gfxQ', [['low', 'Bajo'], ['med', 'Medio'], ['high', 'Alto']]) + '</div>' : '') +
+    '<div class="card"><div class="grow"><div class="cn">Contador de FPS</div><div class="meta">Fotogramas por segundo en una esquina durante la carrera.</div></div><button class="btn small" data-tg="fps">' + (S.fps ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card col"><div class="cn">Repetición del final</div><div class="meta">Siempre se puede saltar con «Saltar».</div>' + opt('replayMode', [['always', 'Siempre'], ['close', 'Solo finales ajustados'], ['never', 'Nunca']]) + '</div>' +
     '<div class="card"><div class="grow"><div class="cn">Modo zurdo</div><div class="meta">Gatillo de derecha a izquierda y botón de cambio a la izquierda.</div></div><button class="btn small" data-tg="lefty">' + (S.lefty ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card"><div class="grow"><div class="cn">Sonido</div></div><button class="btn small" data-tg="sound">' + (S.sound ? 'Sí' : 'No') + '</button></div>' +
@@ -1076,7 +1078,7 @@ function startSession(mode, opt) {
   // mejor rival antes de la carrera (para el patrocinador)
   if (mode === 'race') { var bi = 1; for (var i = 2; i < cur.pts.length; i++) if (cur.pts[i] > cur.pts[bi]) bi = i; R.bestRival = bi; }
   if (mode === 'practice' || mode === 'tutorial') { var gk = track.def.id + '_' + p.lane + (nm ? '_nm' : ''); if (S.ghosts[gk]) R.ghost = S.ghosts[gk]; }
-  if (mode === 'practice' || mode === 'tutorial' || mode === 'daily') { R.phase = 'race'; R.t = 0; }
+  if (mode === 'tutorial') { R.phase = 'race'; R.t = 0; }
   if (R.timed) racers.forEach(function (r) { var est = 0, L = track.lanes[r.lane]; for (var q = 0; q < L.n; q++) est += (L.s[q + 1] - L.s[q]) / Math.max(0.2, (r.profile || R.prof)[q]); r.raceLaps = Math.ceil(R.timed / est) + 1; });
   show('race');
   if (mode === 'race' && cur) applyRaceMods(cur);
@@ -1123,6 +1125,7 @@ function setupRaceCanvas() {
   // v5.0: maqueta en 3D (Three.js) si el móvil tiene WebGL; si no, el dibujo 2D de siempre
   R.is3d = false;
   if (use3D()) { try { R.is3d = !!setup3D(R.track, CW, CH, DPR, { night: !!R.night, dusk: !!R.dusk, rain: !!R.rain }); } catch (e) { console.warn('3D', e); dispose3D(); R.is3d = false; } }
+  if (R.is3d) { try { preload3D(R.racers, R.ghost); } catch (e) { console.warn('preload', e); } }
   else dispose3D();
   if (R.is3d) { layer = null; R.upper = null; }
   else {
@@ -1139,7 +1142,15 @@ function setupRaceCanvas() {
   $('btnCam').textContent = S.cam === 'tv' ? '🎥TV' : S.cam === 'pano' ? '🎥Pan' : '🎥Seg';
 }
 
-var lastFrame = 0;
+var lastFrame = 0, FPS = { n: 0, t0: 0, v: 0 };
+// contador de FPS (Ajustes → Contador de FPS)
+function fpsTick(ts) {
+  var el = $('fps'); if (!el) return;
+  if (!S.fps) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  FPS.n++; if (!FPS.t0) FPS.t0 = ts;
+  if (ts - FPS.t0 >= 500) { FPS.v = FPS.n * 1000 / (ts - FPS.t0); FPS.n = 0; FPS.t0 = ts; el.textContent = Math.round(FPS.v) + ' FPS'; el.className = FPS.v >= 50 ? 'ok' : FPS.v >= 30 ? 'mid' : 'bad'; }
+}
 function frame(ts) {
   if (screen !== 'race' || !R) return;
   var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
@@ -1148,12 +1159,15 @@ function frame(ts) {
   if (!R.paused) update(dt);
   if (!R) return;
   draw(dt);
+  R.frames = (R.frames || 0) + 1;
+  fpsTick(ts);
   requestAnimationFrame(frame);
 }
 
 function update(dt) {
   var p = R.player;
   if (R.phase === 'lights') {
+    if ((R.frames || 0) < 3) return;
     R.lightT += dt;
     var n = Math.min(5, Math.floor(R.lightT / 0.7));
     var L = $('hudLights').querySelectorAll('i');

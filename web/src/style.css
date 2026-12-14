@@ -330,3 +330,11 @@ select,input#nm,textarea,.search{background:#fff;color:var(--chalk);border-color
 #trapTag{position:absolute;right:8px;top:196px;z-index:4;background:#fff;color:#0C1828;border:1px solid #D3DDE8;border-left:4px solid #E3141B;border-radius:8px;padding:4px 10px;font:700 12px var(--body);box-shadow:0 3px 10px rgba(12,24,40,.18);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}#trapTag.show{opacity:1;transform:none}#trapTag span{display:block;font-size:8.5px;letter-spacing:1.5px;color:#5D6F86}#trapTag b{font:900 20px var(--disp)}#trapTag i{font-style:normal;color:#fff;background:#8E3FD6;border-radius:4px;padding:0 4px;margin-left:4px;font-size:10px}
 #hList .tp{min-width:30px;text-align:right;color:#5D6F86;font-variant-numeric:tabular-nums}#hList .tp.best{color:#8E3FD6;font-weight:800}#hList .hd{font-size:8.5px;letter-spacing:.5px;color:#7A8BA0;padding-bottom:1px}#hList .hd .fl,#hList .hd .tp{color:#7A8BA0}
 #hList div{grid-template-columns:10px 70px 50px 38px 34px}
+
+/* contador de FPS discreto, esquina inferior izquierda sobre el gatillo */
+#fps{position:absolute;left:8px;bottom:158px;z-index:4;padding:2px 7px;border-radius:8px;background:rgba(10,18,30,.55);color:#fff;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.3px;pointer-events:none}
+#fps.ok{color:#8ef0a4}#fps.mid{color:#ffd76a}#fps.bad{color:#ff8a80}
+/* gatillo más corto: el 100 % se alcanza sin llegar al borde de la pantalla (fundas) */
+#trigger{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#tRail{margin:0 16% 0 3%}
+body.lefty #tRail{margin:0 3% 0 16%}
