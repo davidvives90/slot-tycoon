@@ -116,7 +116,7 @@ function polyline(g, cam, track, off, z, step, keep) {
 function signAt(g, cam, track, i, off, text, bg, fg, avg) {
   var e = edgePoint(track, i, off), b0 = cam.p(e[0], e[1], track.cz[i]), b1 = cam.p(e[0], e[1], track.cz[i] + 0.06), fs = Math.max(9, avg * 0.045);
   g.strokeStyle = '#222'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(b1[0], b1[1]); g.stroke();
-  g.font = '900 ' + fs + 'px system-ui,sans-serif'; var w = Math.max(fs * 2.2, g.measureText(text).width + fs * 0.8);
+  g.font = '900 ' + fs + 'px "Saira Condensed",system-ui,sans-serif'; var w = Math.max(fs * 2.2, g.measureText(text).width + fs * 0.8);
   g.fillStyle = bg; rrect(g, b1[0] - w / 2, b1[1] - fs * 0.75, w, fs * 1.35, 3); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, b1[0], b1[1] - fs * 0.06);
 }
@@ -293,7 +293,7 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     [p0i, p1i].forEach(function (ii) { g.fillStyle = '#ffd54a'; ringPath(g, cam, track, TRACK_HALF, -TRACK_HALF, ii, ii + 1, 0); g.fill(); });
     var pe = edgePoint(track, (p0i + p1i) >> 1, -(TRACK_HALF + 0.1)), pp0 = cam.p(pe[0], pe[1], 0.02), fsz = Math.max(10, avg * 0.06);
     g.fillStyle = '#111'; rrect(g, pp0[0] - fsz * 1.5, pp0[1] - fsz * 0.8, fsz * 3, fsz * 1.5, 4); g.fill(); g.strokeStyle = '#ffd54a'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = '#ffd54a'; g.font = '900 ' + fsz + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIT', pp0[0], pp0[1]);
+    g.fillStyle = '#ffd54a'; g.font = '900 ' + fsz + 'px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIT', pp0[0], pp0[1]);
   }
   // líneas de sector (S2 y S3)
   [1, 2].forEach(function (q) {
@@ -306,7 +306,7 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     g.strokeStyle = '#222'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(b1[0], b1[1]); g.stroke();
     var fs = Math.max(9, avg * 0.05);
     g.fillStyle = '#ffd54a'; rrect(g, b1[0] - fs * 1.1, b1[1] - fs * 0.75, fs * 2.2, fs * 1.3, 3); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = '#111'; g.font = '900 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S' + (q + 1), b1[0], b1[1] - fs * 0.08);
+    g.fillStyle = '#111'; g.font = '900 ' + fs + 'px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S' + (q + 1), b1[0], b1[1] - fs * 0.08);
   });
 }
 
@@ -324,7 +324,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
   if (upper) { drawTrackSurface(g, cam, track, avg, rnd, opts, true); RPASS = null; return cv; }
   // fondo: nave/garaje oscuro
   var bg = g.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H / 2, Math.max(W, H) * 0.8);
-  bg.addColorStop(0, '#30353f'); bg.addColorStop(1, '#0b0c10');
+  bg.addColorStop(0, '#2A4366'); bg.addColorStop(1, '#08111D');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   var bb = track.bbox, m = 0.62;
   // suelo del garaje: baldosas en perspectiva
@@ -533,7 +533,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     }
     g.strokeStyle = '#e10600'; g.lineWidth = Math.max(1.5, avg * 0.012); g.beginPath(); At.forEach(function (q, k2) { if (k2) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
     var mid = At[n >> 1], mid2 = Bt[n >> 1];
-    g.fillStyle = '#111'; g.font = '900 ' + Math.max(8, avg * 0.05) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#111'; g.font = '900 ' + Math.max(8, avg * 0.05) + 'px "Saira Condensed",system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('PIT', (mid[0] + mid2[0]) / 2, (mid[1] + mid2[1]) / 2);
     // muro de boxes
     g.strokeStyle = '#f2f2f2'; g.lineWidth = Math.max(1, avg * 0.008); g.beginPath();
@@ -588,7 +588,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
       g.fillStyle = 'rgba(0,0,0,0.25)'; polyPath(g, [[q1[0] + 3, q1[1] + 2], [q2[0] + 3, q2[1] + 2], [q2[0] + 5, q2[1] + 5], [q1[0] + 5, q1[1] + 5]]); g.fill();
       g.fillStyle = ad[1]; polyPath(g, [q1, q2, q3, q4]); g.fill();
       g.save(); g.translate((q1[0] + q3[0]) / 2, (q1[1] + q3[1]) / 2); g.rotate(Math.atan2(q2[1] - q1[1], q2[0] - q1[0]));
-      var wq = Math.hypot(q2[0] - q1[0], q2[1] - q1[1]); g.fillStyle = ad[2]; g.font = '900 ' + Math.max(6, Math.min(Math.abs(q4[1] - q1[1]) * 0.7, wq / 6)) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ad[0], 0, 0); g.restore();
+      var wq = Math.hypot(q2[0] - q1[0], q2[1] - q1[1]); g.fillStyle = ad[2]; g.font = '900 ' + Math.max(6, Math.min(Math.abs(q4[1] - q1[1]) * 0.7, wq / 6)) + 'px "Saira Condensed",system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ad[0], 0, 0); g.restore();
     }
   }
   // pilas de neumáticos en curvas cerradas

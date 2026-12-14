@@ -48,6 +48,7 @@ import com.slottycoon.game.ui.CarIcon
 import com.slottycoon.game.ui.ClassBadge
 import com.slottycoon.game.ui.GameScreenScaffold
 import com.slottycoon.game.ui.Gold
+import com.slottycoon.game.ui.PitCard
 import com.slottycoon.game.ui.StatBars
 import com.slottycoon.game.ui.classColor
 import com.slottycoon.game.ui.formatMoney
@@ -108,16 +109,12 @@ fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (In
 @Composable
 private fun DealerCard(item: DealerItem, hideClass: Boolean, actions: DealerActions, icon: suspend (Int, Int, Int) -> ImageBitmap?) {
     val car = item.car
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, classColor(car.cls).copy(alpha = 0.55f)),
-        shape = RoundedCornerShape(16.dp),
-    ) {
+    PitCard(Modifier.fillMaxWidth(), accent = classColor(car.cls).copy(alpha = 0.55f)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             CarIcon(car.id, icon)
             Column(Modifier.weight(1f).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(car.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(car.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     Text("  ${car.year}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -135,7 +132,7 @@ private fun DealerCard(item: DealerItem, hideClass: Boolean, actions: DealerActi
                 if (item.owned) {
                     Text("En garaje", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E676))
                 } else {
-                    Text(formatMoney(car.price), fontWeight = FontWeight.Black, color = Gold, fontSize = 14.sp)
+                    Text(formatMoney(car.price), style = MaterialTheme.typography.titleMedium, color = Gold)
                     Spacer(Modifier.height(4.dp))
                     Button(onClick = { actions.onBuy(car) }, enabled = item.affordable, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), modifier = Modifier.width(96.dp).height(34.dp)) {
                         Text("Comprar", fontSize = 12.sp)

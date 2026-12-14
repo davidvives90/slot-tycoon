@@ -250,12 +250,12 @@ function animatePodium(cvs, podium) {
       var rise = Math.min(1, Math.max(0, (t - b[0] * 0.35) * 1.6)), bh = H * b[2] * rise, bw = W * 0.26, x = b[1] - bw / 2, y = H - bh;
       g2.fillStyle = ['#d4af37', '#c0c4c8', '#cd7f32'][b[0]]; g2.fillRect(x, y, bw, bh);
       g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fillRect(x, y, bw, 6);
-      g2.fillStyle = '#111'; g2.font = '900 ' + Math.round(bw * 0.3) + 'px system-ui'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; if (bh > 40) g2.fillText(b[0] + 1, b[1], y + bh * 0.5);
+      g2.fillStyle = '#111'; g2.font = '900 ' + Math.round(bw * 0.3) + 'px "Saira Condensed",system-ui'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; if (bh > 40) g2.fillText(b[0] + 1, b[1], y + bh * 0.5);
       if (rise >= 1) {
         var car = CARS[p.car], a = ARCH[LIVERY[car.id][0]], ppm = Math.round(Math.min(bw * 0.9 / (a.W * 1.3), 70 / (a.L * 1.1)) * dpr);
         var sp = carSprite(car, ppm, p.me && S.owned[car.id] ? S.owned[car.id].custom : null);
         g2.save(); g2.translate(b[1], y - sp.w / dpr / 2 - 4 + Math.sin(t * 3 + b[0]) * 2); g2.rotate(-Math.PI / 2); g2.drawImage(sp.cv, -sp.w / dpr / 2, -sp.h / dpr / 2, sp.w / dpr, sp.h / dpr); g2.restore();
-        g2.fillStyle = p.me ? '#ffd54a' : '#fff'; g2.font = '700 11px system-ui'; g2.fillText(p.name.length > 14 ? p.name.split(' ')[0] : p.name, b[1], H - 8);
+        g2.fillStyle = p.me ? '#ffd54a' : '#fff'; g2.font = '700 11px "Saira Condensed",system-ui'; g2.fillText(p.name.length > 14 ? p.name.split(' ')[0] : p.name, b[1], H - 8);
       }
     });
     conf.forEach(function (q) { q.y += q.v / 60; q.x += Math.sin(t * 3 + q.r) * 0.6; if (q.y > H) { q.y = -10; q.x = Math.random() * W; } g2.fillStyle = q.c; g2.save(); g2.translate(q.x, q.y); g2.rotate(t * 4 + q.r); g2.fillRect(-q.w / 2, -2, q.w, 4); g2.restore(); });
@@ -273,7 +273,7 @@ function takePhoto() {
   c2.width = Math.round(cv.width * sc); c2.height = Math.round(cv.height * sc);
   var g2 = c2.getContext('2d'); g2.drawImage(cv, 0, 0, c2.width, c2.height);
   g2.fillStyle = 'rgba(0,0,0,.55)'; g2.fillRect(0, c2.height - 26, c2.width, 26);
-  g2.fillStyle = '#fff'; g2.font = '700 13px system-ui'; g2.fillText('SLOT RACING · ' + (R ? R.track.name : '') + ' · ' + todayKey(), 10, c2.height - 9);
+  g2.fillStyle = '#fff'; g2.font = '700 13px "Saira Condensed",system-ui'; g2.fillText('SLOT RACING · ' + (R ? R.track.name : '') + ' · ' + todayKey(), 10, c2.height - 9);
   var ph = loadPhotos(); ph.unshift({ d: c2.toDataURL('image/jpeg', 0.78), t: todayKey(), n: R ? R.track.name : '' });
   while (ph.length > 12) ph.pop();
   try { localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); toast('📸 Foto guardada en la galería'); } catch (e) { toast('No queda espacio: borra fotos de la galería'); }

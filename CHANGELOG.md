@@ -2,6 +2,16 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.2.0] - 2026-12-14
+### Nuevo
+- **Taller nativo**: potencial usado, prestaciones, velocidad punta, mantenimiento de neumáticos y trencillas, y las seis mejoras con su nivel y precio. Acceso directo a la puesta a punto.
+- **Campeonatos nativos**: campeonato en curso con botón para continuar, secciones plegables con tu progreso (podios conseguidos), premios a la vista, dificultad, requisitos y candados, y tus campeonatos a medida (correr y borrar).
+### Diseño
+- Nueva identidad visual sacada del logo: fondo azul noche de boxes, rojo de carreras y oro para el dinero, en el juego y en las pantallas nativas.
+- Tipografías nuevas: Saira Condensed para títulos, cifras y botones, y Barlow para los textos (licencia OFL, incluidas en la app).
+- Los títulos de pantalla van sobre una placa de dorsal roja con raya dorada; los botones principales («¡A correr!», «Carrera rápida») comparten su inclinación.
+- Tarjetas con brillo de cromo, encabezados de sección con marca roja, chips y pestañas en azul y los carteles del circuito con la nueva tipografía.
+
 ## [4.1.0] - 2026-12-14
 ### Nuevo
 - El juego pasa a llamarse **Slot Racing**, con logo nuevo (icono de la app, pantalla de arranque y menú principal).

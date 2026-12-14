@@ -36,6 +36,7 @@ if (NATIVE) {
   window.nativeOpenWeb = function (name, opts) {
     opts = opts || {};
     if (opts.tab) dealerTab = opts.tab;
+    if (opts.back) setupBack = opts.back;
     _webShow(name);
     if (opts.paint != null) customize(opts.paint, function () { _webShow('garage'); });
     return true;
@@ -110,3 +111,71 @@ function nativeCarIcon(id, w, h) {
   return cv2.toDataURL('image/png');
 }
 if (NATIVE && NATIVE.setCatalog) window.addEventListener('load', function () { try { NATIVE.setCatalog(JSON.stringify(nativeCatalog())); } catch (e) { } });
+
+// ===== Taller y campeonatos nativos (v4.2) =====
+NATIVE_SCREENS.shop = 1; NATIVE_SCREENS.champs = 1;
+function nativeShop() {
+  if (S.active == null || !S.owned[S.active]) return { carId: -1 };
+  var id = S.active, car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
+  var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'] };
+  return {
+    carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: Math.round(st.vmax * 3.6 * 32), money: S.money,
+    maint: ['tyre', 'braid'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
+    upgrades: UPGRADES.map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv) }; })
+  };
+}
+function nativeShopAction(a, key) {
+  var id = S.active, car = CARS[id], o = S.owned[id], msg = '';
+  if (id == null || !o) return { ok: false, msg: 'Necesitas un coche', shop: nativeShop() };
+  if (a === 'upgrade') {
+    var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
+    if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
+    var cost = upgCost(car, key, lv); if (S.money < cost) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
+    S.money -= cost; o.up[key] = lv + 1; o.spent += cost; sfx('buy'); save(); checkAch('buy');
+    msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1);
+  } else if (a === 'maint') {
+    var mc = maintCost(car, key); if (S.money < mc) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
+    S.money -= mc; o.wear[key] = 0; sfx('buy'); save(); msg = key === 'tyre' ? 'Neumáticos nuevos' : 'Trencillas nuevas';
+  }
+  return { ok: true, msg: msg, shop: nativeShop() };
+}
+function nativeChampInfo(c, custom) {
+  var res = S.results[c.id] || 0, owned = Object.keys(S.owned).map(Number).filter(function (id) { return eligible(c, CARS[id]); });
+  var un = custom ? true : champUnlocked(c);
+  var badges = [];
+  if (c.model != null) badges.push('Monomarca');
+  if (c.cup) badges.push({ vel: 'Velocidad', ral: 'Rally', tec: 'Técnica', dig: 'Digital', real: 'Mundo' }[c.cup] || '');
+  if (c.digital && c.cup !== 'dig') badges.push('Digital');
+  if (c.noMag) badges.push('Sin imán'); if (c.tank) badges.push('Repostaje'); if (c.timed) badges.push('Resistencia'); if (c.friendly) badges.push('Amistoso');
+  return {
+    id: c.id, name: c.name, custom: !!custom, cls: c.model != null ? CARS[c.model].cls : c.cls,
+    req: c.model != null ? 'Solo ' + CARS[c.model].name : 'Clase ' + CLASSES[c.cls].name,
+    races: c.tracks.length, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0,
+    fee: c.fee || 0, prize: Math.round((c.prize || 0) * seasonPrize()), bonus: Math.round((c.bonus || 0) * seasonPrize()), friendly: !!c.friendly,
+    diff: Math.max(1, Math.min(10, Math.round((c.skill - 0.86) * 60 + c.lvl * 3))), badges: badges.filter(Boolean),
+    unlocked: un, lock: un ? '' : 'Acaba en el podio de ' + champById(c.req).name, result: res, eligible: owned.length
+  };
+}
+function nativeChamps() {
+  var cur = S.current && champById(S.current.champ);
+  var CUPS = [[null, 'Temporada oficial'], ['dig', 'Digital: 8 coches con cambio de carril'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
+  var sections = [{ title: 'Mis campeonatos', custom: true, champs: S.customs.map(function (c) { return nativeChampInfo(c, true); }) }];
+  CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0]; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
+  return { money: S.money, season: S.season || 1, current: cur && !cur.quick ? { id: cur.id, name: cur.name, race: S.current.race, total: cur.tracks.length } : null, sections: sections };
+}
+function nativeChampAction(a, id) {
+  if (a === 'enter') {
+    var c = champById(id); if (!c) return false;
+    var owned = Object.keys(S.owned).map(Number).filter(function (x) { return eligible(c, CARS[x]); });
+    if (!owned.length) return false;
+    if (S.current) S.current = null;
+    startChamp(c, owned, true); return true;
+  }
+  if (a === 'continue') { _webShow('champ'); return true; }
+  if (a === 'create') { _webShow('custom'); return true; }
+  if (a === 'delete') {
+    if (S.current && S.current.champ === id) return false;
+    S.customs = S.customs.filter(function (c) { return c.id !== id; }); save(); return true;
+  }
+  return false;
+}

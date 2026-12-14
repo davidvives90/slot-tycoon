@@ -4,7 +4,7 @@ Juego de gestión y carreras de Scalextric (antes «Slot Tycoon») para Android:
 
 ## Cómo está hecho
 
-App nativa en **Kotlin + Jetpack Compose** (`app/`) que ejecuta el motor de carreras en un WebView. El paso a nativo va por fases: ya son nativos el arranque, la vibración, la copia de la partida, la copia de seguridad, las fotos, el botón atrás, el **concesionario** y el **garaje**; el resto de menús irán pasando a Compose poco a poco. El motor sigue siendo la fuente de verdad de la partida: las pantallas nativas le piden datos y acciones (`engine/GameEngine.kt` ↔ `web/src/native.js`).
+App nativa en **Kotlin + Jetpack Compose** (`app/`) que ejecuta el motor de carreras en un WebView. El paso a nativo va por fases: ya son nativos el arranque, la vibración, la copia de la partida, la copia de seguridad, las fotos, el botón atrás, el **concesionario**, el **garaje**, el **taller** y los **campeonatos**; el resto de menús irán pasando a Compose poco a poco. El motor sigue siendo la fuente de verdad de la partida: las pantallas nativas le piden datos y acciones (`engine/GameEngine.kt` ↔ `web/src/native.js`).
 
 ```
 app/                  App Android (Kotlin, Compose, Material 3)
@@ -40,5 +40,8 @@ Para que la APK se instale encima de versiones anteriores y se pueda subir a Goo
 Sin esos secretos la compilación funciona igual, pero firma con una clave de depuración.
 
 ## Créditos
+
+Tipografías Saira Condensed y Barlow (SIL Open Font License, ver `licenses/`).
+
 
 Trazados de los circuitos de F1: datos GeoJSON de [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (licencia MIT, © Tomislav Bacinger), adaptados a escala Scalextric.

@@ -1,0 +1,167 @@
+package com.slottycoon.game.champs
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.slottycoon.game.engine.ChampInfo
+import com.slottycoon.game.ui.GameScreenScaffold
+import com.slottycoon.game.ui.Pit
+import com.slottycoon.game.ui.PitCard
+import com.slottycoon.game.ui.RaceButton
+import com.slottycoon.game.ui.SectionTitle
+import com.slottycoon.game.ui.classColor
+import com.slottycoon.game.ui.formatMoney
+
+@Composable
+fun ChampsRoute(vm: ChampsViewModel = viewModel()) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.reload() }
+    ChampsScreen(ui, vm)
+}
+
+@Composable
+fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
+    val snackbar = remember { SnackbarHostState() }
+    val data = ui.data
+    GameScreenScaffold("Campeonatos", data?.money ?: 0.0, snackbar, actions::onBack) { mod ->
+        if (data == null) return@GameScreenScaffold
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            data.current?.let { cur ->
+                item(key = "cur") {
+                    PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("En curso: ${cur.name}", style = MaterialTheme.typography.titleMedium)
+                            Text("Carrera ${minOf(cur.race + 1, cur.total)} de ${cur.total}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                            RaceButton("Continuar campeonato", actions::onContinue, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+            if (data.season > 1) item(key = "season") { Text("Temporada ${data.season}: premios más altos y rivales más rápidos.", color = Pit.Gold, fontSize = 13.sp) }
+            data.sections.forEach { sec ->
+                val open = sec.title in ui.expanded
+                item(key = "h_" + sec.title) {
+                    Row(Modifier.fillMaxWidth().clickable { actions.onToggleSection(sec.title) }, verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle(sec.title, Modifier.weight(1f))
+                        val done = sec.champs.count { it.result in 1..3 }
+                        if (!sec.custom) Text("$done/${sec.champs.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
+                        Text(if (open) "  ▾" else "  ▸", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp))
+                    }
+                }
+                if (open) {
+                    if (sec.custom) item(key = "create") {
+                        OutlinedButton(onClick = actions::onCreate, modifier = Modifier.fillMaxWidth()) { Text("Crear campeonato a medida") }
+                    }
+                    if (sec.custom && sec.champs.isEmpty()) item(key = "none") {
+                        Text("Todavía no has creado ninguno.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    }
+                    items(sec.champs, key = { "c_" + it.id }) { ChampCard(it, actions) }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+    when (val c = ui.confirm) {
+        is ChampConfirm.Enter -> AlertDialog(
+            onDismissRequest = actions::onDismiss,
+            title = { Text(c.champ.name) },
+            text = {
+                Text(
+                    (if (c.replacing != null) "Abandonarás «${c.replacing}». " else "") +
+                        (if (c.champ.fee > 0) "La inscripción cuesta ${formatMoney(c.champ.fee)}." else "Inscripción gratuita."),
+                )
+            },
+            confirmButton = { Button(onClick = actions::onConfirm) { Text("Inscribirme") } },
+            dismissButton = { TextButton(onClick = actions::onDismiss) { Text("Cancelar") } },
+        )
+        is ChampConfirm.Delete -> AlertDialog(
+            onDismissRequest = actions::onDismiss,
+            title = { Text("¿Borrar «${c.champ.name}»?") },
+            text = { Text("Se borra el campeonato que creaste. No afecta a tu dinero ni a tus coches.") },
+            confirmButton = { Button(onClick = actions::onConfirm) { Text("Borrar") } },
+            dismissButton = { TextButton(onClick = actions::onDismiss) { Text("Cancelar") } },
+        )
+        null -> Unit
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChampCard(c: ChampInfo, actions: ChampsActions) {
+    val medal = when (c.result) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; 0 -> ""; else -> "${c.result}º" }
+    PitCard(Modifier.fillMaxWidth().alpha(if (c.unlocked) 1f else 0.55f), accent = if (c.unlocked) classColor(c.cls).copy(alpha = 0.6f) else Color(0xFF23415F)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(c.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (medal.isNotEmpty()) Text(medal, fontSize = 20.sp)
+            }
+            if (c.badges.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                c.badges.forEach { b ->
+                    Text(b, fontSize = 11.sp, color = Color(0xFF111111), modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(if (b == "Monomarca") Pit.Gold else Pit.Braid).padding(horizontal = 6.dp, vertical = 1.dp))
+                }
+            }
+            Text(
+                c.req + ", " + c.races + (if (c.races == 1) " carrera" else " carreras") + ", " + (if (c.minutes > 0) "${c.minutes} min" else "${c.laps} vueltas"),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!c.friendly) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Money("Inscripción", c.fee); Money("Ganar carrera", c.prize); Money("Campeón", c.bonus)
+            } else Text("Amistoso: sin premios", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Dificultad ", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                repeat(10) { i -> Box(Modifier.padding(end = 2.dp).size(width = 8.dp, height = 6.dp).clip(RoundedCornerShape(1.dp)).background(if (i < c.diff) Color(0xFFFF7A1A) else Color(0x22FFFFFF))) }
+            }
+            if (!c.unlocked) Text("🔒 ${c.lock}", fontSize = 13.sp, color = Color(0xFFFFCF70))
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (c.eligible == 0) Text("No tienes ningún coche válido", fontSize = 12.sp, color = Color(0xFFFFCF70), modifier = Modifier.weight(1f))
+                else Spacer(Modifier.weight(1f))
+                if (c.custom) TextButton(onClick = { actions.onDelete(c) }) { Text("Borrar", color = Color(0xFFFF6E6E)) }
+                Button(onClick = { actions.onEnter(c) }, enabled = c.eligible > 0, modifier = Modifier.width(132.dp)) { Text(if (c.custom) "Correr" else "Inscribirme") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Money(label: String, v: Double) {
+    Column {
+        Text(formatMoney(v), color = Pit.Gold, style = MaterialTheme.typography.titleMedium)
+        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

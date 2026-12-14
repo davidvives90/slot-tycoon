@@ -59,7 +59,7 @@ class GarageViewModel(app: Application) : AndroidViewModel(app), GarageActions {
     override fun onUse(carId: Int) { run("use", carId) }
     override fun onPaint(carId: Int) { viewModelScope.launch { engine.openWeb("garage", "{\"paint\":$carId}") } }
     override fun onWorkshop(carId: Int) {
-        viewModelScope.launch { engine.action("shop", carId); engine.openWeb("shop") }
+        viewModelScope.launch { engine.action("shop", carId); engine.open(com.slottycoon.game.engine.NativeScreen.SHOP) }
     }
     override fun onSell(item: GarageItem) {
         if (item.inChamp) { viewModelScope.launch { _messages.send("Lo estás usando en un campeonato") }; return }

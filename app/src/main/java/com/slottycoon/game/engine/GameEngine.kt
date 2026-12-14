@@ -63,6 +63,23 @@ class GameEngine {
         return result
     }
 
+    suspend fun shop(): ShopState? = eval("nativeShop()")?.let { raw -> runCatching { json.decodeFromString(ShopState.serializer(), raw) }.getOrNull() }
+
+    suspend fun shopAction(action: String, key: String): ShopResult? {
+        val raw = eval("nativeShopAction(" + JSONObject.quote(action) + "," + JSONObject.quote(key) + ")") ?: return null
+        val r = runCatching { json.decodeFromString(ShopResult.serializer(), raw) }.getOrNull() ?: return null
+        _state.value = _state.value.copy(money = r.shop.money)
+        return r
+    }
+
+    suspend fun champs(): ChampsState? = eval("nativeChamps()")?.let { raw -> runCatching { json.decodeFromString(ChampsState.serializer(), raw) }.getOrNull() }
+
+    /** Inscribirse, continuar, crear… Las que llevan al juego cierran la pantalla nativa. */
+    suspend fun champAction(action: String, id: String = ""): Boolean {
+        if (action != "delete") _screen.value = null
+        return eval("nativeChampAction(" + JSONObject.quote(action) + "," + JSONObject.quote(id) + ")") == "true"
+    }
+
     /** Cierra la pantalla nativa y abre una del juego web (taller, personalizar, ocasión…). */
     suspend fun openWeb(screen: String, opts: String = "{}") {
         _screen.value = null

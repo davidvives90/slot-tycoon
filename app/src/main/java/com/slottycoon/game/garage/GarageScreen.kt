@@ -41,6 +41,7 @@ import com.slottycoon.game.ui.CarIcon
 import com.slottycoon.game.ui.ClassBadge
 import com.slottycoon.game.ui.GameScreenScaffold
 import com.slottycoon.game.ui.Gold
+import com.slottycoon.game.ui.PitCard
 import com.slottycoon.game.ui.StatBars
 import com.slottycoon.game.ui.WearBar
 import com.slottycoon.game.ui.classColor
@@ -84,16 +85,12 @@ fun GarageScreen(state: GarageUiState, actions: GarageActions, icon: suspend (In
 @Composable
 private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (Int, Int, Int) -> ImageBitmap?) {
     val car = item.car
-    Card(
-        colors = CardDefaults.cardColors(containerColor = if (item.active) Color(0xFF2A1416) else MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(if (item.active) 2.dp else 1.dp, if (item.active) MaterialTheme.colorScheme.primary else classColor(car.cls).copy(alpha = 0.55f)),
-        shape = RoundedCornerShape(16.dp),
-    ) {
+    PitCard(Modifier.fillMaxWidth(), accent = if (item.active) MaterialTheme.colorScheme.primary else classColor(car.cls).copy(alpha = 0.55f), accentWidth = if (item.active) 2.dp else 1.dp) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CarIcon(car.id, icon)
                 Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(car.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(car.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         ClassBadge(item.className, car.cls)
                         Text("${car.cv} CV · ${car.kg} kg", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

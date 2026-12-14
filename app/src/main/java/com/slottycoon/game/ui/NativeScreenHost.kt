@@ -15,17 +15,21 @@ import com.slottycoon.game.dealer.DealerRoute
 import com.slottycoon.game.engine.GameEngine
 import com.slottycoon.game.engine.NativeScreen
 import com.slottycoon.game.garage.GarageRoute
+import com.slottycoon.game.shop.ShopRoute
+import com.slottycoon.game.champs.ChampsRoute
 
 /** Pantallas del juego que ya son nativas. Se pintan encima del WebView. */
 @Composable
 fun NativeScreenHost(screen: NativeScreen, engine: GameEngine) {
     BackHandler { engine.close() }
     LaunchedEffect(screen) { engine.refresh() }
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    Surface(color = Pit.Navy, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
             when (screen) {
                 NativeScreen.DEALER -> DealerRoute()
                 NativeScreen.GARAGE -> GarageRoute()
+                NativeScreen.SHOP -> ShopRoute()
+                NativeScreen.CHAMPS -> ChampsRoute()
             }
         }
     }
