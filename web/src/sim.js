@@ -34,6 +34,7 @@ function solveSegs(segs) {
   return { segs: out, endHeading: h };
 }
 
+var CROSSINGS = false; // v5.0: sin cruces de carril (resultaban confusos)
 var BRIDGE_H = 0.1;    // altura del puente (m), con rampas largas y suaves
 var Z_SPLIT = 0.035;   // por encima de esta altura se dibuja en la capa superior
 function smooth01(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
@@ -110,7 +111,7 @@ function buildTrack(def) {
   }
   // cruces: en pistas de 4 carriles, dos veces por vuelta cada carril pasa al lado contrario (0↔3, 1↔2),
   // así exteriores e interiores recorren lo mismo
-  var cross = !dig && OFFS.length === 4 && !merges.length ? findCrossings(ck, cz, feat, N) : null, inCross = new Uint8Array(N);
+  var cross = CROSSINGS && !dig && OFFS.length === 4 && !merges.length ? findCrossings(ck, cz, feat, N) : null, inCross = new Uint8Array(N);
   if (cross) for (var qi = 0; qi < N; qi++) { var da = Math.min(Math.abs(qi - cross[0]), N - Math.abs(qi - cross[0])), db = Math.min(Math.abs(qi - cross[1]), N - Math.abs(qi - cross[1])); if (da < cross[2] + 6 || db < cross[2] + 6) inCross[qi] = 1; }
   var lanes = OFFS.map(function (off0, li) {
     var mir = OFFS[OFFS.length - 1 - li];

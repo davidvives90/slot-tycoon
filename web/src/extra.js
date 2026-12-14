@@ -271,7 +271,7 @@ function takePhoto() {
   if (!cv) return;
   var c2 = document.createElement('canvas'), sc = Math.min(1, 720 / cv.width);
   c2.width = Math.round(cv.width * sc); c2.height = Math.round(cv.height * sc);
-  var g2 = c2.getContext('2d'); g2.drawImage(cv, 0, 0, c2.width, c2.height);
+  var g2 = c2.getContext('2d'); if (R && R.is3d && G3) g2.drawImage(G3.canvas, 0, 0, c2.width, c2.height); g2.drawImage(cv, 0, 0, c2.width, c2.height);
   g2.fillStyle = 'rgba(0,0,0,.55)'; g2.fillRect(0, c2.height - 26, c2.width, 26);
   g2.fillStyle = '#fff'; g2.font = '700 13px "Saira Condensed",system-ui'; g2.fillText('SLOT RACING · ' + (R ? R.track.name : '') + ' · ' + todayKey(), 10, c2.height - 9);
   var ph = loadPhotos(); ph.unshift({ d: c2.toDataURL('image/jpeg', 0.78), t: todayKey(), n: R ? R.track.name : '' });

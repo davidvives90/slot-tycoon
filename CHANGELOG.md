@@ -2,6 +2,22 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.0.0] - 2026-12-14
+### Gráficos 3D
+- **Carreras en 3D** con Three.js, con aspecto de maqueta en miniatura (diorama):
+  - Vista isométrica alta con desenfoque tilt-shift: solo se ve nítida la zona de tu coche.
+  - Luz dorada de media tarde desde la izquierda, con sombras largas y suaves. Al atardecer y de noche cambian la luz y el cielo, y se encienden las farolas.
+  - Asfalto granulado oscuro, raíles metálicos brillantes en cada carril y pianos rojos y blancos desgastados.
+  - Coches 3D tipo GT3 con carrocería brillante, alerón, faros encendidos e inclinación al derrapar.
+  - Césped de fieltro verde oliva, vallas metálicas bajas, farolas, arbustos, árboles (alguno de otoño) y público.
+  - La cámara de carrera mira en el sentido de la recta de salida.
+  - Calidad adaptable: si el móvil va justo, baja sola la resolución y las sombras.
+- El marcador, el minimapa, el gatillo y las fotos funcionan igual que en 2D.
+- **Ajustes → Gráficos 3D**: lo desactiva y vuelve a la vista 2D si tu móvil va lento.
+
+### Carreras
+- **Se quitan los cambios de carril**: cada coche se queda en su carril toda la carrera.
+
 ## [4.7.0] - 2026-12-14
 ### Gráficos
 - **Maqueta más realista**:

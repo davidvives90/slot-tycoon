@@ -74,6 +74,7 @@ fun SettingsRoute() {
                     Slider(hi, { hi = it }, valueRange = 0.6f..1f, steps = 39, onValueChangeFinished = { set("trigMax", hi.toDouble()) })
                 }
             }
+            if (d.jBool("has3d")) item { ToggleCard("Gráficos 3D", "Maqueta en 3D con luz y sombras reales. Si el móvil va justo, quítalo para volver al dibujo plano.", d.jBool("gfx3d")) { set("gfx3d", it) } }
             item { ToggleCard("Efecto maqueta", "Desenfoca arriba y abajo como una foto de maqueta. Quítalo si el móvil va justo.", d.jBool("tilt")) { set("tilt", it) } }
             item { ToggleCard("Modo zurdo", "Gatillo de derecha a izquierda y botón de cambio a la izquierda.", d.jBool("lefty")) { set("lefty", it) } }
             item { ToggleCard("Sonido", "", d.jBool("sound")) { set("sound", it) } }

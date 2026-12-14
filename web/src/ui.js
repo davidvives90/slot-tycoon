@@ -1106,8 +1106,15 @@ function setupRaceCanvas() {
   cam = { yaw: c0.yaw, scale: c0.scale, p: function (x, y, z) { var q = c0.p(x, y, z); q[0] += PX; q[1] += PY; return q; }, px: c0.px };
   // resolución del escenario limitada para no agotar memoria en móviles modestos
   LDPR = Math.min(DPR, 3000 / Math.max(LW, LH));
-  layer = renderTrackLayer(R.track, cam, LW, LH, LDPR, { pit: !!R.tank, rain: !!R.rain });
-  R.upper = R.track.hasUpper ? renderTrackLayer(R.track, cam, LW, LH, LDPR, { pass: 'upper' }) : null;
+  // v5.0: maqueta en 3D (Three.js) si el móvil tiene WebGL; si no, el dibujo 2D de siempre
+  R.is3d = false;
+  if (use3D()) { try { R.is3d = !!setup3D(R.track, CW, CH, DPR, { night: !!R.night, dusk: !!R.dusk, rain: !!R.rain }); } catch (e) { console.warn('3D', e); dispose3D(); R.is3d = false; } }
+  else dispose3D();
+  if (R.is3d) { layer = null; R.upper = null; }
+  else {
+    layer = renderTrackLayer(R.track, cam, LW, LH, LDPR, { pit: !!R.tank, rain: !!R.rain });
+    R.upper = R.track.hasUpper ? renderTrackLayer(R.track, cam, LW, LH, LDPR, { pass: 'upper' }) : null;
+  }
   R.skid = new SkidLayer(LW, LH, LDPR);
   vignette = makeVignette(CW, CH, DPR);
   var mmc = $('mm'); mmc.width = 92 * DPR; mmc.height = 92 * DPR; mmc.style.width = mmc.style.height = '92px';
@@ -1427,6 +1434,17 @@ function ghostPose() {
 }
 
 function drawScene(dt, poses, followPose) {
+  if (R.is3d && G3) {
+    drawScene3D(R.paused ? 0 : dt, poses, followPose);
+    // capa 2D transparente encima: marcadores, línea ideal, lluvia
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (S.assist >= 2 && !poses.replay && R.phase === 'race' && !R.player.off && !R.player.finished) drawIdeal3D(g, R.player, playerProf(R.player.lane));
+    drawMarkers3D(g, poses);
+    if (R.rain) drawRain(g, CW, CH, DPR, R.t || 0);
+    drawMiniMap(mmg, R.mm, R.track, R.racers);
+    return;
+  }
   // la cámara se adelanta en la dirección de marcha según la velocidad
   var fr = followPose.r, la = fr && fr.v ? fr.v * 0.32 : 0;
   var sp = cam.p(followPose.x + Math.cos(followPose.yaw) * la, followPose.y + Math.sin(followPose.yaw) * la, 0);
