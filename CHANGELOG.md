@@ -2,6 +2,10 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.5.1] - 2026-12-14
+### Correcciones
+- La app se cerraba nada más abrirse (desde la 4.4.0). El logo del menú principal usaba el icono adaptativo de Android, que la interfaz nativa no puede dibujar. Ahora usa una imagen normal del logo.
+
 ## [4.5.0] - 2026-12-14
 ### Nuevo
 - **Mañana, tarde y noche**: la mañana tiene luz blanca y limpia; la tarde, un atardecer dorado con sol bajo, sombras largas y tonos malva; la noche se mantiene como estaba. Se elige en carrera rápida, entrenamiento y creador de campeonatos, y los campeonatos la sortean en cada carrera.

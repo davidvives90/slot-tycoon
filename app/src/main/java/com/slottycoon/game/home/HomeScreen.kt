@@ -49,7 +49,7 @@ fun HomeRoute() {
     ) {
         // cabecera: logo, nombre y dinero
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.mipmap.ic_launcher), contentDescription = null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
+            Image(painterResource(R.drawable.logo_slot_racing), contentDescription = null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text("SLOT RACING", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 30.sp, color = Color.White)
                 Text("Temporada ${d.jInt("season")}", fontSize = 13.sp, color = Pit.Fog)
