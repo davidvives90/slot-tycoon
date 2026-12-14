@@ -152,6 +152,7 @@ function nativeShopAction(a, key) {
     msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1) + (g ? ': ' + g : '');
   } else if (a === 'motor') {
     var m = motorById(key); if (!m) return { ok: false, msg: 'Motor desconocido', shop: nativeShop() };
+    if (key !== MOTOR_STOCK[car.cls] && (MOTOR_SETS[car.cls] || []).indexOf(key) < 0) return { ok: false, msg: 'Este coche no admite ese motor', shop: nativeShop() };
     var t = Math.max(0, motorTier(car.cls, m)), curT = o.up.mot || 0, stock = MOTOR_STOCK[car.cls] === key;
     if (t > 5 || upgradeTotal(o.up) - curT + t > car.pot) return { ok: false, msg: 'No cabe en el potencial de este coche', shop: nativeShop() };
     o.motors = o.motors || [];
@@ -189,9 +190,9 @@ function nativeChampInfo(c, custom) {
 }
 function nativeChamps() {
   var cur = S.current && champById(S.current.champ);
-  var CUPS = [[null, 'Temporada oficial'], ['dig', 'Digital: 8 coches con cambio de carril'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
+  var CUPS = [[null, 'Temporada oficial'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
   var sections = [{ title: 'Mis campeonatos', custom: true, champs: S.customs.map(function (c) { return nativeChampInfo(c, true); }) }];
-  CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0]; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
+  CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
   return { money: S.money, season: S.season || 1, current: cur && !cur.quick ? { id: cur.id, name: cur.name, race: S.current.race, total: cur.tracks.length } : null, sections: sections };
 }
 function nativeChampAction(a, id) {
@@ -460,10 +461,10 @@ var NATIVE_API = {
     var v = valueChamp(CF);
     return { cf: CF, money: S.money, value: v, tank: Math.max(2, Math.ceil(CF.laps * 0.58)),
       prizes: PRIZE_SPLIT.map(function (f) { return Math.round(v.prize * f / 10) * 10; }), bonuses: BONUS_SPLIT.slice(0, 3).map(function (f) { return Math.round(v.bonus * f / 10) * 10; }),
-      cats: CLASS_ORDER.map(function (c) { return { id: c, name: 'Clase ' + CLASSES[c].name, models: CARS.filter(function (k) { return k.cls === c; }).map(function (k) { return { id: 'm:' + k.id, name: k.name }; }) }; }),
+      digitalOff: true, cats: CLASS_ORDER.map(function (c) { return { id: c, name: 'Clase ' + CLASSES[c].name, models: CARS.filter(function (k) { return k.cls === c; }).map(function (k) { return { id: 'm:' + k.id, name: k.name }; }) }; }),
       catName: CF.cat.indexOf('m:') === 0 ? 'Solo ' + CARS[+CF.cat.slice(2)].name : 'Clase ' + CLASSES[CF.cat].name,
       diffs: Object.keys(DIFFS).map(function (k) { return { id: k, label: DIFFS[k].label }; }),
-      tracks: TRACKS.filter(function (t) { return !!t.digital === !!CF.digital; }).map(function (t) {
+      tracks: TRACKS.filter(function (t) { return !t.digital && !t.hidden; }).map(function (t) {
         return { id: t.id, name: t.name, real: !!t.real, info: t.real ? t.km + ' km' : '', ok: true, order: CF.tracks.indexOf(t.id) + 1 };
       }) };
   },
@@ -527,7 +528,9 @@ function motorInfo(car, o, m) {
 }
 function motorList(car, o) {
   var used = upgradeTotal(o.up), curT = o.up.mot || 0, cur = motorOf(car, o.up), owned = o.motors || [];
+  var allowed = [MOTOR_STOCK[car.cls]].concat(MOTOR_SETS[car.cls] || []);
   return MOTORS.map(function (m) {
+    if (allowed.indexOf(m.id) < 0 && cur.id !== m.id) return null; // solo los motores que admite la clase (y el que lleve montado)
     var t = motorTier(car.cls, m); if (t > 5 || (t < 0 && MOTOR_STOCK[car.cls] !== m.id)) return null;
     t = Math.max(0, t);
     var stock = MOTOR_STOCK[car.cls] === m.id, have = stock || owned.indexOf(m.id) >= 0;

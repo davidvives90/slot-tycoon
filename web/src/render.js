@@ -100,6 +100,16 @@ function strokeLane(g, cam, track, L) {
     g.stroke();
   }
 }
+// línea paralela al carril (sigue también los cruces)
+function strokeLaneSide(g, cam, track, L, d) {
+  var CH = 24;
+  for (var c = 0; c < track.n; c += CH) {
+    if (!inPass(track, Math.min(track.n - 1, c + (CH >> 1)))) continue;
+    g.beginPath();
+    for (var i = c; i <= Math.min(c + CH, track.n); i += 2) { var j = i % track.n, nx = -Math.sin(L.h[j]), ny = Math.cos(L.h[j]), p = cam.p(L.x[j] + nx * d, L.y[j] + ny * d, L.z[j]); if (i === c) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+    g.stroke();
+  }
+}
 function strokeLaneRange(g, cam, track, L, i0, i1) {
   g.beginPath();
   for (var i = i0; i <= i1; i += 2) { var j = ((i % track.n) + track.n) % track.n, p = cam.p(L.x[j], L.y[j], L.z[j]); if (i === i0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
@@ -185,18 +195,28 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     var sv = RPASS; RPASS = null; g.save(); g.translate(10, 14); g.fillStyle = 'rgba(0,0,0,0.25)';
     ribbon(g, cam, track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 6, function (i) { return track.cz[i] > 0.02; }, 0); g.restore(); RPASS = sv;
   } else {
-    // pilares y laterales del puente
-    for (var pq = 0; pq < track.n; pq += 22) {
-      if (track.cz[pq] < 0.05) continue;
-      [-1, 1].forEach(function (sd) {
-        var e = edgePoint(track, pq, sd * (TRACK_HALF + 0.01)), a = cam.p(e[0], e[1], 0), b = cam.p(e[0], e[1], track.cz[pq] - 0.02);
-        g.strokeStyle = '#59606a'; g.lineWidth = Math.max(4, avg * 0.04); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-        g.strokeStyle = '#8b939e'; g.lineWidth = Math.max(1.5, avg * 0.014); g.beginPath(); g.moveTo(a[0] - 1, a[1]); g.lineTo(b[0] - 1, b[1]); g.stroke();
-      });
+    // puente: pilares de hormigón y tablero con canto, más suave y limpio
+    var dk = 0.03; // grosor del tablero
+    for (var pq = 0; pq < track.n; pq += 30) {
+      if (track.cz[pq] < BRIDGE_H * 0.6) continue;
+      var pw = TRACK_HALF * 0.55, eA = edgePoint(track, pq, pw), eB = edgePoint(track, pq, -pw), zt = track.cz[pq] - dk;
+      var a0 = cam.p(eA[0], eA[1], 0), a1 = cam.p(eA[0], eA[1], zt), b0 = cam.p(eB[0], eB[1], 0), b1 = cam.p(eB[0], eB[1], zt);
+      var gp = g.createLinearGradient(a0[0], a0[1], b0[0], b0[1]); gp.addColorStop(0, '#d9dde2'); gp.addColorStop(1, '#9ea6b0');
+      g.fillStyle = gp; polyPath(g, [a0, b0, b1, a1]); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.12)'; polyPath(g, [[b0[0], b0[1]], [b1[0], b1[1]], [b1[0] + 3, b1[1] + 2], [b0[0] + 3, b0[1] + 2]]); g.fill();
     }
     [-1, 1].forEach(function (sd) {
-      g.fillStyle = sd > 0 ? '#5d636c' : '#717883';
-      for (var wq = 0; wq < track.n; wq += 6) { if (!inPass(track, wq)) continue; ringPath(g, cam, track, sd * (TRACK_HALF + 0.035), sd * (TRACK_HALF + 0.035), wq, Math.min(wq + 7, track.n), 0); g.fill(); var e0 = edgePoint(track, wq, sd * (TRACK_HALF + 0.035)), e1 = edgePoint(track, Math.min(wq + 7, track.n), sd * (TRACK_HALF + 0.035)); var z0 = track.cz[wq], z1 = track.cz[Math.min(wq + 7, track.n - 1)]; polyPath(g, [cam.p(e0[0], e0[1], z0), cam.p(e1[0], e1[1], z1), cam.p(e1[0], e1[1], z1 - 0.03), cam.p(e0[0], e0[1], z0 - 0.03)]); g.fill(); }
+      var off = sd * (TRACK_HALF + 0.035);
+      for (var wq = 0; wq < track.n; wq += 3) {
+        if (!inPass(track, wq) || track.cz[wq] < 0.012) continue;
+        var w1 = Math.min(wq + 3, track.n - 1), e0 = edgePoint(track, wq, off), e1 = edgePoint(track, w1, off);
+        var t0 = cam.p(e0[0], e0[1], track.cz[wq]), t1 = cam.p(e1[0], e1[1], track.cz[w1]), u0 = cam.p(e0[0], e0[1], Math.max(0, track.cz[wq] - dk)), u1 = cam.p(e1[0], e1[1], Math.max(0, track.cz[w1] - dk));
+        g.fillStyle = sd > 0 ? '#b7bec7' : '#c9cfd6'; polyPath(g, [t0, t1, u1, u0]); g.fill();
+        // pretil: una banda clara con su sombra
+        var r0 = cam.p(e0[0], e0[1], track.cz[wq] + 0.012), r1 = cam.p(e1[0], e1[1], track.cz[w1] + 0.012);
+        g.fillStyle = '#eef1f4'; polyPath(g, [t0, t1, r1, r0]); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(t0[0], t0[1]); g.lineTo(t1[0], t1[1]); g.stroke();
+      }
     });
   }
   // muro bajo el lado alto de las curvas peraltadas
@@ -280,11 +300,12 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
   track.lanes.forEach(function (L, li) {
     if (li >= track.nMain) return;
     g.strokeStyle = LANE_COLORS[li]; g.globalAlpha = 0.4; g.lineWidth = Math.max(1, avg * 0.004);
-    if (!track.merges.length && !track.digital) strokeOff(g, cam, track, track.offs[li] + 0.04, 2);
+    if (!track.merges.length && !track.digital) strokeLaneSide(g, cam, track, L, 0.045);
     g.globalAlpha = 1;
-    g.strokeStyle = '#6f757e'; g.lineWidth = Math.max(2, avg * 0.024); strokeLane(g, cam, track, L);
-    g.strokeStyle = '#d9dde3'; g.lineWidth = Math.max(1.6, avg * 0.019); strokeLane(g, cam, track, L);
-    g.strokeStyle = '#a4abb5'; g.lineWidth = Math.max(1.1, avg * 0.012); strokeLane(g, cam, track, L);
+    // raíles de cobre a los lados de la ranura
+    g.strokeStyle = '#4a2f1c'; g.lineWidth = Math.max(2, avg * 0.026); strokeLane(g, cam, track, L);
+    g.strokeStyle = '#e3a575'; g.lineWidth = Math.max(1.6, avg * 0.02); strokeLane(g, cam, track, L);
+    g.strokeStyle = '#a8653a'; g.lineWidth = Math.max(1.1, avg * 0.012); strokeLane(g, cam, track, L);
     g.strokeStyle = '#08080a'; g.lineWidth = Math.max(0.9, avg * 0.008); strokeLane(g, cam, track, L);
     g.strokeStyle = 'rgba(70,74,80,0.9)'; g.lineWidth = Math.max(0.4, avg * 0.0025); strokeLane(g, cam, track, L);
   });
@@ -369,8 +390,9 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     for (var vg = 0; vg < 7; vg++) { var tq = (vg + 0.5) / 7; g.beginPath(); g.moveTo(quad[0][0] + (quad[3][0] - quad[0][0]) * tq, quad[0][1] + (quad[3][1] - quad[0][1]) * tq); g.bezierCurveTo(quad[0][0] + (quad[1][0] - quad[0][0]) * 0.3, quad[0][1] + (quad[3][1] - quad[0][1]) * (tq + 0.08), quad[0][0] + (quad[1][0] - quad[0][0]) * 0.7, quad[1][1] + (quad[2][1] - quad[1][1]) * (tq - 0.08), quad[1][0] + (quad[2][0] - quad[1][0]) * tq, quad[1][1] + (quad[2][1] - quad[1][1]) * tq); g.stroke(); }
     g.restore();
   }
-  // césped con franjas de corte
-  polyPath(g, top); g.fillStyle = '#3f8a3a'; g.fill();
+  // césped con textura de briznas (tesela procedural) y franjas de corte
+  polyPath(g, top); g.fillStyle = '#4a8634'; g.fill();
+  g.save(); polyPath(g, top); g.fillStyle = g.createPattern(grassTile(), 'repeat'); g.globalAlpha = 0.95; g.fill(); g.restore();
   g.save(); polyPath(g, top); g.clip();
   for (var sx = bb[0] - m; sx < bb[2] + m; sx += 0.5) {
     var st = [cam.p(sx, bb[1] - m, 0), cam.p(sx + 0.25, bb[1] - m, 0), cam.p(sx + 0.25, bb[3] + m, 0), cam.p(sx, bb[3] + m, 0)];
@@ -384,10 +406,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     gg.addColorStop(0, dark ? 'rgba(20,70,20,0.22)' : 'rgba(180,220,90,0.14)'); gg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gg; g.beginPath(); g.ellipse(bp[0], bp[1], br, br * 0.62, 0, 0, 7); g.fill();
   }
-  for (var t = 0; t < 1400 + area * 40; t++) {
-    g.fillStyle = rnd() < 0.5 ? 'rgba(20,60,15,0.18)' : 'rgba(170,220,120,0.10)';
-    g.fillRect(rnd() * W, rnd() * H, 1.5, 1.5);
-  }
+
   // macizos de flores
   for (var fb = 0; fb < Math.min(14, 2 + area * 0.12); fb++) {
     var fx = bb[0] - m + 0.2 + rnd() * (bb[2] - bb[0] + 2 * m - 0.4), fy = bb[1] - m + 0.2 + rnd() * (bb[3] - bb[1] + 2 * m - 0.4);
@@ -397,31 +416,23 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
   }
   g.restore();
   g.lineWidth = 2; g.strokeStyle = '#9c7048'; polyPath(g, top); g.stroke();
-  // escapatorias de grava en curvas rápidas
-  for (var i = 0; i < track.n; i += 3) {
-    if (Math.abs(track.ck[i]) < 1.5 || track.cz[i] > 0.005) continue;
-    var outer = track.ck[i] > 0 ? -1 : 1;
-    g.fillStyle = '#d9c38e';
-    ringPath(g, cam, track, outer * (TRACK_HALF + 0.03), outer * (TRACK_HALF + 0.2), i, Math.min(i + 4, track.n), 0); g.fill();
-  }
-  g.fillStyle = 'rgba(120,95,50,0.35)';
-  for (var gi = 0; gi < track.n; gi += 2) {
-    if (Math.abs(track.ck[gi]) < 1.5) continue;
-    var o2 = (track.ck[gi] > 0 ? -1 : 1) * (TRACK_HALF + 0.05 + rnd() * 0.13);
-    var ep = edgePoint(track, gi, o2), pp = cam.p(ep[0], ep[1], 0); g.fillRect(pp[0], pp[1], 1.3, 1.3);
-  }
+  // arcén de tierra a lo largo de toda la pista, más ancho por fuera de las curvas
+  (function () {
+    var dirt = g.createPattern(dirtTile(), 'repeat');
+    [1, -1].forEach(function (sd) {
+      for (var i = 0; i < track.n; i += 2) {
+        if (track.cz[i] > 0.005 || track.bank[i]) continue;
+        var outer = (track.ck[i] > 0 ? -1 : 1) === sd && Math.abs(track.ck[i]) > 0.8;
+        var w = 0.05 + 0.025 * Math.sin(i * 0.05 + sd) + (outer ? 0.07 + Math.min(0.06, Math.abs(track.ck[i]) * 0.02) : 0);
+        g.fillStyle = dirt; ringPath(g, cam, track, sd * (TRACK_HALF + 0.03), sd * (TRACK_HALF + 0.035 + w), i, Math.min(i + 3, track.n), 0); g.fill();
+      }
+    });
+    // borde del arcén: tierra más oscura que se funde con el césped
+    g.fillStyle = 'rgba(60,40,15,0.08)'; ribbon(g, cam, track, TRACK_HALF + 0.15, -TRACK_HALF - 0.15, 6, function (i) { return track.cz[i] < 0.005; });
+  })();
   drawTrackSurface(g, cam, track, avg, rnd, opts, false);
-  // guardarraíles en el exterior de las curvas
-  for (var gk = 0; gk < track.n; gk += 3) {
-    if (Math.abs(track.ck[gk]) < 1.5 || track.cz[gk] > 0.005 || track.bank[gk]) continue;
-    var oo = (track.ck[gk] > 0 ? -1 : 1) * (TRACK_HALF + 0.23);
-    var a1 = edgePoint(track, gk, oo), a2 = edgePoint(track, Math.min(gk + 3, track.n - 1), oo);
-    if (distToTrack(track, a1[0], a1[1]) < TRACK_HALF + 0.12) continue;
-    var b1 = cam.p(a1[0], a1[1], 0), b2 = cam.p(a2[0], a2[1], 0), c1p = cam.p(a1[0], a1[1], 0.025), c2p = cam.p(a2[0], a2[1], 0.025);
-    g.fillStyle = '#9aa1aa'; polyPath(g, [b1, b2, c2p, c1p]); g.fill();
-    g.strokeStyle = '#e8ebef'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(c1p[0], c1p[1]); g.lineTo(c2p[0], c2p[1]); g.stroke();
-    if (gk % 12 === 0) { g.strokeStyle = '#4b5058'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(b1[0], b1[1]); g.lineTo(c1p[0], c1p[1]); g.stroke(); }
-  }
+  // guardarraíl metálico continuo por fuera del arcén, con postes y sombra
+  drawGuardrails(g, cam, track, avg, rnd);
   // grada junto a la recta más larga (lado exterior)
   var bestI = 0, bestLen = 0, run = 0;
   for (var si = 0; si < track.n; si++) { if (Math.abs(track.ck[si]) < 1e-6 && track.cz[si] < 0.003 && !track.feat[si]) { run++; if (run > bestLen) { bestLen = run; bestI = si; } } else run = 0; }
@@ -496,13 +507,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
       for (var bu = 0; bu < 3; bu++) { var bpx = base[0] + (bu - 1) * rr * 0.7, bpy = base[1] - rr * 0.4 - (bu === 1 ? rr * 0.3 : 0); var bg2 = g.createRadialGradient(bpx - rr * 0.3, bpy - rr * 0.3, 1, bpx, bpy, rr); bg2.addColorStop(0, '#8bc34a'); bg2.addColorStop(1, '#2e6b2a'); g.fillStyle = bg2; g.beginPath(); g.arc(bpx, bpy, rr, 0, 7); g.fill(); }
       return;
     }
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(base[0] + rr * 0.5, base[1] + rr * 0.2, rr * 1.05, rr * 0.6, 0, 0, 7); g.fill();
-    g.strokeStyle = '#5a3d22'; g.lineWidth = Math.max(1.5, rr * 0.18); g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(topp[0], topp[1]); g.stroke();
-    var tg = g.createRadialGradient(topp[0] - rr * 0.35, topp[1] - rr * 0.4, rr * 0.1, topp[0], topp[1], rr);
-    var autumn = tr[4] > 0.86, hl = autumn ? (tr[4] > 0.93 ? '#ffb74d' : '#e57373') : '#7cc45a', md = autumn ? (tr[4] > 0.93 ? '#e65100' : '#b23a2a') : '#2f7a2c';
-    tg.addColorStop(0, hl); tg.addColorStop(0.6, md); tg.addColorStop(1, '#1b4d1d');
-    g.fillStyle = tg; g.beginPath(); g.arc(topp[0], topp[1], rr, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.stroke();
+    drawLeafyTree(g, base, topp, rr, tr[4], rnd);
   });
   // edificio de boxes al otro lado de la recta de la grada (caja 3D con ventanas)
   (function () {
@@ -565,16 +570,6 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     for (var i = 0; i < track.n; i++) {
       var straight = Math.abs(track.ck[i]) < 1e-6 && track.cz[i] < 0.003;
       run = straight ? run + 1 : 0;
-      if (straight && run % 4 === 0 && (i < s0 - 10 || i > s1 + 10)) {
-        [1, -1].forEach(function (sd) {
-          var off = sd * (TRACK_HALF + 0.3), e = edgePoint(track, i, off), e2 = edgePoint(track, i + 4, off);
-          if (distToTrack(track, e[0], e[1]) < TRACK_HALF + 0.26 || distToTrack(track, e2[0], e2[1]) < TRACK_HALF + 0.26) return;
-          var a0 = cam.p(e[0], e[1], 0), a1 = cam.p(e[0], e[1], 0.055), b0 = cam.p(e2[0], e2[1], 0), b1 = cam.p(e2[0], e2[1], 0.055);
-          g.fillStyle = 'rgba(200,210,220,0.13)'; polyPath(g, [a0, b0, b1, a1]); g.fill();
-          g.strokeStyle = 'rgba(210,215,222,0.55)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.moveTo((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2); g.lineTo((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2); g.stroke();
-          if (run % 8 === 0) { g.strokeStyle = '#5d646e'; g.lineWidth = Math.max(1, avg * 0.006); g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke(); }
-        });
-      }
       if (straight && run % 90 === 45) { // farola
         var sdl = ((i / 90) | 0) % 2 ? 1 : -1, ol = sdl * (TRACK_HALF + 0.36), el2 = edgePoint(track, i, ol);
         if (distToTrack(track, el2[0], el2[1]) > TRACK_HALF + 0.3) {
@@ -595,6 +590,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
       }
     }
   })();
+  drawSpectators(g, cam, track, avg, rnd, s0, s1);
   // vallas publicitarias en las rectas (marcas inventadas)
   var ADS = [['SLOTMAX', '#e10600', '#fff'], ['TURBO·GT', '#111', '#ffd54a'], ['PISTA 32', '#1e57b8', '#fff'], ['GRIP+', '#ffd54a', '#111'], ['VOLTIA', '#00a19b', '#fff'], ['CHISPA', '#ff7a00', '#111'], ['RACE OIL', '#2e7d32', '#fff']];
   var runA = 0, adk = 0;
@@ -964,10 +960,109 @@ function colorGrade(g, w, h, tod) {
   } else {
     // mañana: luz blanca, limpia y abundante
     g.globalCompositeOperation = 'soft-light';
-    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,246,225,0.5)'); gr.addColorStop(1, 'rgba(150,190,240,0.3)');
+    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,232,190,0.55)'); gr.addColorStop(1, 'rgba(160,195,235,0.25)'); // sol de mañana algo cálido
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'screen';
     g.fillStyle = 'rgba(255,252,240,0.07)'; g.fillRect(0, 0, w, h);
   }
   g.globalCompositeOperation = 'source-over';
+}
+
+// ===== Realismo de maqueta (v4.7) =====
+var GRASS_TILE = null, DIRT_TILE = null;
+function grassTile() {
+  if (GRASS_TILE) return GRASS_TILE;
+  var S = 192, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d'), r = seeded(4242);
+  g.fillStyle = '#4b8836'; g.fillRect(0, 0, S, S);
+  // manchas suaves de tono
+  for (var b = 0; b < 26; b++) { var x = r() * S, y = r() * S, rad = 12 + r() * 30, gg = g.createRadialGradient(x, y, 0, x, y, rad), dk = r() < 0.5; gg.addColorStop(0, dk ? 'rgba(30,80,25,0.35)' : 'rgba(140,190,80,0.28)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; for (var ox = -S; ox <= S; ox += S) for (var oy = -S; oy <= S; oy += S) g.fillRect(x - rad + ox, y - rad + oy, rad * 2, rad * 2); }
+  // briznas
+  var cols = ['#2d6a22', '#3a7d2c', '#4f9238', '#67a94a', '#86c160', '#9ccf72'];
+  for (var i = 0; i < 2600; i++) {
+    var x0 = r() * S, y0 = r() * S, l = 1.6 + r() * 3.2, a = -Math.PI / 2 + (r() - 0.5) * 1.1;
+    g.strokeStyle = cols[(r() * cols.length) | 0]; g.globalAlpha = 0.55 + r() * 0.45; g.lineWidth = 0.7 + r() * 0.6;
+    for (var ox2 = -S; ox2 <= S; ox2 += S) for (var oy2 = -S; oy2 <= S; oy2 += S) {
+      if (x0 + ox2 < -6 || x0 + ox2 > S + 6 || y0 + oy2 < -6 || y0 + oy2 > S + 6) continue;
+      g.beginPath(); g.moveTo(x0 + ox2, y0 + oy2); g.lineTo(x0 + ox2 + Math.cos(a) * l, y0 + oy2 + Math.sin(a) * l); g.stroke();
+    }
+  }
+  // florecillas y tréboles sueltos
+  g.globalAlpha = 1;
+  for (var f = 0; f < 40; f++) { g.fillStyle = r() < 0.6 ? 'rgba(255,255,230,0.8)' : 'rgba(255,220,80,0.8)'; g.fillRect(r() * S, r() * S, 1.2, 1.2); }
+  return (GRASS_TILE = c);
+}
+function dirtTile() {
+  if (DIRT_TILE) return DIRT_TILE;
+  var S = 128, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d'), r = seeded(777);
+  g.fillStyle = '#b89a6a'; g.fillRect(0, 0, S, S);
+  for (var b = 0; b < 18; b++) { var x = r() * S, y = r() * S, rad = 8 + r() * 22, gg = g.createRadialGradient(x, y, 0, x, y, rad); gg.addColorStop(0, r() < 0.5 ? 'rgba(120,90,50,0.35)' : 'rgba(225,205,160,0.35)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  for (var i = 0; i < 1400; i++) { var v = r(); g.fillStyle = v < 0.4 ? 'rgba(90,65,35,0.55)' : v < 0.75 ? 'rgba(235,220,185,0.6)' : 'rgba(150,130,105,0.7)'; var sz = 0.6 + r() * 1.6; g.fillRect(r() * S, r() * S, sz, sz); }
+  return (DIRT_TILE = c);
+}
+// árbol frondoso: varias copas superpuestas con luz arriba a la izquierda, sombra al suelo y tronco
+function drawLeafyTree(g, base, topp, rr, seedV, rnd) {
+  var autumn = seedV > 0.84, pal = autumn ? (seedV > 0.92 ? ['#ffcf6e', '#f08a24', '#a8460f'] : ['#ff8a65', '#d8432c', '#7e1f12']) : (seedV > 0.4 ? ['#a5d46a', '#4f9a35', '#1f5a1c'] : ['#93c95a', '#3f8a2e', '#184a17']);
+  // sombra proyectada
+  var sg = g.createRadialGradient(base[0] + rr * 0.7, base[1] + rr * 0.25, rr * 0.2, base[0] + rr * 0.7, base[1] + rr * 0.25, rr * 1.4);
+  sg.addColorStop(0, 'rgba(20,30,10,0.38)'); sg.addColorStop(1, 'rgba(20,30,10,0)');
+  g.fillStyle = sg; g.beginPath(); g.ellipse(base[0] + rr * 0.7, base[1] + rr * 0.25, rr * 1.4, rr * 0.75, 0, 0, 7); g.fill();
+  g.strokeStyle = '#5a3d22'; g.lineWidth = Math.max(1.5, rr * 0.16); g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(topp[0], topp[1] + rr * 0.3); g.stroke();
+  var blobs = [[0, 0, 1], [-0.45, 0.15, 0.68], [0.45, 0.12, 0.7], [-0.15, -0.38, 0.66], [0.25, -0.3, 0.6], [0.05, 0.35, 0.62]];
+  // capa oscura de fondo y luego copas con degradado
+  blobs.forEach(function (b) { g.fillStyle = pal[2]; g.beginPath(); g.arc(topp[0] + b[0] * rr, topp[1] + b[1] * rr + rr * 0.06, b[2] * rr * 0.98, 0, 7); g.fill(); });
+  blobs.forEach(function (b) {
+    var cx = topp[0] + b[0] * rr, cy = topp[1] + b[1] * rr, R = b[2] * rr * 0.92;
+    var lg = g.createRadialGradient(cx - R * 0.4, cy - R * 0.45, R * 0.05, cx, cy, R);
+    lg.addColorStop(0, pal[0]); lg.addColorStop(0.55, pal[1]); lg.addColorStop(1, pal[2]);
+    g.fillStyle = lg; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  });
+  // hojas sueltas con brillo
+  for (var k = 0; k < 18; k++) { var a = rnd() * 6.28, d = Math.sqrt(rnd()) * rr * 0.9; g.fillStyle = rnd() < 0.55 ? 'rgba(255,255,220,0.22)' : 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(topp[0] + Math.cos(a) * d - rr * 0.1, topp[1] + Math.sin(a) * d * 0.9 - rr * 0.1, Math.max(0.8, rr * 0.08), 0, 7); g.fill(); }
+}
+// guardarraíl de acero por fuera del arcén
+function drawGuardrails(g, cam, track, avg, rnd) {
+  var off0 = TRACK_HALF + 0.21, zr0 = 0.012, zr1 = 0.028;
+  [1, -1].forEach(function (sd) {
+    var off = sd * off0;
+    for (var i = 0; i < track.n; i += 3) {
+      if (track.cz[i] > 0.005 || track.bank[i]) continue;
+      var i2 = Math.min(i + 3, track.n - 1), a = edgePoint(track, i, off), b = edgePoint(track, i2, off);
+      if (distToTrack(track, a[0], a[1]) < off0 - 0.02 || distToTrack(track, b[0], b[1]) < off0 - 0.02) continue;
+      var a0 = cam.p(a[0], a[1], 0), b0 = cam.p(b[0], b[1], 0), a1 = cam.p(a[0], a[1], zr0), b1 = cam.p(b[0], b[1], zr0), a2 = cam.p(a[0], a[1], zr1), b2 = cam.p(b[0], b[1], zr1);
+      // sombra en el césped
+      g.fillStyle = 'rgba(0,0,0,0.16)'; polyPath(g, [a0, b0, [b0[0] + 4, b0[1] + 3], [a0[0] + 4, a0[1] + 3]]); g.fill();
+      // postes
+      if (i % 9 === 0) { g.strokeStyle = '#4c535c'; g.lineWidth = Math.max(1, avg * 0.007); g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a2[0], a2[1]); g.stroke(); }
+      // bionda: banda con brillo arriba y canto oscuro abajo
+      g.fillStyle = '#aeb6bf'; polyPath(g, [a1, b1, b2, a2]); g.fill();
+      g.strokeStyle = '#eef2f5'; g.lineWidth = Math.max(0.8, avg * 0.005); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+      g.strokeStyle = 'rgba(60,66,74,0.6)'; g.lineWidth = Math.max(0.6, avg * 0.003); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke();
+    }
+  });
+}
+// público de pie junto al guardarraíl en las rectas (fuera de la grada)
+function drawSpectators(g, cam, track, avg, rnd, s0, s1) {
+  var run = 0, groups = 0, max = Math.min(14, 3 + track.n / 250);
+  var shirts = ['#e53935', '#1e88e5', '#fdd835', '#fafafa', '#43a047', '#ff7043', '#8e24aa', '#263238', '#00acc1'];
+  var skins = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+  for (var i = 0; i < track.n && groups < max; i++) {
+    var straight = Math.abs(track.ck[i]) < 1e-6 && track.cz[i] < 0.003;
+    run = straight ? run + 1 : 0;
+    if (run !== 60 || (i > s0 - 20 && i < s1 + 20)) continue;
+    var sd = rnd() < 0.5 ? 1 : -1, off = sd * (TRACK_HALF + 0.27);
+    var e = edgePoint(track, i, off); if (distToTrack(track, e[0], e[1]) < TRACK_HALF + 0.22) continue;
+    groups++;
+    var n = 3 + ((rnd() * 6) | 0), hr = Math.max(1.3, avg * 0.008);
+    var people = [];
+    for (var k = 0; k < n; k++) { var ii = i - 25 + ((rnd() * 50) | 0), oo = off + sd * rnd() * 0.06, ep = edgePoint(track, Math.max(0, Math.min(track.n - 1, ii)), oo); people.push(ep); }
+    people.sort(function (A, B) { return cam.p(A[0], A[1], 0)[1] - cam.p(B[0], B[1], 0)[1]; });
+    people.forEach(function (ep) {
+      var f = cam.p(ep[0], ep[1], 0), h = cam.p(ep[0], ep[1], 0.03);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(f[0] + hr * 1.2, f[1] + hr * 0.4, hr * 1.4, hr * 0.6, 0, 0, 7); g.fill();
+      g.strokeStyle = '#2f3540'; g.lineWidth = hr * 0.8; g.beginPath(); g.moveTo(f[0] - hr * 0.35, f[1]); g.lineTo(f[0] - hr * 0.2, (f[1] + h[1]) / 2); g.moveTo(f[0] + hr * 0.35, f[1]); g.lineTo(f[0] + hr * 0.2, (f[1] + h[1]) / 2); g.stroke();
+      g.fillStyle = shirts[(rnd() * shirts.length) | 0]; rrect(g, h[0] - hr * 0.8, h[1], hr * 1.6, (f[1] - h[1]) * 0.55, hr * 0.4); g.fill();
+      g.fillStyle = skins[(rnd() * skins.length) | 0]; g.beginPath(); g.arc(h[0], h[1] - hr * 0.55, hr * 0.62, 0, 7); g.fill();
+      if (rnd() < 0.3) { g.fillStyle = ['#d32f2f', '#1565c0', '#fbc02d', '#111'][(rnd() * 4) | 0]; g.fillRect(h[0] - hr * 0.65, h[1] - hr * 1.15, hr * 1.3, hr * 0.38); }
+    });
+  }
 }

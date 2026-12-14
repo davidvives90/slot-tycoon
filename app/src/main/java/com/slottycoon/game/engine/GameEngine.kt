@@ -52,7 +52,8 @@ class GameEngine {
 
     fun open(screen: NativeScreen) {
         val prev = _screen.value
-        if (screen == NativeScreen.SHOP && prev != null && prev != NativeScreen.SHOP) shopReturn = prev
+        // desde la puesta a punto no se cambia el regreso del taller: si no, taller y reglajes se devolvían el uno al otro sin fin
+        if (screen == NativeScreen.SHOP && prev != null && prev != NativeScreen.SHOP && prev != NativeScreen.SETUP) shopReturn = prev
         if (prev != screen) icons.evictAll()
         _screen.value = screen
     }

@@ -335,6 +335,8 @@ select,input#nm,textarea,.search{background:#fff;color:var(--chalk);border-color
 .secs b{background:#E1E8F0;color:#33445C}
 .sb.cur{border-color:var(--red);color:var(--ink);box-shadow:0 0 0 1px var(--red) inset}
 #trapTag{position:absolute;right:8px;top:196px;z-index:4;background:#fff;color:#0C1828;border:1px solid #D3DDE8;border-left:4px solid #E3141B;border-radius:8px;padding:4px 10px;font:700 12px var(--body);box-shadow:0 3px 10px rgba(12,24,40,.18);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}#trapTag.show{opacity:1;transform:none}#trapTag span{display:block;font-size:8.5px;letter-spacing:1.5px;color:#5D6F86}#trapTag b{font:900 20px var(--disp)}#trapTag i{font-style:normal;color:#fff;background:#8E3FD6;border-radius:4px;padding:0 4px;margin-left:4px;font-size:10px}
+#hList .tp{min-width:30px;text-align:right;color:#5D6F86;font-variant-numeric:tabular-nums}#hList .tp.best{color:#8E3FD6;font-weight:800}#hList .hd{font-size:8.5px;letter-spacing:.5px;color:#7A8BA0;padding-bottom:1px}#hList .hd .fl,#hList .hd .tp{color:#7A8BA0}
+#hList div{grid-template-columns:10px 70px 50px 38px 34px}
 </style>
 </head>
 <body>
@@ -677,62 +679,62 @@ var TRACKS = [
 // cls: clase permitida, model: id de coche (monomarca). lvl: fracción de potencial que usan los rivales.
 // skill: precisión de la IA (1 = al límite de agarre). prize: premio al 1º por carrera. bonus: premio al campeón.
 var CHAMPS = [
-  { id: 'ini', name: 'Copa Iniciación', cls: 'CLA', req: null, fee: 0, tracks: ['horquilla@1.36', 'ocho', 'judia', 'herradura@0.68', 'salon'], laps: 6, lvl: 0.15, skill: 0.89, prize: 450, bonus: 1200 },
-  { id: 'mini', name: 'Trofeo Mini Cooper', model: 0, req: 'ini', fee: 250, tracks: ['judia@1.26', 'puente8@1.58', 'ocho@1.29', 'salto@1.14', 'desvan@0.73', 'herradura@0.82'], laps: 7, lvl: 0.55, skill: 0.93, prize: 650, bonus: 2500 },
-  { id: 'clapro', name: 'Clásicos Pro', cls: 'CLA', req: 'ini', fee: 400, tracks: ['herradura@0.79', 'pasillo@0.85', 'desvan@0.70', 'serpiente@0.74', 'embudo@0.88', 'mesa@0.64'], laps: 7, lvl: 0.6, skill: 0.94, prize: 900, bonus: 3500 },
-  { id: 'cla_sm', name: 'Clásicos Sin Imán', cls: 'CLA', noMag: true, req: 'clapro', fee: 700, tracks: ['ovalo@1.27', 'judia@0.80', 'nieve@0.86', 'ocho@0.77', 'salon@0.77'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1200, bonus: 4200 },
-  { id: 'clio', name: 'Copa Clio', model: 12, req: 'clapro', fee: 900, tracks: ['judia@1.65', 'montana@2.26', 'desvan', 'anillo@0.87', 'salon@1.52'], laps: 7, lvl: 0.45, skill: 0.93, prize: 1500, bonus: 5000 },
-  { id: 'tcr', name: 'Turismos TCR', cls: 'TUR', req: 'clapro', fee: 1200, tracks: ['salon@1.57', 'pasillo@1.17', 'mesa@0.91', 'salto@1.55', 'desvan', 'anillo@0.90'], laps: 7, lvl: 0.4, skill: 0.93, prize: 1900, bonus: 6500 },
-  { id: 'leon', name: 'Copa León', model: 13, req: 'tcr', fee: 1600, tracks: ['herradura@1.22', 'embudo@1.41', 'anillo', 'mesa', 'serpiente@1.14'], laps: 8, lvl: 0.6, skill: 0.95, prize: 2400, bonus: 8000 },
-  { id: 'dtm', name: 'DTM Leyendas', cls: 'TUR', req: 'tcr', fee: 2200, tracks: ['mesa', 'cisne@1.13', 'nordschleife@0.87', 'granpremio@1.44', 'serpiente@1.15', 'monza@1.41'], laps: 8, lvl: 0.7, skill: 0.95, prize: 3000, bonus: 11000 },
-  { id: 'tur_sm', name: 'Turismos Sin Imán', cls: 'TUR', noMag: true, req: 'dtm', fee: 3000, tracks: ['herradura@0.80', 'nieve@1.35', 'ocho@1.19', 'salon@1.19', 'judia@1.25'], laps: 7, lvl: 0.7, skill: 0.95, prize: 4300, bonus: 15000 },
-  { id: 'grb', name: 'Rally Grupo B', cls: 'RAL', req: 'dtm', fee: 3200, tracks: ['desvan@1.35', 'salto@2.05', 'nordschleife', 'anillo@1.21', 'nieve@2.46'], laps: 7, lvl: 0.5, skill: 0.94, prize: 4200, bonus: 14000 },
-  { id: 'wrc', name: 'Mundial de Rally', cls: 'RAL', req: 'grb', fee: 4500, tracks: ['nordschleife@1.14', 'salto@2.15', 'mesa@1.28', 'nieve@2.61', 'anillo@1.28', 'serpiente@1.54'], laps: 8, lvl: 0.75, skill: 0.96, prize: 5600, bonus: 20000 },
-  { id: 'gtopen', name: 'GT Open', cls: 'GT', req: 'wrc', fee: 7000, tracks: ['mesa@1.74', 'cisne@1.89', 'anillo@1.73', 'monza@2.28', 'granpremio@2.49', 'nordschleife@1.55'], laps: 8, lvl: 0.5, skill: 0.95, prize: 8500, bonus: 30000 },
-  { id: 'gt_sm', name: 'GT Sin Imán', cls: 'GT', noMag: true, req: 'gtopen', fee: 10000, tracks: ['salon@2.23', 'embudo@1.90', 'herradura@1.58', 'pasillo@1.70'], laps: 8, lvl: 0.75, skill: 0.96, prize: 13000, bonus: 45000 },
-  { id: 'carrera', name: 'Porsche Carrera Cup', model: 40, req: 'gtopen', fee: 8000, tracks: ['anillo@1.80', 'granpremio@2.55', 'nordschleife@1.62', 'mesa@1.80', 'serpiente@2.22'], laps: 8, lvl: 0.7, skill: 0.96, prize: 9500, bonus: 34000 },
-  { id: 'ferrari', name: 'Ferrari Challenge', model: 41, req: 'gtopen', fee: 9000, tracks: ['monza@2.34', 'embudo@2.57', 'mesa@1.81', 'anillo@1.80', 'nordschleife@1.61'], laps: 8, lvl: 0.7, skill: 0.96, prize: 10500, bonus: 38000 },
-  { id: 'lambo', name: 'Lamborghini Super Trofeo', model: 42, req: 'gtopen', fee: 9000, tracks: ['nordschleife@1.61', 'serpiente@2.17', 'granpremio@2.56', 'anillo@1.79', 'monza@2.33'], laps: 8, lvl: 0.75, skill: 0.965, prize: 10500, bonus: 38000 },
-  { id: 'gtwc', name: 'GT World Challenge', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['nordschleife@1.65', 'monza@2.35', 'mesa@1.83', 'anillo@1.83', 'serpiente@2.25'], laps: 12, tank: 7, lvl: 0.85, skill: 0.97, prize: 14000, bonus: 50000 },
-  { id: 'lemans', name: 'Leyendas de Le Mans', cls: 'PRO', req: 'gtwc', fee: 18000, tracks: ['monza@3.00', 'mesa@2.42', 'nordschleife@2.20', 'anillo@2.42', 'granpremio@3.38'], laps: 12, tank: 7, lvl: 0.6, skill: 0.96, prize: 22000, bonus: 80000 },
-  { id: 'pro_sm', name: 'Leyendas Sin Imán', cls: 'PRO', noMag: true, req: 'lemans', fee: 22000, tracks: ['herradura@2.28', 'embudo@2.72', 'judia@3.33', 'salon@3.12'], laps: 8, lvl: 0.7, skill: 0.965, prize: 30000, bonus: 100000 },
-  { id: 'wec', name: 'Hypercar WEC', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['nordschleife@2.32', 'pasillo@3.05', 'monza@3.14', 'anillo@2.56', 'mesa@2.55', 'serpiente@3.21'], laps: 14, tank: 8, lvl: 0.85, skill: 0.97, prize: 30000, bonus: 110000 },
-  { id: 'fclas', name: 'Fórmula Clásica', cls: 'F', req: 'wec', fee: 35000, tracks: ['monza@3.60', 'anillo@3.02', 'nordschleife@2.75', 'mesa@3.02'], laps: 10, lvl: 0.7, skill: 0.97, prize: 42000, bonus: 150000 },
-  { id: 'f_sm', name: 'Fórmula Vintage Sin Imán', cls: 'F', noMag: true, req: 'fclas', fee: 40000, tracks: ['judia@3.60', 'embudo@3.41', 'salon@3.60', 'herradura@2.90', 'ocho@3.60'], laps: 8, lvl: 0.75, skill: 0.97, prize: 55000, bonus: 200000 },
-  { id: 'f1', name: 'Gran Premio Mundial', cls: 'F', req: 'fclas', fee: 50000, tracks: ['nordschleife@2.83', 'monza@3.60', 'granpremio@3.60', 'cisne@3.23', 'mesa@3.10', 'embudo@3.60', 'anillo@3.10', 'serpiente@3.60'], laps: 12, tank: 7, lvl: 0.9, skill: 0.975, prize: 60000, bonus: 300000 }
+  { id: 'ini', name: 'Copa Iniciación', cls: 'CLA', req: null, fee: 0, tracks: ['horquilla@1.43', 'ocho@1.16', 'judia@1.12', 'herradura@0.72', 'salon'], laps: 6, lvl: 0.15, skill: 0.89, prize: 450, bonus: 1200 },
+  { id: 'mini', name: 'Trofeo Mini Cooper', model: 0, req: 'ini', fee: 250, tracks: ['judia@1.31', 'puente8@1.71', 'ocho@1.37', 'salto@1.18', 'desvan@0.77', 'herradura@0.87'], laps: 7, lvl: 0.55, skill: 0.93, prize: 650, bonus: 2500 },
+  { id: 'clapro', name: 'Clásicos Pro', cls: 'CLA', req: 'ini', fee: 400, tracks: ['herradura@0.83', 'pasillo@0.86', 'desvan@0.74', 'serpiente@0.77', 'embudo', 'mesa@0.66'], laps: 7, lvl: 0.6, skill: 0.94, prize: 900, bonus: 3500 },
+  { id: 'cla_sm', name: 'Clásicos Sin Imán', cls: 'CLA', noMag: true, req: 'clapro', fee: 700, tracks: ['ovalo@1.29', 'judia@0.84', 'nieve@0.88', 'ocho@0.84', 'salon@0.79'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1200, bonus: 4200 },
+  { id: 'clio', name: 'Copa Clio', model: 12, req: 'clapro', fee: 900, tracks: ['judia@1.72', 'montana@2.39', 'desvan', 'anillo@0.91', 'salon@1.57'], laps: 7, lvl: 0.45, skill: 0.93, prize: 1500, bonus: 5000 },
+  { id: 'tcr', name: 'Turismos TCR', cls: 'TUR', req: 'clapro', fee: 1200, tracks: ['salon@1.62', 'pasillo@1.20', 'mesa', 'salto@1.62', 'desvan', 'anillo'], laps: 7, lvl: 0.4, skill: 0.93, prize: 1900, bonus: 6500 },
+  { id: 'leon', name: 'Copa León', model: 13, req: 'tcr', fee: 1600, tracks: ['herradura@1.29', 'embudo@1.47', 'anillo', 'mesa', 'serpiente@1.21'], laps: 8, lvl: 0.6, skill: 0.95, prize: 2400, bonus: 8000 },
+  { id: 'dtm', name: 'DTM Leyendas', cls: 'TUR', req: 'tcr', fee: 2200, tracks: ['mesa', 'cisne@1.16', 'nordschleife', 'granpremio@1.49', 'serpiente@1.21', 'monza@1.42'], laps: 8, lvl: 0.7, skill: 0.95, prize: 3000, bonus: 11000 },
+  { id: 'tur_sm', name: 'Turismos Sin Imán', cls: 'TUR', noMag: true, req: 'dtm', fee: 3000, tracks: ['herradura@0.85', 'nieve@1.42', 'ocho@1.30', 'salon@1.25', 'judia@1.33'], laps: 7, lvl: 0.7, skill: 0.95, prize: 4300, bonus: 15000 },
+  { id: 'grb', name: 'Rally Grupo B', cls: 'RAL', req: 'dtm', fee: 3200, tracks: ['desvan@1.41', 'salto@2.12', 'nordschleife@1.12', 'anillo@1.26', 'nieve@2.50'], laps: 7, lvl: 0.5, skill: 0.94, prize: 4200, bonus: 14000 },
+  { id: 'wrc', name: 'Mundial de Rally', cls: 'RAL', req: 'grb', fee: 4500, tracks: ['nordschleife@1.19', 'salto@2.21', 'mesa@1.33', 'nieve@2.64', 'anillo@1.33', 'serpiente@1.63'], laps: 8, lvl: 0.75, skill: 0.96, prize: 5600, bonus: 20000 },
+  { id: 'gtopen', name: 'GT Open', cls: 'GT', req: 'wrc', fee: 7000, tracks: ['mesa@1.81', 'cisne@1.93', 'anillo@1.81', 'monza@2.15', 'granpremio@2.57', 'nordschleife@1.63'], laps: 8, lvl: 0.5, skill: 0.95, prize: 8500, bonus: 30000 },
+  { id: 'gt_sm', name: 'GT Sin Imán', cls: 'GT', noMag: true, req: 'gtopen', fee: 10000, tracks: ['salon@2.35', 'embudo@2.01', 'herradura@1.69', 'pasillo@1.76'], laps: 8, lvl: 0.75, skill: 0.96, prize: 13000, bonus: 45000 },
+  { id: 'carrera', name: 'Porsche Carrera Cup', model: 40, req: 'gtopen', fee: 8000, tracks: ['anillo@1.87', 'granpremio@2.62', 'nordschleife@1.69', 'mesa@1.87', 'serpiente@2.36'], laps: 8, lvl: 0.7, skill: 0.96, prize: 9500, bonus: 34000 },
+  { id: 'ferrari', name: 'Ferrari Challenge', model: 41, req: 'gtopen', fee: 9000, tracks: ['monza@2.21', 'embudo@2.66', 'mesa@1.88', 'anillo@1.88', 'nordschleife@1.69'], laps: 8, lvl: 0.7, skill: 0.96, prize: 10500, bonus: 38000 },
+  { id: 'lambo', name: 'Lamborghini Super Trofeo', model: 42, req: 'gtopen', fee: 9000, tracks: ['nordschleife@1.68', 'serpiente@2.32', 'granpremio@2.64', 'anillo@1.87', 'monza@2.19'], laps: 8, lvl: 0.75, skill: 0.965, prize: 10500, bonus: 38000 },
+  { id: 'gtwc', name: 'GT World Challenge', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['nordschleife@1.72', 'monza@2.21', 'mesa@1.90', 'anillo@1.90', 'serpiente@2.39'], laps: 12, tank: 7, lvl: 0.85, skill: 0.97, prize: 14000, bonus: 50000 },
+  { id: 'lemans', name: 'Leyendas de Le Mans', cls: 'PRO', req: 'gtwc', fee: 18000, tracks: ['monza@2.81', 'mesa@2.46', 'nordschleife@2.28', 'anillo@2.49', 'granpremio@3.29'], laps: 12, tank: 7, lvl: 0.6, skill: 0.96, prize: 22000, bonus: 80000 },
+  { id: 'pro_sm', name: 'Leyendas Sin Imán', cls: 'PRO', noMag: true, req: 'lemans', fee: 22000, tracks: ['herradura@2.44', 'embudo@2.78', 'judia@3.28', 'salon@3.13'], laps: 8, lvl: 0.7, skill: 0.965, prize: 30000, bonus: 100000 },
+  { id: 'wec', name: 'Hypercar WEC', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['nordschleife@2.40', 'pasillo@2.97', 'monza@2.94', 'anillo@2.62', 'mesa@2.58', 'serpiente@3.22'], laps: 14, tank: 8, lvl: 0.85, skill: 0.97, prize: 30000, bonus: 110000 },
+  { id: 'fclas', name: 'Fórmula Clásica', cls: 'F', req: 'wec', fee: 35000, tracks: ['monza@3.43', 'anillo@2.93', 'nordschleife@2.84', 'mesa@2.96'], laps: 10, lvl: 0.7, skill: 0.97, prize: 42000, bonus: 150000 },
+  { id: 'f_sm', name: 'Fórmula Vintage Sin Imán', cls: 'F', noMag: true, req: 'fclas', fee: 40000, tracks: ['judia@3.60', 'embudo@3.41', 'salon@3.60', 'herradura@3.09', 'ocho@3.60'], laps: 8, lvl: 0.75, skill: 0.97, prize: 55000, bonus: 200000 },
+  { id: 'f1', name: 'Gran Premio Mundial', cls: 'F', req: 'fclas', fee: 50000, tracks: ['nordschleife@2.88', 'monza@3.44', 'granpremio@3.60', 'cisne@3.15', 'mesa@3.03', 'embudo@3.60', 'anillo@3.00', 'serpiente@3.60'], laps: 12, tank: 7, lvl: 0.9, skill: 0.975, prize: 60000, bonus: 300000 }
 ,
   // ----- Copas temáticas -----
-  { id: 'vel_cla', cup: 'vel', name: 'Copa Velocidad Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['superoval', 'autodromo', 'monza', 'pasillo@0.82', 'trioval@1.17'], laps: 7, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
-  { id: 'tec_cla', cup: 'tec', name: 'Copa Técnica Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['laberinto@1.18', 'horquilla@1.49', 'montecarlo@0.66', 'embudo@0.84', 'salon'], laps: 6, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
-  { id: 'ral_cla', cup: 'ral', name: 'Copa Rally Clásicos', cls: 'CLA', req: 'clapro', fee: 600, tracks: ['tobogan', 'safari', 'salto', 'nieve@1.32', 'desvan@0.70'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1100, bonus: 4000 },
-  { id: 'vel_tur', cup: 'vel', name: 'Copa Velocidad Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['superoval@1.56', 'trioval@1.73', 'autodromo@1.61', 'monza@1.39', 'pasillo@1.24'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
-  { id: 'tec_tur', cup: 'tec', name: 'Copa Técnica Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['laberinto@1.84', 'montecarlo', 'horquilla@2.23', 'embudo@1.36', 'granpremio@1.38'], laps: 7, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
-  { id: 'ral_ral', cup: 'ral', name: 'Copa Rally Mundial', cls: 'RAL', req: 'grb', fee: 4000, tracks: ['tobogan@1.94', 'safari@2.11', 'salto@2.09', 'nieve@2.53', 'serpiente@1.48', 'granpremio@1.81'], laps: 7, lvl: 0.65, skill: 0.95, prize: 5000, bonus: 17000 },
-  { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan@1.41', 'safari@1.48', 'nieve@1.76', 'salto@1.54'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
-  { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.57', 'trioval@2.88', 'autodromo@2.88', 'monza@2.31', 'pasillo@2.18'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
-  { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.56'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
+  { id: 'vel_cla', cup: 'vel', name: 'Copa Velocidad Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['superoval', 'autodromo', 'monza', 'pasillo@0.84', 'trioval@1.19'], laps: 7, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
+  { id: 'tec_cla', cup: 'tec', name: 'Copa Técnica Clásicos', cls: 'CLA', req: 'ini', fee: 350, tracks: ['laberinto@1.24', 'horquilla@1.56', 'montecarlo@0.54', 'embudo@0.87', 'salon@1.13'], laps: 6, lvl: 0.45, skill: 0.92, prize: 750, bonus: 2800 },
+  { id: 'ral_cla', cup: 'ral', name: 'Copa Rally Clásicos', cls: 'CLA', req: 'clapro', fee: 600, tracks: ['tobogan', 'safari', 'salto@1.16', 'nieve@1.36', 'desvan@0.74'], laps: 6, lvl: 0.6, skill: 0.93, prize: 1100, bonus: 4000 },
+  { id: 'vel_tur', cup: 'vel', name: 'Copa Velocidad Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['superoval@1.57', 'trioval@1.76', 'autodromo@1.67', 'monza@1.40', 'pasillo@1.27'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
+  { id: 'tec_tur', cup: 'tec', name: 'Copa Técnica Turismos', cls: 'TUR', req: 'tcr', fee: 1600, tracks: ['laberinto@1.95', 'montecarlo@1.17', 'horquilla@2.34', 'embudo@1.43', 'granpremio@1.44'], laps: 7, lvl: 0.55, skill: 0.94, prize: 2400, bonus: 8500 },
+  { id: 'ral_ral', cup: 'ral', name: 'Copa Rally Mundial', cls: 'RAL', req: 'grb', fee: 4000, tracks: ['tobogan@2.00', 'safari@2.17', 'salto@2.16', 'nieve@2.56', 'serpiente@1.57', 'granpremio@1.87'], laps: 7, lvl: 0.65, skill: 0.95, prize: 5000, bonus: 17000 },
+  { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan@1.48', 'safari@1.54', 'nieve@1.85', 'salto@1.62'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
+  { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.42', 'trioval@2.72', 'autodromo@2.75', 'monza@2.17', 'pasillo@2.15'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
+  { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.48'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
   // ----- Digital (Advance): 8 coches, 2 carriles, cambios de carril -----
-  { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin@0.85', 'd_sierra@0.71', 'd_ciudad@0.63', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
-  { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra@1.14', 'd_costa@1.32', 'd_gran@1.22', 'd_ciudad'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
-  { id: 'dig_gt', cup: 'dig', digital: true, name: 'Digital GT', cls: 'GT', req: 'gtopen', fee: 5500, tracks: ['d_gran@2.25', 'd_costa@2.41', 'd_sierra@2.24', 'd_ocho@2.73'], laps: 9, lvl: 0.7, skill: 0.96, prize: 12500, bonus: 44000 },
+  { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin', 'd_sierra@0.75', 'd_ciudad@0.65', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
+  { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra@1.23', 'd_costa@1.40', 'd_gran@1.29', 'd_ciudad@1.14'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
+  { id: 'dig_gt', cup: 'dig', digital: true, name: 'Digital GT', cls: 'GT', req: 'gtopen', fee: 5500, tracks: ['d_gran@2.33', 'd_costa@2.33', 'd_sierra@2.39', 'd_ocho@2.71'], laps: 9, lvl: 0.7, skill: 0.96, prize: 12500, bonus: 44000 },
   { id: 'dig_f', cup: 'dig', digital: true, name: 'Digital Fórmula', cls: 'F', req: 'fclas', fee: 24000, tracks: ['d_gran@3.60', 'd_costa@3.60', 'd_sierra@3.60'], laps: 10, lvl: 0.8, skill: 0.97, prize: 55000, bonus: 200000 },
   // ----- Clases nuevas -----
-  { id: 'kart', cup: 'tec', name: 'Copa Karting', cls: 'KART', req: null, fee: 0, tracks: ['kartodromo@0.71', 'laberinto@1.56', 'montecarlo', 'herradura', 'judia@1.50'], laps: 7, lvl: 0.2, skill: 0.9, prize: 520, bonus: 1700 },
-  { id: 'kart_kz', cup: 'tec', name: 'Karting KZ Pro', cls: 'KART', req: 'kart', fee: 450, tracks: ['kartodromo@0.80', 'montecarlo', 'embudo@1.26', 'judia@1.64', 'herradura'], laps: 8, lvl: 0.6, skill: 0.94, prize: 950, bonus: 3600 },
-  { id: 'cam', cup: 'vel', name: 'Campeonato de Camiones', cls: 'CAM', req: 'tcr', fee: 2400, tracks: ['superoval@1.33', 'autodromo@1.29', 'mesa@0.75', 'pasillo', 'peralte@1.90'], laps: 7, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 12000 },
-  { id: 'raid', cup: 'ral', name: 'Rally Raid Dakar', cls: 'RAID', req: 'grb', fee: 5200, tracks: ['dakar@1.54', 'baja@1.76', 'tobogan@1.76', 'safari@1.91', 'salto@1.90'], laps: 6, lvl: 0.6, skill: 0.95, prize: 6200, bonus: 21000 },
-  { id: 'dig_end', cup: 'dig', digital: true, name: 'Digital Resistencia (3 min)', cls: 'GT', req: 'gtopen', fee: 6500, tracks: ['d_curvas@2.57', 'd_gran@2.25', 'd_costa@2.41'], laps: 999, timed: 180, tank: 6, lvl: 0.7, skill: 0.96, prize: 15000, bonus: 52000 },
+  { id: 'kart', cup: 'tec', name: 'Copa Karting', cls: 'KART', req: null, fee: 0, tracks: ['kartodromo@0.65', 'laberinto@1.64', 'montecarlo', 'herradura', 'judia@1.56'], laps: 7, lvl: 0.2, skill: 0.9, prize: 520, bonus: 1700 },
+  { id: 'kart_kz', cup: 'tec', name: 'Karting KZ Pro', cls: 'KART', req: 'kart', fee: 450, tracks: ['kartodromo@0.76', 'montecarlo', 'embudo@1.31', 'judia@1.70', 'herradura@1.15'], laps: 8, lvl: 0.6, skill: 0.94, prize: 950, bonus: 3600 },
+  { id: 'cam', cup: 'vel', name: 'Campeonato de Camiones', cls: 'CAM', req: 'tcr', fee: 2400, tracks: ['superoval@1.35', 'autodromo@1.35', 'mesa@0.79', 'pasillo', 'peralte@1.99'], laps: 7, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 12000 },
+  { id: 'raid', cup: 'ral', name: 'Rally Raid Dakar', cls: 'RAID', req: 'grb', fee: 5200, tracks: ['dakar@1.61', 'baja@1.84', 'tobogan@1.80', 'safari@1.97', 'salto@1.96'], laps: 6, lvl: 0.6, skill: 0.95, prize: 6200, bonus: 21000 },
+  { id: 'dig_end', cup: 'dig', digital: true, name: 'Digital Resistencia (3 min)', cls: 'GT', req: 'gtopen', fee: 6500, tracks: ['d_curvas@2.61', 'd_gran@2.33', 'd_costa@2.33'], laps: 999, timed: 180, tank: 6, lvl: 0.7, skill: 0.96, prize: 15000, bonus: 52000 },
   // ---- Circuitos del mundo (Scalextric Digital, 8 coches) ----
-  { id: 'w_cla', cup: 'real', digital: true, name: 'Históricos Europeos', cls: 'CLA', req: 'clapro', fee: 700, tracks: ['r_monza@0.36', 'r_spa@0.36', 'r_nurburgring@0.36', 'r_brandshatch@0.46', 'r_zandvoort@0.36', 'r_monaco@0.36'], laps: 3, lvl: 0.5, skill: 0.93, prize: 950, bonus: 3600 },
-  { id: 'w_esp', cup: 'real', digital: true, name: 'Campeonato de España', cls: 'CLA', req: 'w_cla', fee: 900, tracks: ['r_jarama@0.48', 'r_jerez@0.39', 'r_valencia@0.38', 'r_aragon@0.36', 'r_barcelona@0.36', 'r_madring@0.36'], laps: 3, lvl: 0.6, skill: 0.94, prize: 1150, bonus: 4300 },
-  { id: 'w_tur', cup: 'real', digital: true, name: 'Turismos: Gira Europea', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['r_hockenheim@0.75', 'r_estoril@0.62', 'r_hungaroring@0.65', 'r_redbullring@0.57', 'r_imola@0.55', 'r_magnycours@0.36'], laps: 3, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 13000 },
-  { id: 'w_tur2', cup: 'real', digital: true, name: 'Turismos: Gira Mundial', cls: 'TUR', req: 'w_tur', fee: 3000, tracks: ['r_macau@0.41', 'r_bathurst@0.36', 'r_longbeach', 'r_buenosaires@0.42', 'r_istanbul@0.44', 'r_sochi@0.36'], laps: 3, lvl: 0.65, skill: 0.95, prize: 4200, bonus: 16000 },
-  { id: 'w_gt', cup: 'real', digital: true, name: 'GT Mundial', cls: 'GT', req: 'gtopen', fee: 8000, tracks: ['r_spa@0.60', 'r_suzuka@0.36', 'r_bathurst@0.66', 'r_lagunaseca@2.18', 'r_paulricard@0.83', 'r_nurburgring@0.89', 'r_mugello@0.54'], laps: 3, lvl: 0.6, skill: 0.95, prize: 12500, bonus: 48000 },
-  { id: 'w_gt2', cup: 'real', digital: true, name: 'GT América', cls: 'GT', req: 'w_gt', fee: 9000, tracks: ['r_cota', 'r_watkinsglen@0.91', 'r_indianapolis@1.42', 'r_lagunaseca@2.22', 'r_miami@0.82', 'r_lasvegas@0.79', 'r_mexico@1.34'], laps: 3, lvl: 0.7, skill: 0.96, prize: 13500, bonus: 52000 },
-  { id: 'w_pro', cup: 'real', digital: true, name: 'Resistencia Mundial', cls: 'PRO', req: 'lemans', fee: 22000, tracks: ['r_cota@1.34', 'r_spa@0.89', 'r_lemans@0.37', 'r_suzuka@0.36', 'r_bahrain@1.39', 'r_losail', 'r_monza@1.26'], laps: 2, lvl: 0.65, skill: 0.96, prize: 27000, bonus: 100000 },
-  { id: 'w_f1', cup: 'real', digital: true, name: 'Mundial de Fórmula (I)', cls: 'F', req: 'fclas', fee: 40000, tracks: ['r_bahrain@1.72', 'r_jeddah', 'r_albertpark@1.43', 'r_suzuka@0.40', 'r_shanghai@0.70', 'r_miami@1.43', 'r_imola@1.77', 'r_monaco@1.11', 'r_montreal@2.37', 'r_barcelona@1.47', 'r_redbullring@1.89', 'r_silverstone@1.49'], laps: 3, lvl: 0.65, skill: 0.96, prize: 42000, bonus: 160000 },
-  { id: 'w_f2', cup: 'real', digital: true, name: 'Mundial de Fórmula (II)', cls: 'F', req: 'w_f1', fee: 45000, tracks: ['r_hungaroring@2.29', 'r_spa@1.14', 'r_zandvoort@2.10', 'r_monza@1.55', 'r_baku@1.45', 'r_singapore@1.53', 'r_cota@1.70', 'r_mexico@2.24', 'r_interlagos@2.13', 'r_lasvegas@1.37', 'r_losail@1.36', 'r_yasmarina@1.54'], laps: 3, lvl: 0.75, skill: 0.97, prize: 48000, bonus: 185000 },
-  { id: 'w_fcl', cup: 'real', digital: true, name: 'Leyendas de la Fórmula', cls: 'F', req: 'fclas', fee: 36000, tracks: ['r_kyalami@0.89', 'r_jacarepagua@1.49', 'r_buenosaires@1.45', 'r_estoril@2.06', 'r_magnycours', 'r_hockenheim@2.36', 'r_sepang@1.72', 'r_istanbul@1.56'], laps: 3, lvl: 0.6, skill: 0.95, prize: 44000, bonus: 160000 }
+  { id: 'w_cla', cup: 'real', digital: true, name: 'Históricos Europeos', cls: 'CLA', req: 'clapro', fee: 700, tracks: ['r_monza@0.36', 'r_nurburgring@0.36', 'r_brandshatch@0.37', 'r_zandvoort@0.61', 'r_monaco@0.36'], laps: 3, lvl: 0.5, skill: 0.93, prize: 950, bonus: 3600 },
+  { id: 'w_esp', cup: 'real', digital: true, name: 'Campeonato de España', cls: 'CLA', req: 'w_cla', fee: 900, tracks: ['r_jarama', 'r_valencia@0.36', 'r_barcelona@0.36', 'r_madring@0.36'], laps: 3, lvl: 0.6, skill: 0.94, prize: 1150, bonus: 4300 },
+  { id: 'w_tur', cup: 'real', digital: true, name: 'Turismos: Gira Europea', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['r_hockenheim@0.76', 'r_estoril@0.66', 'r_hungaroring@0.60', 'r_redbullring@0.51', 'r_imola@0.55', 'r_magnycours@0.52'], laps: 3, lvl: 0.55, skill: 0.94, prize: 3400, bonus: 13000 },
+  { id: 'w_tur2', cup: 'real', digital: true, name: 'Turismos: Gira Mundial', cls: 'TUR', req: 'w_tur', fee: 3000, tracks: ['r_macau@0.44', 'r_bathurst@0.36', 'r_longbeach', 'r_buenosaires@0.37', 'r_istanbul@0.42', 'r_sochi@0.36'], laps: 3, lvl: 0.65, skill: 0.95, prize: 4200, bonus: 16000 },
+  { id: 'w_gt', cup: 'real', digital: true, name: 'GT Mundial', cls: 'GT', req: 'gtopen', fee: 8000, tracks: ['r_spa@0.61', 'r_bathurst@0.72', 'r_lagunaseca@2.19', 'r_paulricard@0.88', 'r_nurburgring', 'r_mugello@0.50'], laps: 3, lvl: 0.6, skill: 0.95, prize: 12500, bonus: 48000 },
+  { id: 'w_gt2', cup: 'real', digital: true, name: 'GT América', cls: 'GT', req: 'w_gt', fee: 9000, tracks: ['r_cota', 'r_watkinsglen', 'r_indianapolis@1.44', 'r_lagunaseca@2.23', 'r_miami@0.87', 'r_lasvegas@0.83', 'r_mexico@1.37'], laps: 3, lvl: 0.7, skill: 0.96, prize: 13500, bonus: 52000 },
+  { id: 'w_pro', cup: 'real', digital: true, name: 'Resistencia Mundial', cls: 'PRO', req: 'lemans', fee: 22000, tracks: ['r_cota@1.40', 'r_spa@0.92', 'r_lemans@0.38', 'r_suzuka@0.36', 'r_bahrain@1.44', 'r_losail@1.13', 'r_monza@1.24'], laps: 2, lvl: 0.65, skill: 0.96, prize: 27000, bonus: 100000 },
+  { id: 'w_f1', cup: 'real', digital: true, name: 'Mundial de Fórmula (I)', cls: 'F', req: 'fclas', fee: 40000, tracks: ['r_bahrain@1.77', 'r_jeddah@1.09', 'r_albertpark@1.47', 'r_suzuka@0.42', 'r_shanghai@0.71', 'r_miami@1.50', 'r_imola@1.78', 'r_monaco@1.13', 'r_montreal@2.36', 'r_barcelona@1.55', 'r_redbullring@1.90', 'r_silverstone@1.51'], laps: 3, lvl: 0.65, skill: 0.96, prize: 42000, bonus: 160000 },
+  { id: 'w_f2', cup: 'real', digital: true, name: 'Mundial de Fórmula (II)', cls: 'F', req: 'w_f1', fee: 45000, tracks: ['r_hungaroring@2.33', 'r_spa@1.17', 'r_zandvoort@2.17', 'r_monza@1.52', 'r_baku@1.47', 'r_singapore@1.59', 'r_cota@1.77', 'r_mexico@2.26', 'r_interlagos@2.18', 'r_lasvegas@1.39', 'r_losail@1.44', 'r_yasmarina@1.61'], laps: 3, lvl: 0.75, skill: 0.97, prize: 48000, bonus: 185000 },
+  { id: 'w_fcl', cup: 'real', digital: true, name: 'Leyendas de la Fórmula', cls: 'F', req: 'fclas', fee: 36000, tracks: ['r_kyalami', 'r_jacarepagua@1.60', 'r_buenosaires@1.51', 'r_estoril@2.13', 'r_magnycours', 'r_hockenheim@2.38', 'r_sepang@1.85', 'r_istanbul@1.63'], laps: 3, lvl: 0.6, skill: 0.95, prize: 44000, bonus: 160000 }
 ];
 
 var RIVAL_NAMES = ['Toni "Chispas" Vidal', 'Marta Ferrer', 'Paco Trencillas', 'Lucía Ortega', 'Raúl "El Imán" Soler', 'Nuria Blasco',
@@ -745,7 +747,7 @@ var BONUS8 = [1, 0.5, 0.28, 0.12, 0, 0, 0, 0];
 var CAR_COLORS = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#ff7043', '#ab47bc', '#00acc1', '#f5f5f5'];
 var PRIZE_SPLIT = [1, 0.6, 0.35, 0.15];
 var BONUS_SPLIT = [1, 0.45, 0.2, 0];
-var LANE_OFFS = [0.15, 0.05, -0.05, -0.15]; // + = izquierda
+var LANE_OFFS = [0.1725, 0.0575, -0.0575, -0.1725]; // + = izquierda. v4.7: carriles un 15 % más separados
 var LANE_COLORS = ['#e53935', '#1e88e5', '#fdd835', '#43a047'];
 
 // ===== Rivales con carácter =====
@@ -804,7 +806,15 @@ var MOTORS = [
   { id: 'nsr-king21', brand: 'NSR', name: 'King EVO3 21K', rpm: 21400, tq: 350, can: 'L' }
 ];
 // motor que trae de serie cada clase
-var MOTOR_STOCK = { KART: 'sit-v12-19', CLA: 'sit-v12-19', TUR: 'nsr-shark20', CAM: 'nsr-babyking', RAL: 'ninco-nc6', RAID: 'nsr-babyking', GT: 'sit-v12-21', PRO: 'sit-flat6-205', F: 'policar-dfv' };
+var MOTOR_STOCK = { KART: 'sit-v12-19', CLA: 'sit-v12-19', TUR: 'nsr-shark20', CAM: 'nsr-babyking', RAL: 'sit-flat6-205', RAID: 'nsr-babyking', GT: 'sit-v12-21', PRO: 'sit-flat6-205', F: 'policar-dfv' };
+// v4.7: cada clase solo admite cuatro motores, de menos a más: un paso suave, uno equilibrado y dos tope (uno de punta, otro de par)
+var MOTOR_SETS = {
+  KART: ['nsr-shark20', 'sit-v123-215', 'nsr-shark25', 'nsr-babyking'], CLA: ['nsr-shark20', 'sit-v123-215', 'nsr-shark25', 'nsr-babyking'],
+  TUR: ['sit-flat6-205', 'sit-v123-29', 'nsr-babyking', 'sit-flat6rs-25'], CAM: ['ninco-nc6', 'sa-sprinter', 'nsr-shark32', 'nsr-king21'],
+  RAL: ['ninco-nc6', 'sa-sprinter', 'sit-boxer2', 'nsr-king21'], RAID: ['ninco-nc6', 'sa-sprinter', 'nsr-shark32', 'nsr-king21'],
+  GT: ['ts-mach21', 'sit-v123-29', 'ninco-nc6', 'sa-sprinter'], PRO: ['sit-flat6r-22', 'sit-flat6rs-25', 'nsr-shark32', 'sit-boxer2'],
+  F: ['sit-v12-21', 'sit-v12-23', 'sit-v123-25', 'sit-v123-29']
+};
 var MOTOR_TIER = 1.14; // cada «nivel» de potencial equivale a un 14 % más de potencia del motor
 function motorById(id) { for (var i = 0; i < MOTORS.length; i++) if (MOTORS[i].id === id) return MOTORS[i]; return null; }
 function motorStock(cls) { return motorById(MOTOR_STOCK[cls]); }
@@ -881,14 +891,17 @@ var REAL_TRACKS = [{id:'r_monza',name:'Monza',country:'Italia',km:5.77,real:true
   {id:'r_lagunaseca',name:'Laguna Seca',country:'EE. UU.',km:3.6,real:true,digital:true,segs:[['S',0.7042],['T',27.5252,1.5192],['S',0.16],['T',67.1663,0.3572],['S',0.08],['T',54.1623,0.6203],['S',0.2473],['T',-41.6335,0.6945],['S',0.08],['T',-63.4349,0.5567],['S',0.08],['T',-34.6952,1.1053],['S',0.3227],['T',-21.2974,1.6228],['S',0.08],['T',-78.7106,0.4696],['S',null],['T',44.7031,0.7409],['S',0.08],['T',-41.8202,1.0068],['S',0.08],['T',-42.2737,0.8274],['S',0.1287],['T',-20.3764,2.496],['S',0.08],['T',-32.9492,1.544],['S',null],['T',-14.5174,3.2],['S',0.3527],['T',-161.8485,0.32]]},
   {id:'r_macau',name:'Guía de Macao',country:'China',km:6.1,real:true,digital:true,segs:[['S',6.2143,{changer:true}],['T',5.7106,3.2],['S',null],['T',25.2532,3.2],['S',0.1848],['T',47.7263,1.5836],['S',0.1177],['T',56.3099,1.0891],['S',0.1484],['T',63.4349,0.703],['S',0.08],['T',-74.7449,0.4641],['S',0.1409],['T',-67.3801,0.743],['S',0.08],['T',78.6901,0.5066],['S',0.2639],['T',59.0362,0.8592],['S',0.08],['T',-59.0362,1.0005],['S',0.08],['T',56.3099,0.9703],['S',0.2989],['T',-56.3099,1.0891],['S',0.08],['T',56.3099,0.9396],['S',0.2582],['T',-22.6199,3.2],['S',0.1467],['T',37.875,1.7907],['S',0.3259],['T',10.3048,3.2],['S',0.3984],['T',41.8202,1.7979],['S',0.1276],['T',20.7723,3.2],['S',null],['T',-20.7723,3.2],['S',0.3992],['T',45,1.0027],['S',0.08],['T',56.3099,0.9256]]},
   {id:'r_longbeach',name:'Long Beach',country:'EE. UU.',km:3.17,real:true,digital:true,segs:[['S',0.08],['T',30.1414,0.4054],['S',0.2165],['T',18.4349,2.0067],['S',0.08],['T',-63.4349,0.4545],['S',0.2899],['T',56.3099,0.3676],['S',0.08],['T',33.6901,0.914],['S',null],['T',-56.3099,0.3676],['S',0.08],['T',-33.6901,0.914],['S',null],['T',-33.6901,0.6498],['S',0.08],['T',-56.3099,0.5171],['S',0.08],['T',-56.3099,0.4808],['S',0.08],['T',-33.6901,0.714],['S',0.6127],['T',45,0.593],['S',0.08],['T',45,0.7862],['S',0.08],['T',-53.1301,0.7238],['S',0.08],['T',-36.8699,0.9769],['S',0.1479],['T',30.9638,1.6158],['S',0.08],['T',-36.7566,1.1063],['S',0.5377],['T',-159.3486,0.32]]}];
-REAL_TRACKS.forEach(function (t) { TRACKS.push(t); });
+REAL_TRACKS.forEach(function (t) { t.digital = false; TRACKS.push(t); }); // v4.7: los circuitos del mundo pasan a 4 carriles
+// v4.7: el Scalextric digital (2 carriles) queda apartado por ahora
+TRACKS.forEach(function (t) { if (t.digital && !t.real) t.hidden = true; });
+CHAMPS.forEach(function (c) { if (c.cup === 'dig') c.hidden = true; else if (c.digital) c.digital = undefined; });
 
 // ===== SIMULACIÓN: construcción de circuitos, física slot, IA =====
 var SIM_DS = 0.01;
 var STRAIGHT = 1.32, CORNER = 0.86; // contraste recta/curva
 var OFF_TIME = 2.4; // tiempo hasta que el comisario devuelve el coche
 var SPEED = 0.66; // escala global de velocidad (vueltas 6-20 s) // paso de muestreo de la línea central (m)
-var TRACK_HALF_STD = 0.205, TRACK_HALF = 0.205; // TRACK_HALF se ajusta a la pista que se dibuja
+var TRACK_HALF_STD = 0.236, TRACK_HALF = 0.236; // TRACK_HALF se ajusta a la pista que se dibuja
 var DIG_HALF = 0.115, DIG_OFFS = [0.052, -0.052]; // pista digital: 2 carriles más juntos // medio ancho del asfalto
 
 function solveSegs(segs) {
@@ -919,7 +932,7 @@ function solveSegs(segs) {
   return { segs: out, endHeading: h };
 }
 
-var BRIDGE_H = 0.13;   // altura del puente (m)
+var BRIDGE_H = 0.1;    // altura del puente (m), con rampas largas y suaves
 var Z_SPLIT = 0.035;   // por encima de esta altura se dibuja en la capa superior
 function smooth01(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
 
@@ -937,7 +950,7 @@ function buildTrack(def) {
       var u = (i + 0.5) / n;
       cx.push(x); cy.push(y); ch.push(h); ck.push(k);
       var z = 0, g = 1, w = 1, f = '';
-      if (o.bridge) { z = BRIDGE_H * (u < 0.27 ? smooth01(u / 0.27) : u > 0.73 ? smooth01((1 - u) / 0.27) : 1); f = 'bridge'; }
+      if (o.bridge) { z = BRIDGE_H * (u < 0.42 ? smooth01(smooth01(u / 0.42)) : u > 0.58 ? smooth01(smooth01((1 - u) / 0.42)) : 1); f = 'bridge'; }
       if (o.hump) { z = 0.04 * Math.pow(Math.sin(Math.PI * u), 2); f = 'hump'; }
       if (o.slip) { g = 0.6; f = 'slip'; }
       if (o.skid) { g = 0.74; f = 'skid'; }
@@ -952,7 +965,7 @@ function buildTrack(def) {
       }
     }
     if (o.hump) humps.push({ i: i0 + (n >> 1), len: len, vj: 1.55 * Math.sqrt(len) });
-    if (o.changer) { changers.push([i0 + Math.round(n * 0.18), i0 + Math.round(n * 0.82)]); for (var fq = i0; fq < i0 + n; fq++) feat[fq] = 'changer'; }
+    if (o.changer && dig) { changers.push([i0 + Math.round(n * 0.18), i0 + Math.round(n * 0.82)]); for (var fq = i0; fq < i0 + n; fq++) feat[fq] = 'changer'; }
   });
   var N = cx.length;
   // zonas de embudo (side swipe): un solo coche a la vez
@@ -993,7 +1006,16 @@ function buildTrack(def) {
     L.s[N] = acc; L.len = acc; L.n = N; L.gm = gm;
     return L;
   }
-  var lanes = OFFS.map(function (off0) { return makePath(function (i) { return off0 * mw[i]; }, off0); });
+  // cruces: en pistas de 4 carriles, dos veces por vuelta cada carril pasa al lado contrario (0↔3, 1↔2),
+  // así exteriores e interiores recorren lo mismo
+  var cross = !dig && OFFS.length === 4 && !merges.length ? findCrossings(ck, cz, feat, N) : null, inCross = new Uint8Array(N);
+  if (cross) for (var qi = 0; qi < N; qi++) { var da = Math.min(Math.abs(qi - cross[0]), N - Math.abs(qi - cross[0])), db = Math.min(Math.abs(qi - cross[1]), N - Math.abs(qi - cross[1])); if (da < cross[2] + 6 || db < cross[2] + 6) inCross[qi] = 1; }
+  var lanes = OFFS.map(function (off0, li) {
+    var mir = OFFS[OFFS.length - 1 - li];
+    return makePath(function (i) { var w = cross ? (function () { var a = cross[0], b = cross[1], hw = cross[2]; var dA = ((i - a) % N + N) % N, lenAB = ((b - a) % N + N) % N; if (dA < lenAB) { var up = dA < hw ? smooth01((dA + hw) / (2 * hw)) : 1, dB = lenAB - dA; var dn = dB < hw ? smooth01((dB + hw) / (2 * hw)) : 1; return Math.min(up, dn); } var dBa = ((a - i) % N + N) % N, dAfterB = ((i - b) % N + N) % N; var t1 = dBa < hw ? 1 - smooth01((dBa + hw) / (2 * hw)) : 0, t2 = dAfterB < hw ? 1 - smooth01((dAfterB + hw) / (2 * hw)) : 0; return Math.max(t1, t2); })() : 0;
+      return (off0 + (mir - off0) * w) * mw[i]; }, off0);
+  });
+  if (cross) lanes.forEach(function (L) { for (var qk = 0; qk < N; qk++) if (inCross[qk]) L.k[qk] = 0; }); // el cruce no carga lateralmente: la guía lo lleva
   var paths = OFFS.map(function (o, li) { return { main: li }; });
   // cambios de carril (digital): un trayecto que cruza de un carril al otro por cada cambiador y sentido
   changers.forEach(function (c, ci) {
@@ -1007,7 +1029,7 @@ function buildTrack(def) {
   for (var i = 0; i < N; i++) { minx = Math.min(minx, cx[i]); maxx = Math.max(maxx, cx[i]); miny = Math.min(miny, cy[i]); maxy = Math.max(maxy, cy[i]); }
   humps.forEach(function (hp) { lanes.forEach(function (L) { if (!L.humpCap) L.humpCap = new Float32Array(N); for (var q2 = hp.i - 3; q2 <= hp.i + 3; q2++) L.humpCap[(q2 + N) % N] = hp.vj; }); });
   var hasUpper = cz.some(function (v) { return v > Z_SPLIT; });
-  return { def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
+  return { def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, cross: cross, inCross: inCross, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
     n: N, len: N * SIM_DS, lanes: lanes, bbox: [minx, miny, maxx, maxy], closeErr: Math.hypot(x - cx[0], y - cy[0]), endH: h };
 }
 
@@ -1147,6 +1169,18 @@ function stepRacer(r, track, dt, t, rnd) {
   if (!r.isPlayer && r.profile) {
     var pi = r.idx, n = L.n;
     var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]) * Math.sqrt(racerGrip(r) / st.grip); // con neumático gastado o daños, va más despacio
+    // la IA apura en las curvas: cuanto más rápido el coche y más nivel, más entra cruzada; si se pasa, se sale
+    if (r.risk == null) r.risk = Math.max(0.02, Math.min(0.17, 0.03 + (r.skill - 0.88) * 1.1 + Math.max(0, st.vmax / SPEED - 2.2) * 0.035));
+    var kAhead = Math.abs(L.k[(pi + 30) % n]);
+    if (kAhead > 0.6 && !r.inCorner) { r.inCorner = true; r.push = 1 + r.risk * (0.35 + rnd() * 1.0); }
+    else if (kAhead < 0.3 && Math.abs(L.k[pi]) < 0.3) { r.inCorner = false; r.push = 1; }
+    tgt *= (r.push > 1 ? r.push : 1) * (1 - r.risk * 0.3); // apura en curva, algo más conservador en el resto: mismo ritmo medio
+    // si la cola se va demasiado, decide una vez: casi siempre levanta el pie; a veces insiste y se sale
+    var big = Math.abs(r.slide) > st.slideMax * 0.22, thrOver = false;
+    if (big && r.rescue == null) { r.rescue = rnd() < 0.8 + r.skill * 0.16; if (!r.rescue) r.slideW += (r.slide > 0 ? 1 : -1) * 2.6; }
+    if (!big && Math.abs(r.slide) < st.slideMax * 0.1) r.rescue = null;
+    if (big && r.rescue) { tgt *= 0.8; r.push = 1; }
+    else if (big && r.rescue === false) { tgt *= 1.4; thrOver = true; }
     // errores ocasionales de la IA
     if (r.mistakeT > 0) { r.mistakeT -= dt; tgt *= r.mistake; }
     else if (rnd() < dt * (1 - r.skill) * 0.9 * (r.mistakeMul || 1) * (r.pressure ? 1.8 : 1) && Math.abs(L.k[(pi + 40) % n]) > 0.1) { r.mistake = 1.04 + rnd() * 0.09; r.mistakeT = 0.6; }
@@ -1164,7 +1198,8 @@ function stepRacer(r, track, dt, t, rnd) {
     }
     if (r.followCap != null) tgt = Math.min(tgt, r.followCap);
     if (r.holdAt != null) { var dh2 = ((r.holdAt - pi + n) % n) * SIM_DS; tgt = Math.min(tgt, Math.max(0, st.kBrake * 0.75 * (dh2 - 0.05))); }
-    if (r.v > tgt + 0.015) thr = 0;
+    if (thrOver) thr = 1; // se ha empeñado en no levantar: gas a fondo con la cola fuera
+    else if (r.v > tgt + 0.015) thr = 0;
     else if (r.v < tgt - 0.08) thr = 1;
     else thr = tgt / st.vmax;
     if (r.pitting && r.pitPlan) thr = 0;
@@ -1283,6 +1318,29 @@ function trapIdx(L) {
 }
 function kmhOf(v) { return Math.round(v * 3.6 * 32); }
 
+// Dónde poner los dos cruces de carril: en rectas, y repartiendo el giro total a partes iguales
+function findCrossings(ck, cz, feat, N) {
+  var hw = Math.round(0.2 / SIM_DS); // medio cruce: 20 cm a cada lado del centro (como una pieza de cruce)
+  var cands = [], run = 0;
+  for (var j = 0; j < N * 2; j++) {
+    var i = j % N, ok = Math.abs(ck[i]) < 1e-9 && cz[i] < 0.003 && !feat[i];
+    run = ok ? run + 1 : 0;
+    if (run >= 2 * hw + 6 && j >= N) cands.push((i - hw - 3 + N) % N);
+  }
+  // giro acumulado
+  var phi = new Float64Array(N + 1); for (var q = 0; q < N; q++) phi[q + 1] = phi[q] + ck[q] * SIM_DS;
+  var total = phi[N], best = null, bestE = 1e9;
+  var avoidStart = function (c) { return c < hw + 70 || c > N - hw - 60; }; // lejos de boxes, meta y parrilla // ni en la meta ni en la parrilla
+  cands = cands.filter(function (c, k) { return !avoidStart(c) && c % 3 === 0; });
+  for (var a = 0; a < cands.length; a++) for (var b = 0; b < cands.length; b++) {
+    var A = cands[a], B = cands[b]; if (A >= B || B - A < 3 * hw) continue;
+    if (N - (B - A) < 3 * hw) continue;
+    var e = Math.abs((phi[B] - phi[A]) - total / 2);
+    if (e < bestE) { bestE = e; best = [A, B, hw]; }
+  }
+  return best && bestE < 1.2 ? best : null;
+}
+
 // ===== RENDER: vista superior en perspectiva diagonal =====
 function makeCamera(track, W, H, pitchDeg) {
   var bb = track.bbox, cxm = (bb[0] + bb[2]) / 2, cym = (bb[1] + bb[3]) / 2;
@@ -1385,6 +1443,16 @@ function strokeLane(g, cam, track, L) {
     g.stroke();
   }
 }
+// línea paralela al carril (sigue también los cruces)
+function strokeLaneSide(g, cam, track, L, d) {
+  var CH = 24;
+  for (var c = 0; c < track.n; c += CH) {
+    if (!inPass(track, Math.min(track.n - 1, c + (CH >> 1)))) continue;
+    g.beginPath();
+    for (var i = c; i <= Math.min(c + CH, track.n); i += 2) { var j = i % track.n, nx = -Math.sin(L.h[j]), ny = Math.cos(L.h[j]), p = cam.p(L.x[j] + nx * d, L.y[j] + ny * d, L.z[j]); if (i === c) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+    g.stroke();
+  }
+}
 function strokeLaneRange(g, cam, track, L, i0, i1) {
   g.beginPath();
   for (var i = i0; i <= i1; i += 2) { var j = ((i % track.n) + track.n) % track.n, p = cam.p(L.x[j], L.y[j], L.z[j]); if (i === i0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
@@ -1470,18 +1538,28 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     var sv = RPASS; RPASS = null; g.save(); g.translate(10, 14); g.fillStyle = 'rgba(0,0,0,0.25)';
     ribbon(g, cam, track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 6, function (i) { return track.cz[i] > 0.02; }, 0); g.restore(); RPASS = sv;
   } else {
-    // pilares y laterales del puente
-    for (var pq = 0; pq < track.n; pq += 22) {
-      if (track.cz[pq] < 0.05) continue;
-      [-1, 1].forEach(function (sd) {
-        var e = edgePoint(track, pq, sd * (TRACK_HALF + 0.01)), a = cam.p(e[0], e[1], 0), b = cam.p(e[0], e[1], track.cz[pq] - 0.02);
-        g.strokeStyle = '#59606a'; g.lineWidth = Math.max(4, avg * 0.04); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-        g.strokeStyle = '#8b939e'; g.lineWidth = Math.max(1.5, avg * 0.014); g.beginPath(); g.moveTo(a[0] - 1, a[1]); g.lineTo(b[0] - 1, b[1]); g.stroke();
-      });
+    // puente: pilares de hormigón y tablero con canto, más suave y limpio
+    var dk = 0.03; // grosor del tablero
+    for (var pq = 0; pq < track.n; pq += 30) {
+      if (track.cz[pq] < BRIDGE_H * 0.6) continue;
+      var pw = TRACK_HALF * 0.55, eA = edgePoint(track, pq, pw), eB = edgePoint(track, pq, -pw), zt = track.cz[pq] - dk;
+      var a0 = cam.p(eA[0], eA[1], 0), a1 = cam.p(eA[0], eA[1], zt), b0 = cam.p(eB[0], eB[1], 0), b1 = cam.p(eB[0], eB[1], zt);
+      var gp = g.createLinearGradient(a0[0], a0[1], b0[0], b0[1]); gp.addColorStop(0, '#d9dde2'); gp.addColorStop(1, '#9ea6b0');
+      g.fillStyle = gp; polyPath(g, [a0, b0, b1, a1]); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.12)'; polyPath(g, [[b0[0], b0[1]], [b1[0], b1[1]], [b1[0] + 3, b1[1] + 2], [b0[0] + 3, b0[1] + 2]]); g.fill();
     }
     [-1, 1].forEach(function (sd) {
-      g.fillStyle = sd > 0 ? '#5d636c' : '#717883';
-      for (var wq = 0; wq < track.n; wq += 6) { if (!inPass(track, wq)) continue; ringPath(g, cam, track, sd * (TRACK_HALF + 0.035), sd * (TRACK_HALF + 0.035), wq, Math.min(wq + 7, track.n), 0); g.fill(); var e0 = edgePoint(track, wq, sd * (TRACK_HALF + 0.035)), e1 = edgePoint(track, Math.min(wq + 7, track.n), sd * (TRACK_HALF + 0.035)); var z0 = track.cz[wq], z1 = track.cz[Math.min(wq + 7, track.n - 1)]; polyPath(g, [cam.p(e0[0], e0[1], z0), cam.p(e1[0], e1[1], z1), cam.p(e1[0], e1[1], z1 - 0.03), cam.p(e0[0], e0[1], z0 - 0.03)]); g.fill(); }
+      var off = sd * (TRACK_HALF + 0.035);
+      for (var wq = 0; wq < track.n; wq += 3) {
+        if (!inPass(track, wq) || track.cz[wq] < 0.012) continue;
+        var w1 = Math.min(wq + 3, track.n - 1), e0 = edgePoint(track, wq, off), e1 = edgePoint(track, w1, off);
+        var t0 = cam.p(e0[0], e0[1], track.cz[wq]), t1 = cam.p(e1[0], e1[1], track.cz[w1]), u0 = cam.p(e0[0], e0[1], Math.max(0, track.cz[wq] - dk)), u1 = cam.p(e1[0], e1[1], Math.max(0, track.cz[w1] - dk));
+        g.fillStyle = sd > 0 ? '#b7bec7' : '#c9cfd6'; polyPath(g, [t0, t1, u1, u0]); g.fill();
+        // pretil: una banda clara con su sombra
+        var r0 = cam.p(e0[0], e0[1], track.cz[wq] + 0.012), r1 = cam.p(e1[0], e1[1], track.cz[w1] + 0.012);
+        g.fillStyle = '#eef1f4'; polyPath(g, [t0, t1, r1, r0]); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(t0[0], t0[1]); g.lineTo(t1[0], t1[1]); g.stroke();
+      }
     });
   }
   // muro bajo el lado alto de las curvas peraltadas
@@ -1565,11 +1643,12 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
   track.lanes.forEach(function (L, li) {
     if (li >= track.nMain) return;
     g.strokeStyle = LANE_COLORS[li]; g.globalAlpha = 0.4; g.lineWidth = Math.max(1, avg * 0.004);
-    if (!track.merges.length && !track.digital) strokeOff(g, cam, track, track.offs[li] + 0.04, 2);
+    if (!track.merges.length && !track.digital) strokeLaneSide(g, cam, track, L, 0.045);
     g.globalAlpha = 1;
-    g.strokeStyle = '#6f757e'; g.lineWidth = Math.max(2, avg * 0.024); strokeLane(g, cam, track, L);
-    g.strokeStyle = '#d9dde3'; g.lineWidth = Math.max(1.6, avg * 0.019); strokeLane(g, cam, track, L);
-    g.strokeStyle = '#a4abb5'; g.lineWidth = Math.max(1.1, avg * 0.012); strokeLane(g, cam, track, L);
+    // raíles de cobre a los lados de la ranura
+    g.strokeStyle = '#4a2f1c'; g.lineWidth = Math.max(2, avg * 0.026); strokeLane(g, cam, track, L);
+    g.strokeStyle = '#e3a575'; g.lineWidth = Math.max(1.6, avg * 0.02); strokeLane(g, cam, track, L);
+    g.strokeStyle = '#a8653a'; g.lineWidth = Math.max(1.1, avg * 0.012); strokeLane(g, cam, track, L);
     g.strokeStyle = '#08080a'; g.lineWidth = Math.max(0.9, avg * 0.008); strokeLane(g, cam, track, L);
     g.strokeStyle = 'rgba(70,74,80,0.9)'; g.lineWidth = Math.max(0.4, avg * 0.0025); strokeLane(g, cam, track, L);
   });
@@ -1654,8 +1733,9 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     for (var vg = 0; vg < 7; vg++) { var tq = (vg + 0.5) / 7; g.beginPath(); g.moveTo(quad[0][0] + (quad[3][0] - quad[0][0]) * tq, quad[0][1] + (quad[3][1] - quad[0][1]) * tq); g.bezierCurveTo(quad[0][0] + (quad[1][0] - quad[0][0]) * 0.3, quad[0][1] + (quad[3][1] - quad[0][1]) * (tq + 0.08), quad[0][0] + (quad[1][0] - quad[0][0]) * 0.7, quad[1][1] + (quad[2][1] - quad[1][1]) * (tq - 0.08), quad[1][0] + (quad[2][0] - quad[1][0]) * tq, quad[1][1] + (quad[2][1] - quad[1][1]) * tq); g.stroke(); }
     g.restore();
   }
-  // césped con franjas de corte
-  polyPath(g, top); g.fillStyle = '#3f8a3a'; g.fill();
+  // césped con textura de briznas (tesela procedural) y franjas de corte
+  polyPath(g, top); g.fillStyle = '#4a8634'; g.fill();
+  g.save(); polyPath(g, top); g.fillStyle = g.createPattern(grassTile(), 'repeat'); g.globalAlpha = 0.95; g.fill(); g.restore();
   g.save(); polyPath(g, top); g.clip();
   for (var sx = bb[0] - m; sx < bb[2] + m; sx += 0.5) {
     var st = [cam.p(sx, bb[1] - m, 0), cam.p(sx + 0.25, bb[1] - m, 0), cam.p(sx + 0.25, bb[3] + m, 0), cam.p(sx, bb[3] + m, 0)];
@@ -1669,10 +1749,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     gg.addColorStop(0, dark ? 'rgba(20,70,20,0.22)' : 'rgba(180,220,90,0.14)'); gg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gg; g.beginPath(); g.ellipse(bp[0], bp[1], br, br * 0.62, 0, 0, 7); g.fill();
   }
-  for (var t = 0; t < 1400 + area * 40; t++) {
-    g.fillStyle = rnd() < 0.5 ? 'rgba(20,60,15,0.18)' : 'rgba(170,220,120,0.10)';
-    g.fillRect(rnd() * W, rnd() * H, 1.5, 1.5);
-  }
+
   // macizos de flores
   for (var fb = 0; fb < Math.min(14, 2 + area * 0.12); fb++) {
     var fx = bb[0] - m + 0.2 + rnd() * (bb[2] - bb[0] + 2 * m - 0.4), fy = bb[1] - m + 0.2 + rnd() * (bb[3] - bb[1] + 2 * m - 0.4);
@@ -1682,31 +1759,23 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
   }
   g.restore();
   g.lineWidth = 2; g.strokeStyle = '#9c7048'; polyPath(g, top); g.stroke();
-  // escapatorias de grava en curvas rápidas
-  for (var i = 0; i < track.n; i += 3) {
-    if (Math.abs(track.ck[i]) < 1.5 || track.cz[i] > 0.005) continue;
-    var outer = track.ck[i] > 0 ? -1 : 1;
-    g.fillStyle = '#d9c38e';
-    ringPath(g, cam, track, outer * (TRACK_HALF + 0.03), outer * (TRACK_HALF + 0.2), i, Math.min(i + 4, track.n), 0); g.fill();
-  }
-  g.fillStyle = 'rgba(120,95,50,0.35)';
-  for (var gi = 0; gi < track.n; gi += 2) {
-    if (Math.abs(track.ck[gi]) < 1.5) continue;
-    var o2 = (track.ck[gi] > 0 ? -1 : 1) * (TRACK_HALF + 0.05 + rnd() * 0.13);
-    var ep = edgePoint(track, gi, o2), pp = cam.p(ep[0], ep[1], 0); g.fillRect(pp[0], pp[1], 1.3, 1.3);
-  }
+  // arcén de tierra a lo largo de toda la pista, más ancho por fuera de las curvas
+  (function () {
+    var dirt = g.createPattern(dirtTile(), 'repeat');
+    [1, -1].forEach(function (sd) {
+      for (var i = 0; i < track.n; i += 2) {
+        if (track.cz[i] > 0.005 || track.bank[i]) continue;
+        var outer = (track.ck[i] > 0 ? -1 : 1) === sd && Math.abs(track.ck[i]) > 0.8;
+        var w = 0.05 + 0.025 * Math.sin(i * 0.05 + sd) + (outer ? 0.07 + Math.min(0.06, Math.abs(track.ck[i]) * 0.02) : 0);
+        g.fillStyle = dirt; ringPath(g, cam, track, sd * (TRACK_HALF + 0.03), sd * (TRACK_HALF + 0.035 + w), i, Math.min(i + 3, track.n), 0); g.fill();
+      }
+    });
+    // borde del arcén: tierra más oscura que se funde con el césped
+    g.fillStyle = 'rgba(60,40,15,0.08)'; ribbon(g, cam, track, TRACK_HALF + 0.15, -TRACK_HALF - 0.15, 6, function (i) { return track.cz[i] < 0.005; });
+  })();
   drawTrackSurface(g, cam, track, avg, rnd, opts, false);
-  // guardarraíles en el exterior de las curvas
-  for (var gk = 0; gk < track.n; gk += 3) {
-    if (Math.abs(track.ck[gk]) < 1.5 || track.cz[gk] > 0.005 || track.bank[gk]) continue;
-    var oo = (track.ck[gk] > 0 ? -1 : 1) * (TRACK_HALF + 0.23);
-    var a1 = edgePoint(track, gk, oo), a2 = edgePoint(track, Math.min(gk + 3, track.n - 1), oo);
-    if (distToTrack(track, a1[0], a1[1]) < TRACK_HALF + 0.12) continue;
-    var b1 = cam.p(a1[0], a1[1], 0), b2 = cam.p(a2[0], a2[1], 0), c1p = cam.p(a1[0], a1[1], 0.025), c2p = cam.p(a2[0], a2[1], 0.025);
-    g.fillStyle = '#9aa1aa'; polyPath(g, [b1, b2, c2p, c1p]); g.fill();
-    g.strokeStyle = '#e8ebef'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(c1p[0], c1p[1]); g.lineTo(c2p[0], c2p[1]); g.stroke();
-    if (gk % 12 === 0) { g.strokeStyle = '#4b5058'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(b1[0], b1[1]); g.lineTo(c1p[0], c1p[1]); g.stroke(); }
-  }
+  // guardarraíl metálico continuo por fuera del arcén, con postes y sombra
+  drawGuardrails(g, cam, track, avg, rnd);
   // grada junto a la recta más larga (lado exterior)
   var bestI = 0, bestLen = 0, run = 0;
   for (var si = 0; si < track.n; si++) { if (Math.abs(track.ck[si]) < 1e-6 && track.cz[si] < 0.003 && !track.feat[si]) { run++; if (run > bestLen) { bestLen = run; bestI = si; } } else run = 0; }
@@ -1781,13 +1850,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
       for (var bu = 0; bu < 3; bu++) { var bpx = base[0] + (bu - 1) * rr * 0.7, bpy = base[1] - rr * 0.4 - (bu === 1 ? rr * 0.3 : 0); var bg2 = g.createRadialGradient(bpx - rr * 0.3, bpy - rr * 0.3, 1, bpx, bpy, rr); bg2.addColorStop(0, '#8bc34a'); bg2.addColorStop(1, '#2e6b2a'); g.fillStyle = bg2; g.beginPath(); g.arc(bpx, bpy, rr, 0, 7); g.fill(); }
       return;
     }
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(base[0] + rr * 0.5, base[1] + rr * 0.2, rr * 1.05, rr * 0.6, 0, 0, 7); g.fill();
-    g.strokeStyle = '#5a3d22'; g.lineWidth = Math.max(1.5, rr * 0.18); g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(topp[0], topp[1]); g.stroke();
-    var tg = g.createRadialGradient(topp[0] - rr * 0.35, topp[1] - rr * 0.4, rr * 0.1, topp[0], topp[1], rr);
-    var autumn = tr[4] > 0.86, hl = autumn ? (tr[4] > 0.93 ? '#ffb74d' : '#e57373') : '#7cc45a', md = autumn ? (tr[4] > 0.93 ? '#e65100' : '#b23a2a') : '#2f7a2c';
-    tg.addColorStop(0, hl); tg.addColorStop(0.6, md); tg.addColorStop(1, '#1b4d1d');
-    g.fillStyle = tg; g.beginPath(); g.arc(topp[0], topp[1], rr, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.stroke();
+    drawLeafyTree(g, base, topp, rr, tr[4], rnd);
   });
   // edificio de boxes al otro lado de la recta de la grada (caja 3D con ventanas)
   (function () {
@@ -1850,16 +1913,6 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     for (var i = 0; i < track.n; i++) {
       var straight = Math.abs(track.ck[i]) < 1e-6 && track.cz[i] < 0.003;
       run = straight ? run + 1 : 0;
-      if (straight && run % 4 === 0 && (i < s0 - 10 || i > s1 + 10)) {
-        [1, -1].forEach(function (sd) {
-          var off = sd * (TRACK_HALF + 0.3), e = edgePoint(track, i, off), e2 = edgePoint(track, i + 4, off);
-          if (distToTrack(track, e[0], e[1]) < TRACK_HALF + 0.26 || distToTrack(track, e2[0], e2[1]) < TRACK_HALF + 0.26) return;
-          var a0 = cam.p(e[0], e[1], 0), a1 = cam.p(e[0], e[1], 0.055), b0 = cam.p(e2[0], e2[1], 0), b1 = cam.p(e2[0], e2[1], 0.055);
-          g.fillStyle = 'rgba(200,210,220,0.13)'; polyPath(g, [a0, b0, b1, a1]); g.fill();
-          g.strokeStyle = 'rgba(210,215,222,0.55)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.moveTo((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2); g.lineTo((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2); g.stroke();
-          if (run % 8 === 0) { g.strokeStyle = '#5d646e'; g.lineWidth = Math.max(1, avg * 0.006); g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke(); }
-        });
-      }
       if (straight && run % 90 === 45) { // farola
         var sdl = ((i / 90) | 0) % 2 ? 1 : -1, ol = sdl * (TRACK_HALF + 0.36), el2 = edgePoint(track, i, ol);
         if (distToTrack(track, el2[0], el2[1]) > TRACK_HALF + 0.3) {
@@ -1880,6 +1933,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
       }
     }
   })();
+  drawSpectators(g, cam, track, avg, rnd, s0, s1);
   // vallas publicitarias en las rectas (marcas inventadas)
   var ADS = [['SLOTMAX', '#e10600', '#fff'], ['TURBO·GT', '#111', '#ffd54a'], ['PISTA 32', '#1e57b8', '#fff'], ['GRIP+', '#ffd54a', '#111'], ['VOLTIA', '#00a19b', '#fff'], ['CHISPA', '#ff7a00', '#111'], ['RACE OIL', '#2e7d32', '#fff']];
   var runA = 0, adk = 0;
@@ -2249,12 +2303,111 @@ function colorGrade(g, w, h, tod) {
   } else {
     // mañana: luz blanca, limpia y abundante
     g.globalCompositeOperation = 'soft-light';
-    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,246,225,0.5)'); gr.addColorStop(1, 'rgba(150,190,240,0.3)');
+    gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,232,190,0.55)'); gr.addColorStop(1, 'rgba(160,195,235,0.25)'); // sol de mañana algo cálido
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'screen';
     g.fillStyle = 'rgba(255,252,240,0.07)'; g.fillRect(0, 0, w, h);
   }
   g.globalCompositeOperation = 'source-over';
+}
+
+// ===== Realismo de maqueta (v4.7) =====
+var GRASS_TILE = null, DIRT_TILE = null;
+function grassTile() {
+  if (GRASS_TILE) return GRASS_TILE;
+  var S = 192, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d'), r = seeded(4242);
+  g.fillStyle = '#4b8836'; g.fillRect(0, 0, S, S);
+  // manchas suaves de tono
+  for (var b = 0; b < 26; b++) { var x = r() * S, y = r() * S, rad = 12 + r() * 30, gg = g.createRadialGradient(x, y, 0, x, y, rad), dk = r() < 0.5; gg.addColorStop(0, dk ? 'rgba(30,80,25,0.35)' : 'rgba(140,190,80,0.28)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; for (var ox = -S; ox <= S; ox += S) for (var oy = -S; oy <= S; oy += S) g.fillRect(x - rad + ox, y - rad + oy, rad * 2, rad * 2); }
+  // briznas
+  var cols = ['#2d6a22', '#3a7d2c', '#4f9238', '#67a94a', '#86c160', '#9ccf72'];
+  for (var i = 0; i < 2600; i++) {
+    var x0 = r() * S, y0 = r() * S, l = 1.6 + r() * 3.2, a = -Math.PI / 2 + (r() - 0.5) * 1.1;
+    g.strokeStyle = cols[(r() * cols.length) | 0]; g.globalAlpha = 0.55 + r() * 0.45; g.lineWidth = 0.7 + r() * 0.6;
+    for (var ox2 = -S; ox2 <= S; ox2 += S) for (var oy2 = -S; oy2 <= S; oy2 += S) {
+      if (x0 + ox2 < -6 || x0 + ox2 > S + 6 || y0 + oy2 < -6 || y0 + oy2 > S + 6) continue;
+      g.beginPath(); g.moveTo(x0 + ox2, y0 + oy2); g.lineTo(x0 + ox2 + Math.cos(a) * l, y0 + oy2 + Math.sin(a) * l); g.stroke();
+    }
+  }
+  // florecillas y tréboles sueltos
+  g.globalAlpha = 1;
+  for (var f = 0; f < 40; f++) { g.fillStyle = r() < 0.6 ? 'rgba(255,255,230,0.8)' : 'rgba(255,220,80,0.8)'; g.fillRect(r() * S, r() * S, 1.2, 1.2); }
+  return (GRASS_TILE = c);
+}
+function dirtTile() {
+  if (DIRT_TILE) return DIRT_TILE;
+  var S = 128, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d'), r = seeded(777);
+  g.fillStyle = '#b89a6a'; g.fillRect(0, 0, S, S);
+  for (var b = 0; b < 18; b++) { var x = r() * S, y = r() * S, rad = 8 + r() * 22, gg = g.createRadialGradient(x, y, 0, x, y, rad); gg.addColorStop(0, r() < 0.5 ? 'rgba(120,90,50,0.35)' : 'rgba(225,205,160,0.35)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  for (var i = 0; i < 1400; i++) { var v = r(); g.fillStyle = v < 0.4 ? 'rgba(90,65,35,0.55)' : v < 0.75 ? 'rgba(235,220,185,0.6)' : 'rgba(150,130,105,0.7)'; var sz = 0.6 + r() * 1.6; g.fillRect(r() * S, r() * S, sz, sz); }
+  return (DIRT_TILE = c);
+}
+// árbol frondoso: varias copas superpuestas con luz arriba a la izquierda, sombra al suelo y tronco
+function drawLeafyTree(g, base, topp, rr, seedV, rnd) {
+  var autumn = seedV > 0.84, pal = autumn ? (seedV > 0.92 ? ['#ffcf6e', '#f08a24', '#a8460f'] : ['#ff8a65', '#d8432c', '#7e1f12']) : (seedV > 0.4 ? ['#a5d46a', '#4f9a35', '#1f5a1c'] : ['#93c95a', '#3f8a2e', '#184a17']);
+  // sombra proyectada
+  var sg = g.createRadialGradient(base[0] + rr * 0.7, base[1] + rr * 0.25, rr * 0.2, base[0] + rr * 0.7, base[1] + rr * 0.25, rr * 1.4);
+  sg.addColorStop(0, 'rgba(20,30,10,0.38)'); sg.addColorStop(1, 'rgba(20,30,10,0)');
+  g.fillStyle = sg; g.beginPath(); g.ellipse(base[0] + rr * 0.7, base[1] + rr * 0.25, rr * 1.4, rr * 0.75, 0, 0, 7); g.fill();
+  g.strokeStyle = '#5a3d22'; g.lineWidth = Math.max(1.5, rr * 0.16); g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(topp[0], topp[1] + rr * 0.3); g.stroke();
+  var blobs = [[0, 0, 1], [-0.45, 0.15, 0.68], [0.45, 0.12, 0.7], [-0.15, -0.38, 0.66], [0.25, -0.3, 0.6], [0.05, 0.35, 0.62]];
+  // capa oscura de fondo y luego copas con degradado
+  blobs.forEach(function (b) { g.fillStyle = pal[2]; g.beginPath(); g.arc(topp[0] + b[0] * rr, topp[1] + b[1] * rr + rr * 0.06, b[2] * rr * 0.98, 0, 7); g.fill(); });
+  blobs.forEach(function (b) {
+    var cx = topp[0] + b[0] * rr, cy = topp[1] + b[1] * rr, R = b[2] * rr * 0.92;
+    var lg = g.createRadialGradient(cx - R * 0.4, cy - R * 0.45, R * 0.05, cx, cy, R);
+    lg.addColorStop(0, pal[0]); lg.addColorStop(0.55, pal[1]); lg.addColorStop(1, pal[2]);
+    g.fillStyle = lg; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  });
+  // hojas sueltas con brillo
+  for (var k = 0; k < 18; k++) { var a = rnd() * 6.28, d = Math.sqrt(rnd()) * rr * 0.9; g.fillStyle = rnd() < 0.55 ? 'rgba(255,255,220,0.22)' : 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(topp[0] + Math.cos(a) * d - rr * 0.1, topp[1] + Math.sin(a) * d * 0.9 - rr * 0.1, Math.max(0.8, rr * 0.08), 0, 7); g.fill(); }
+}
+// guardarraíl de acero por fuera del arcén
+function drawGuardrails(g, cam, track, avg, rnd) {
+  var off0 = TRACK_HALF + 0.21, zr0 = 0.012, zr1 = 0.028;
+  [1, -1].forEach(function (sd) {
+    var off = sd * off0;
+    for (var i = 0; i < track.n; i += 3) {
+      if (track.cz[i] > 0.005 || track.bank[i]) continue;
+      var i2 = Math.min(i + 3, track.n - 1), a = edgePoint(track, i, off), b = edgePoint(track, i2, off);
+      if (distToTrack(track, a[0], a[1]) < off0 - 0.02 || distToTrack(track, b[0], b[1]) < off0 - 0.02) continue;
+      var a0 = cam.p(a[0], a[1], 0), b0 = cam.p(b[0], b[1], 0), a1 = cam.p(a[0], a[1], zr0), b1 = cam.p(b[0], b[1], zr0), a2 = cam.p(a[0], a[1], zr1), b2 = cam.p(b[0], b[1], zr1);
+      // sombra en el césped
+      g.fillStyle = 'rgba(0,0,0,0.16)'; polyPath(g, [a0, b0, [b0[0] + 4, b0[1] + 3], [a0[0] + 4, a0[1] + 3]]); g.fill();
+      // postes
+      if (i % 9 === 0) { g.strokeStyle = '#4c535c'; g.lineWidth = Math.max(1, avg * 0.007); g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a2[0], a2[1]); g.stroke(); }
+      // bionda: banda con brillo arriba y canto oscuro abajo
+      g.fillStyle = '#aeb6bf'; polyPath(g, [a1, b1, b2, a2]); g.fill();
+      g.strokeStyle = '#eef2f5'; g.lineWidth = Math.max(0.8, avg * 0.005); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+      g.strokeStyle = 'rgba(60,66,74,0.6)'; g.lineWidth = Math.max(0.6, avg * 0.003); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke();
+    }
+  });
+}
+// público de pie junto al guardarraíl en las rectas (fuera de la grada)
+function drawSpectators(g, cam, track, avg, rnd, s0, s1) {
+  var run = 0, groups = 0, max = Math.min(14, 3 + track.n / 250);
+  var shirts = ['#e53935', '#1e88e5', '#fdd835', '#fafafa', '#43a047', '#ff7043', '#8e24aa', '#263238', '#00acc1'];
+  var skins = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+  for (var i = 0; i < track.n && groups < max; i++) {
+    var straight = Math.abs(track.ck[i]) < 1e-6 && track.cz[i] < 0.003;
+    run = straight ? run + 1 : 0;
+    if (run !== 60 || (i > s0 - 20 && i < s1 + 20)) continue;
+    var sd = rnd() < 0.5 ? 1 : -1, off = sd * (TRACK_HALF + 0.27);
+    var e = edgePoint(track, i, off); if (distToTrack(track, e[0], e[1]) < TRACK_HALF + 0.22) continue;
+    groups++;
+    var n = 3 + ((rnd() * 6) | 0), hr = Math.max(1.3, avg * 0.008);
+    var people = [];
+    for (var k = 0; k < n; k++) { var ii = i - 25 + ((rnd() * 50) | 0), oo = off + sd * rnd() * 0.06, ep = edgePoint(track, Math.max(0, Math.min(track.n - 1, ii)), oo); people.push(ep); }
+    people.sort(function (A, B) { return cam.p(A[0], A[1], 0)[1] - cam.p(B[0], B[1], 0)[1]; });
+    people.forEach(function (ep) {
+      var f = cam.p(ep[0], ep[1], 0), h = cam.p(ep[0], ep[1], 0.03);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(f[0] + hr * 1.2, f[1] + hr * 0.4, hr * 1.4, hr * 0.6, 0, 0, 7); g.fill();
+      g.strokeStyle = '#2f3540'; g.lineWidth = hr * 0.8; g.beginPath(); g.moveTo(f[0] - hr * 0.35, f[1]); g.lineTo(f[0] - hr * 0.2, (f[1] + h[1]) / 2); g.moveTo(f[0] + hr * 0.35, f[1]); g.lineTo(f[0] + hr * 0.2, (f[1] + h[1]) / 2); g.stroke();
+      g.fillStyle = shirts[(rnd() * shirts.length) | 0]; rrect(g, h[0] - hr * 0.8, h[1], hr * 1.6, (f[1] - h[1]) * 0.55, hr * 0.4); g.fill();
+      g.fillStyle = skins[(rnd() * skins.length) | 0]; g.beginPath(); g.arc(h[0], h[1] - hr * 0.55, hr * 0.62, 0, 7); g.fill();
+      if (rnd() < 0.3) { g.fillStyle = ['#d32f2f', '#1565c0', '#fbc02d', '#111'][(rnd() * 4) | 0]; g.fillRect(h[0] - hr * 0.65, h[1] - hr * 1.15, hr * 1.3, hr * 0.38); }
+    });
+  }
 }
 
 // ===== ARTE DE LOS COCHES: siluetas + decoraciones dibujadas a mano (vista cenital) =====
@@ -2764,7 +2917,7 @@ function trackDef(id) {
     var parts = id.split('@'), base = trackDef(parts[0]), k = +parts[1]; if (!base) return undefined;
     var d = {}; for (var key in base) d[key] = base[key];
     d.id = id; d.base = base.id; d.scale = k;
-    d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = c[2] * k; return c; });
+    d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = Math.max(c[2] * k, Math.min(c[2], R1)); return c; }); // las curvas no bajan de R1: caben los 4 carriles
     return (SCALED_DEFS[id] = d);
   }
   return TRACKS.filter(function (t) { return t.id === id; })[0];
@@ -3962,6 +4115,15 @@ function traffic(n) {
         if (vic.isPlayer || back.isPlayer || front.isPlayer) { flash('💥 ¡CHOQUE AL CAMBIAR DE CARRIL!', true); vibrate(200); sfx('crash'); }
         continue;
       }
+      if (tr.inCross && a.lane !== b.lane && tr.inCross[a.idx] && tr.inCross[b.idx] && d < 11) {
+        if ((back.crossHit || -9) > R.t - 0.8) continue; back.crossHit = R.t;
+        // dos coches en el cruce a la vez: toque y, a veces, el de detrás sale despedido
+        if (Math.random() < 0.45) {
+          knockOff(back, tr); var ps1 = carPose(back, tr); R.sparks.add(ps1.x, ps1.y, 14); R.yellow = Math.max(R.yellow, 2);
+          if (back.isPlayer || front.isPlayer) { flash('💥 ¡Choque en el cruce!', true); vibrate(160); sfx('crash'); }
+        } else { back.v *= 0.8; front.v *= 0.92; addDamage(back, 0.02); if (back.isPlayer) { flash('¡Toque en el cruce!', true); vibrate(50); } }
+        continue;
+      }
       if (back.v > front.v) {
         // roces y golpes por detrás: los dos coches se tocan
         var dv = back.v - front.v; if (dv > 0.25) { addDamage(back, dv * 0.025); addDamage(front, dv * 0.015); }
@@ -4215,10 +4377,12 @@ function draw(dt) {
   $('hBest').textContent = p.bestLap ? p.bestLap.toFixed(3) : '--';
   $('hBest').className = p.bestLap && p.bestLap <= R.sessLap && R.mode === 'race' ? 'p' : '';
   if (R.mode === 'race') {
-    var hl = '';
+    var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
+    hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
     pos.forEach(function (r, i) {
       hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
-        '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span></div>';
+        '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
+        '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
     });
     $('hList').innerHTML = hl;
   }
@@ -4675,7 +4839,7 @@ SCREENS.ach = function (root) {
 // ---------- reto del día ----------
 function dailyChallenge() {
   var k = todayKey(), rnd = seeded(hashStr('reto' + k) % 2147483646 + 1);
-  var tracks = TRACKS.filter(function (t) { return !t.user && !t.digital; });
+  var tracks = TRACKS.filter(function (t) { return !t.user && !t.digital && !t.hidden; });
   var cars = CARS.filter(function (c) { return c.cls !== 'CAM'; });
   for (var tries = 0; tries < 30; tries++) {
     var tid = tracks[Math.floor(rnd() * tracks.length)].id, car = cars[Math.floor(rnd() * cars.length)];
@@ -4816,8 +4980,7 @@ SCREENS.gallery = function scrGal(root) {
 
 // ---------- selector de circuitos (modal con buscador y favoritos) ----------
 function trackGroups() {
-  return [['⭐ Favoritos', function (t) { return S.favT && S.favT[t.id]; }], ['Circuitos Scalextric', function (t) { return !t.real && !t.user && !t.digital; }],
-    ['Digital · 2 carriles', function (t) { return !t.real && !t.user && t.digital; }], ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
+  return [['⭐ Favoritos', function (t) { return S.favT && S.favT[t.id] && !t.hidden; }], ['Circuitos Scalextric', function (t) { return !t.real && !t.user && !t.digital; }], ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
 }
 function trackInfo(t) {
   if (t.real) return '🌍 ' + esc(t.country) + ' · ' + t.km + ' km';
@@ -5197,6 +5360,7 @@ function nativeShopAction(a, key) {
     msg = UPGRADES.filter(function (u) { return u.id === key; })[0].name + ' a nivel ' + (lv + 1) + (g ? ': ' + g : '');
   } else if (a === 'motor') {
     var m = motorById(key); if (!m) return { ok: false, msg: 'Motor desconocido', shop: nativeShop() };
+    if (key !== MOTOR_STOCK[car.cls] && (MOTOR_SETS[car.cls] || []).indexOf(key) < 0) return { ok: false, msg: 'Este coche no admite ese motor', shop: nativeShop() };
     var t = Math.max(0, motorTier(car.cls, m)), curT = o.up.mot || 0, stock = MOTOR_STOCK[car.cls] === key;
     if (t > 5 || upgradeTotal(o.up) - curT + t > car.pot) return { ok: false, msg: 'No cabe en el potencial de este coche', shop: nativeShop() };
     o.motors = o.motors || [];
@@ -5234,9 +5398,9 @@ function nativeChampInfo(c, custom) {
 }
 function nativeChamps() {
   var cur = S.current && champById(S.current.champ);
-  var CUPS = [[null, 'Temporada oficial'], ['dig', 'Digital: 8 coches con cambio de carril'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
+  var CUPS = [[null, 'Temporada oficial'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
   var sections = [{ title: 'Mis campeonatos', custom: true, champs: S.customs.map(function (c) { return nativeChampInfo(c, true); }) }];
-  CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0]; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
+  CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
   return { money: S.money, season: S.season || 1, current: cur && !cur.quick ? { id: cur.id, name: cur.name, race: S.current.race, total: cur.tracks.length } : null, sections: sections };
 }
 function nativeChampAction(a, id) {
@@ -5505,10 +5669,10 @@ var NATIVE_API = {
     var v = valueChamp(CF);
     return { cf: CF, money: S.money, value: v, tank: Math.max(2, Math.ceil(CF.laps * 0.58)),
       prizes: PRIZE_SPLIT.map(function (f) { return Math.round(v.prize * f / 10) * 10; }), bonuses: BONUS_SPLIT.slice(0, 3).map(function (f) { return Math.round(v.bonus * f / 10) * 10; }),
-      cats: CLASS_ORDER.map(function (c) { return { id: c, name: 'Clase ' + CLASSES[c].name, models: CARS.filter(function (k) { return k.cls === c; }).map(function (k) { return { id: 'm:' + k.id, name: k.name }; }) }; }),
+      digitalOff: true, cats: CLASS_ORDER.map(function (c) { return { id: c, name: 'Clase ' + CLASSES[c].name, models: CARS.filter(function (k) { return k.cls === c; }).map(function (k) { return { id: 'm:' + k.id, name: k.name }; }) }; }),
       catName: CF.cat.indexOf('m:') === 0 ? 'Solo ' + CARS[+CF.cat.slice(2)].name : 'Clase ' + CLASSES[CF.cat].name,
       diffs: Object.keys(DIFFS).map(function (k) { return { id: k, label: DIFFS[k].label }; }),
-      tracks: TRACKS.filter(function (t) { return !!t.digital === !!CF.digital; }).map(function (t) {
+      tracks: TRACKS.filter(function (t) { return !t.digital && !t.hidden; }).map(function (t) {
         return { id: t.id, name: t.name, real: !!t.real, info: t.real ? t.km + ' km' : '', ok: true, order: CF.tracks.indexOf(t.id) + 1 };
       }) };
   },
@@ -5572,7 +5736,9 @@ function motorInfo(car, o, m) {
 }
 function motorList(car, o) {
   var used = upgradeTotal(o.up), curT = o.up.mot || 0, cur = motorOf(car, o.up), owned = o.motors || [];
+  var allowed = [MOTOR_STOCK[car.cls]].concat(MOTOR_SETS[car.cls] || []);
   return MOTORS.map(function (m) {
+    if (allowed.indexOf(m.id) < 0 && cur.id !== m.id) return null; // solo los motores que admite la clase (y el que lleve montado)
     var t = motorTier(car.cls, m); if (t > 5 || (t < 0 && MOTOR_STOCK[car.cls] !== m.id)) return null;
     t = Math.max(0, t);
     var stock = MOTOR_STOCK[car.cls] === m.id, have = stock || owned.indexOf(m.id) >= 0;

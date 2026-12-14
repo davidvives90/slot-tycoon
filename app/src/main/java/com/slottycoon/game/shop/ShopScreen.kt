@@ -95,7 +95,7 @@ fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int,
             item(key = "mot") { SectionTitle("Motor") }
             item(key = "motxt") {
                 Text(
-                    "Motores reales de slot 1:32. Las rpm dan velocidad punta; el par, empuje y freno motor. Cada motor ocupa potencial según su potencia frente al de serie. Los que compras se quedan en tu caja y los cambias gratis.",
+                    "Cada coche admite su motor de serie y cuatro motores reales de slot: uno suave, uno equilibrado y dos de tope, uno de punta (más rpm) y otro de par (más empuje y freno motor). Los que compras se quedan en tu caja y los cambias gratis.",
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }

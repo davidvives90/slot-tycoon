@@ -3,7 +3,7 @@ var SIM_DS = 0.01;
 var STRAIGHT = 1.32, CORNER = 0.86; // contraste recta/curva
 var OFF_TIME = 2.4; // tiempo hasta que el comisario devuelve el coche
 var SPEED = 0.66; // escala global de velocidad (vueltas 6-20 s) // paso de muestreo de la línea central (m)
-var TRACK_HALF_STD = 0.205, TRACK_HALF = 0.205; // TRACK_HALF se ajusta a la pista que se dibuja
+var TRACK_HALF_STD = 0.236, TRACK_HALF = 0.236; // TRACK_HALF se ajusta a la pista que se dibuja
 var DIG_HALF = 0.115, DIG_OFFS = [0.052, -0.052]; // pista digital: 2 carriles más juntos // medio ancho del asfalto
 
 function solveSegs(segs) {
@@ -34,7 +34,7 @@ function solveSegs(segs) {
   return { segs: out, endHeading: h };
 }
 
-var BRIDGE_H = 0.13;   // altura del puente (m)
+var BRIDGE_H = 0.1;    // altura del puente (m), con rampas largas y suaves
 var Z_SPLIT = 0.035;   // por encima de esta altura se dibuja en la capa superior
 function smooth01(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
 
@@ -52,7 +52,7 @@ function buildTrack(def) {
       var u = (i + 0.5) / n;
       cx.push(x); cy.push(y); ch.push(h); ck.push(k);
       var z = 0, g = 1, w = 1, f = '';
-      if (o.bridge) { z = BRIDGE_H * (u < 0.27 ? smooth01(u / 0.27) : u > 0.73 ? smooth01((1 - u) / 0.27) : 1); f = 'bridge'; }
+      if (o.bridge) { z = BRIDGE_H * (u < 0.42 ? smooth01(smooth01(u / 0.42)) : u > 0.58 ? smooth01(smooth01((1 - u) / 0.42)) : 1); f = 'bridge'; }
       if (o.hump) { z = 0.04 * Math.pow(Math.sin(Math.PI * u), 2); f = 'hump'; }
       if (o.slip) { g = 0.6; f = 'slip'; }
       if (o.skid) { g = 0.74; f = 'skid'; }
@@ -67,7 +67,7 @@ function buildTrack(def) {
       }
     }
     if (o.hump) humps.push({ i: i0 + (n >> 1), len: len, vj: 1.55 * Math.sqrt(len) });
-    if (o.changer) { changers.push([i0 + Math.round(n * 0.18), i0 + Math.round(n * 0.82)]); for (var fq = i0; fq < i0 + n; fq++) feat[fq] = 'changer'; }
+    if (o.changer && dig) { changers.push([i0 + Math.round(n * 0.18), i0 + Math.round(n * 0.82)]); for (var fq = i0; fq < i0 + n; fq++) feat[fq] = 'changer'; }
   });
   var N = cx.length;
   // zonas de embudo (side swipe): un solo coche a la vez
@@ -108,7 +108,16 @@ function buildTrack(def) {
     L.s[N] = acc; L.len = acc; L.n = N; L.gm = gm;
     return L;
   }
-  var lanes = OFFS.map(function (off0) { return makePath(function (i) { return off0 * mw[i]; }, off0); });
+  // cruces: en pistas de 4 carriles, dos veces por vuelta cada carril pasa al lado contrario (0↔3, 1↔2),
+  // así exteriores e interiores recorren lo mismo
+  var cross = !dig && OFFS.length === 4 && !merges.length ? findCrossings(ck, cz, feat, N) : null, inCross = new Uint8Array(N);
+  if (cross) for (var qi = 0; qi < N; qi++) { var da = Math.min(Math.abs(qi - cross[0]), N - Math.abs(qi - cross[0])), db = Math.min(Math.abs(qi - cross[1]), N - Math.abs(qi - cross[1])); if (da < cross[2] + 6 || db < cross[2] + 6) inCross[qi] = 1; }
+  var lanes = OFFS.map(function (off0, li) {
+    var mir = OFFS[OFFS.length - 1 - li];
+    return makePath(function (i) { var w = cross ? (function () { var a = cross[0], b = cross[1], hw = cross[2]; var dA = ((i - a) % N + N) % N, lenAB = ((b - a) % N + N) % N; if (dA < lenAB) { var up = dA < hw ? smooth01((dA + hw) / (2 * hw)) : 1, dB = lenAB - dA; var dn = dB < hw ? smooth01((dB + hw) / (2 * hw)) : 1; return Math.min(up, dn); } var dBa = ((a - i) % N + N) % N, dAfterB = ((i - b) % N + N) % N; var t1 = dBa < hw ? 1 - smooth01((dBa + hw) / (2 * hw)) : 0, t2 = dAfterB < hw ? 1 - smooth01((dAfterB + hw) / (2 * hw)) : 0; return Math.max(t1, t2); })() : 0;
+      return (off0 + (mir - off0) * w) * mw[i]; }, off0);
+  });
+  if (cross) lanes.forEach(function (L) { for (var qk = 0; qk < N; qk++) if (inCross[qk]) L.k[qk] = 0; }); // el cruce no carga lateralmente: la guía lo lleva
   var paths = OFFS.map(function (o, li) { return { main: li }; });
   // cambios de carril (digital): un trayecto que cruza de un carril al otro por cada cambiador y sentido
   changers.forEach(function (c, ci) {
@@ -122,7 +131,7 @@ function buildTrack(def) {
   for (var i = 0; i < N; i++) { minx = Math.min(minx, cx[i]); maxx = Math.max(maxx, cx[i]); miny = Math.min(miny, cy[i]); maxy = Math.max(maxy, cy[i]); }
   humps.forEach(function (hp) { lanes.forEach(function (L) { if (!L.humpCap) L.humpCap = new Float32Array(N); for (var q2 = hp.i - 3; q2 <= hp.i + 3; q2++) L.humpCap[(q2 + N) % N] = hp.vj; }); });
   var hasUpper = cz.some(function (v) { return v > Z_SPLIT; });
-  return { def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
+  return { def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, cross: cross, inCross: inCross, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
     n: N, len: N * SIM_DS, lanes: lanes, bbox: [minx, miny, maxx, maxy], closeErr: Math.hypot(x - cx[0], y - cy[0]), endH: h };
 }
 
@@ -262,6 +271,18 @@ function stepRacer(r, track, dt, t, rnd) {
   if (!r.isPlayer && r.profile) {
     var pi = r.idx, n = L.n;
     var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]) * Math.sqrt(racerGrip(r) / st.grip); // con neumático gastado o daños, va más despacio
+    // la IA apura en las curvas: cuanto más rápido el coche y más nivel, más entra cruzada; si se pasa, se sale
+    if (r.risk == null) r.risk = Math.max(0.02, Math.min(0.17, 0.03 + (r.skill - 0.88) * 1.1 + Math.max(0, st.vmax / SPEED - 2.2) * 0.035));
+    var kAhead = Math.abs(L.k[(pi + 30) % n]);
+    if (kAhead > 0.6 && !r.inCorner) { r.inCorner = true; r.push = 1 + r.risk * (0.35 + rnd() * 1.0); }
+    else if (kAhead < 0.3 && Math.abs(L.k[pi]) < 0.3) { r.inCorner = false; r.push = 1; }
+    tgt *= (r.push > 1 ? r.push : 1) * (1 - r.risk * 0.3); // apura en curva, algo más conservador en el resto: mismo ritmo medio
+    // si la cola se va demasiado, decide una vez: casi siempre levanta el pie; a veces insiste y se sale
+    var big = Math.abs(r.slide) > st.slideMax * 0.22, thrOver = false;
+    if (big && r.rescue == null) { r.rescue = rnd() < 0.8 + r.skill * 0.16; if (!r.rescue) r.slideW += (r.slide > 0 ? 1 : -1) * 2.6; }
+    if (!big && Math.abs(r.slide) < st.slideMax * 0.1) r.rescue = null;
+    if (big && r.rescue) { tgt *= 0.8; r.push = 1; }
+    else if (big && r.rescue === false) { tgt *= 1.4; thrOver = true; }
     // errores ocasionales de la IA
     if (r.mistakeT > 0) { r.mistakeT -= dt; tgt *= r.mistake; }
     else if (rnd() < dt * (1 - r.skill) * 0.9 * (r.mistakeMul || 1) * (r.pressure ? 1.8 : 1) && Math.abs(L.k[(pi + 40) % n]) > 0.1) { r.mistake = 1.04 + rnd() * 0.09; r.mistakeT = 0.6; }
@@ -279,7 +300,8 @@ function stepRacer(r, track, dt, t, rnd) {
     }
     if (r.followCap != null) tgt = Math.min(tgt, r.followCap);
     if (r.holdAt != null) { var dh2 = ((r.holdAt - pi + n) % n) * SIM_DS; tgt = Math.min(tgt, Math.max(0, st.kBrake * 0.75 * (dh2 - 0.05))); }
-    if (r.v > tgt + 0.015) thr = 0;
+    if (thrOver) thr = 1; // se ha empeñado en no levantar: gas a fondo con la cola fuera
+    else if (r.v > tgt + 0.015) thr = 0;
     else if (r.v < tgt - 0.08) thr = 1;
     else thr = tgt / st.vmax;
     if (r.pitting && r.pitPlan) thr = 0;
@@ -397,3 +419,26 @@ function trapIdx(L) {
   return L.trapI;
 }
 function kmhOf(v) { return Math.round(v * 3.6 * 32); }
+
+// Dónde poner los dos cruces de carril: en rectas, y repartiendo el giro total a partes iguales
+function findCrossings(ck, cz, feat, N) {
+  var hw = Math.round(0.2 / SIM_DS); // medio cruce: 20 cm a cada lado del centro (como una pieza de cruce)
+  var cands = [], run = 0;
+  for (var j = 0; j < N * 2; j++) {
+    var i = j % N, ok = Math.abs(ck[i]) < 1e-9 && cz[i] < 0.003 && !feat[i];
+    run = ok ? run + 1 : 0;
+    if (run >= 2 * hw + 6 && j >= N) cands.push((i - hw - 3 + N) % N);
+  }
+  // giro acumulado
+  var phi = new Float64Array(N + 1); for (var q = 0; q < N; q++) phi[q + 1] = phi[q] + ck[q] * SIM_DS;
+  var total = phi[N], best = null, bestE = 1e9;
+  var avoidStart = function (c) { return c < hw + 70 || c > N - hw - 60; }; // lejos de boxes, meta y parrilla // ni en la meta ni en la parrilla
+  cands = cands.filter(function (c, k) { return !avoidStart(c) && c % 3 === 0; });
+  for (var a = 0; a < cands.length; a++) for (var b = 0; b < cands.length; b++) {
+    var A = cands[a], B = cands[b]; if (A >= B || B - A < 3 * hw) continue;
+    if (N - (B - A) < 3 * hw) continue;
+    var e = Math.abs((phi[B] - phi[A]) - total / 2);
+    if (e < bestE) { bestE = e; best = [A, B, hw]; }
+  }
+  return best && bestE < 1.2 ? best : null;
+}

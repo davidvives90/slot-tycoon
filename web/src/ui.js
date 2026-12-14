@@ -21,7 +21,7 @@ function trackDef(id) {
     var parts = id.split('@'), base = trackDef(parts[0]), k = +parts[1]; if (!base) return undefined;
     var d = {}; for (var key in base) d[key] = base[key];
     d.id = id; d.base = base.id; d.scale = k;
-    d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = c[2] * k; return c; });
+    d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = Math.max(c[2] * k, Math.min(c[2], R1)); return c; }); // las curvas no bajan de R1: caben los 4 carriles
     return (SCALED_DEFS[id] = d);
   }
   return TRACKS.filter(function (t) { return t.id === id; })[0];
@@ -1219,6 +1219,15 @@ function traffic(n) {
         if (vic.isPlayer || back.isPlayer || front.isPlayer) { flash('💥 ¡CHOQUE AL CAMBIAR DE CARRIL!', true); vibrate(200); sfx('crash'); }
         continue;
       }
+      if (tr.inCross && a.lane !== b.lane && tr.inCross[a.idx] && tr.inCross[b.idx] && d < 11) {
+        if ((back.crossHit || -9) > R.t - 0.8) continue; back.crossHit = R.t;
+        // dos coches en el cruce a la vez: toque y, a veces, el de detrás sale despedido
+        if (Math.random() < 0.45) {
+          knockOff(back, tr); var ps1 = carPose(back, tr); R.sparks.add(ps1.x, ps1.y, 14); R.yellow = Math.max(R.yellow, 2);
+          if (back.isPlayer || front.isPlayer) { flash('💥 ¡Choque en el cruce!', true); vibrate(160); sfx('crash'); }
+        } else { back.v *= 0.8; front.v *= 0.92; addDamage(back, 0.02); if (back.isPlayer) { flash('¡Toque en el cruce!', true); vibrate(50); } }
+        continue;
+      }
       if (back.v > front.v) {
         // roces y golpes por detrás: los dos coches se tocan
         var dv = back.v - front.v; if (dv > 0.25) { addDamage(back, dv * 0.025); addDamage(front, dv * 0.015); }
@@ -1472,10 +1481,12 @@ function draw(dt) {
   $('hBest').textContent = p.bestLap ? p.bestLap.toFixed(3) : '--';
   $('hBest').className = p.bestLap && p.bestLap <= R.sessLap && R.mode === 'race' ? 'p' : '';
   if (R.mode === 'race') {
-    var hl = '';
+    var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
+    hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
     pos.forEach(function (r, i) {
       hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
-        '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span></div>';
+        '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
+        '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
     });
     $('hList').innerHTML = hl;
   }

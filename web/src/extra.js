@@ -157,7 +157,7 @@ SCREENS.ach = function (root) {
 // ---------- reto del día ----------
 function dailyChallenge() {
   var k = todayKey(), rnd = seeded(hashStr('reto' + k) % 2147483646 + 1);
-  var tracks = TRACKS.filter(function (t) { return !t.user && !t.digital; });
+  var tracks = TRACKS.filter(function (t) { return !t.user && !t.digital && !t.hidden; });
   var cars = CARS.filter(function (c) { return c.cls !== 'CAM'; });
   for (var tries = 0; tries < 30; tries++) {
     var tid = tracks[Math.floor(rnd() * tracks.length)].id, car = cars[Math.floor(rnd() * cars.length)];

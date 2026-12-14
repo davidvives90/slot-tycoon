@@ -2,8 +2,7 @@
 
 // ---------- selector de circuitos (modal con buscador y favoritos) ----------
 function trackGroups() {
-  return [['⭐ Favoritos', function (t) { return S.favT && S.favT[t.id]; }], ['Circuitos Scalextric', function (t) { return !t.real && !t.user && !t.digital; }],
-    ['Digital · 2 carriles', function (t) { return !t.real && !t.user && t.digital; }], ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
+  return [['⭐ Favoritos', function (t) { return S.favT && S.favT[t.id] && !t.hidden; }], ['Circuitos Scalextric', function (t) { return !t.real && !t.user && !t.digital; }], ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
 }
 function trackInfo(t) {
   if (t.real) return '🌍 ' + esc(t.country) + ' · ' + t.km + ' km';

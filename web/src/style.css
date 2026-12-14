@@ -328,3 +328,5 @@ select,input#nm,textarea,.search{background:#fff;color:var(--chalk);border-color
 .secs b{background:#E1E8F0;color:#33445C}
 .sb.cur{border-color:var(--red);color:var(--ink);box-shadow:0 0 0 1px var(--red) inset}
 #trapTag{position:absolute;right:8px;top:196px;z-index:4;background:#fff;color:#0C1828;border:1px solid #D3DDE8;border-left:4px solid #E3141B;border-radius:8px;padding:4px 10px;font:700 12px var(--body);box-shadow:0 3px 10px rgba(12,24,40,.18);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}#trapTag.show{opacity:1;transform:none}#trapTag span{display:block;font-size:8.5px;letter-spacing:1.5px;color:#5D6F86}#trapTag b{font:900 20px var(--disp)}#trapTag i{font-style:normal;color:#fff;background:#8E3FD6;border-radius:4px;padding:0 4px;margin-left:4px;font-size:10px}
+#hList .tp{min-width:30px;text-align:right;color:#5D6F86;font-variant-numeric:tabular-nums}#hList .tp.best{color:#8E3FD6;font-weight:800}#hList .hd{font-size:8.5px;letter-spacing:.5px;color:#7A8BA0;padding-bottom:1px}#hList .hd .fl,#hList .hd .tp{color:#7A8BA0}
+#hList div{grid-template-columns:10px 70px 50px 38px 34px}

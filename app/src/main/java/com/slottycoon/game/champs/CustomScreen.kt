@@ -45,11 +45,6 @@ fun CustomRoute() {
                 SettingCard("Coches", d.jStr("catName"), trailing = { TextButton(onClick = { catOpen = true }) { Text("Cambiar") } })
             }
             item {
-                SettingCard("Tipo de pista") {
-                    ChoiceChips(listOf(false to "Analógica, 4 carriles", true to "Digital, 2 carriles"), cf.jBool("digital")) { set("digital", it) }
-                }
-            }
-            item {
                 SettingCard("Rivales") { ChoiceChips(d.jArr("diffs").map { it.jStr("id") to it.jStr("label") }, cf.jStr("diff")) { set("diff", it) } }
             }
             item {

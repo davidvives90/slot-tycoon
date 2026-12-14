@@ -2,6 +2,30 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.7.0] - 2026-12-14
+### Gráficos
+- **Maqueta más realista**:
+  - Césped con textura de briznas.
+  - Arcén de tierra a lo largo de toda la pista, más ancho por fuera de las curvas.
+  - Guardarraíl metálico continuo con postes y sombra.
+  - Árboles frondosos con luz y sombra, algunos de otoño.
+  - Público de pie junto a las rectas.
+  - Luz de mañana algo más cálida.
+- **Raíles de cobre** junto a cada ranura. La línea de color de cada carril sigue al carril, también en los cruces.
+- **Puentes nuevos**: rampas largas y suaves, menos altos, con pilares de hormigón, canto del tablero y pretil.
+### Nuevo
+- **Carriles un 15 % más anchos**: más espacio entre coches.
+- **Cruces de carril**: en la mayoría de circuitos de 4 carriles hay dos cruces por vuelta. El carril 1 pasa al 4 y el 2 al 3, así que todos recorren lo mismo; antes la diferencia entre carriles llegaba al 13 % y ahora queda en torno al 2 %. Si dos coches llegan a la vez al cruce, se tocan, y a veces el de detrás se sale.
+- **La IA derrapa y se sale**: los rivales apuran en las curvas. Cuanto más rápido es el coche y más nivel tiene el piloto, más entran cruzados. Casi siempre corrigen, pero a veces insisten y se salen.
+- **Speed trap de todos**: la lista de carrera muestra la última punta de cada piloto y destaca la más alta.
+- **Motores por clase**: cada coche admite su motor de serie y cuatro motores reales: uno suave, uno equilibrado y dos de tope (uno de punta y otro de par). Los rallies estrenan motor de serie para que su mejora sea como la del resto.
+### Cambios
+- **Fuera el Scalextric digital de 2 carriles** por ahora: se ocultan sus circuitos y campeonatos.
+- **Circuitos del mundo a 4 carriles**: ahora se corren con 4 coches. Sus curvas no bajan de R1 para que quepan los 4 carriles.
+- **Tiempos por vuelta recalculados** para los carriles más anchos y los cruces, de nuevo entre 14,5 y 20 s.
+### Correcciones
+- Entrar al taller y a la puesta a punto desde un campeonato y volver atrás podía dejar la app en bucle.
+
 ## [4.6.0] - 2026-12-14
 ### Nuevo
 - **Tema claro** en todo el juego: menús nativos, paneles de carrera (tiempos, sectores, gatillo), ventanas y la sala alrededor del circuito.
