@@ -257,7 +257,7 @@ fun ChampScreen(
             }
             if (v.news.isNotEmpty()) {
                 item(key = "newst") { SectionTitle("Noticias del paddock") }
-                items(v.news, key = { "nw" + it.hashCode() }) { Text("• $it", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
+                items(v.news.size, key = { "nw$it" }) { i -> Text("• ${v.news[i]}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
             }
             if (v.team.isNotEmpty()) item(key = "team") { Text(v.team, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (v.log.isNotEmpty()) {

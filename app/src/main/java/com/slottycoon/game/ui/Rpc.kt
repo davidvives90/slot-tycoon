@@ -53,7 +53,7 @@ fun rememberMoney(): Double {
 /** Fila de opciones excluyentes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (v, label) ->
             FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(label) })
