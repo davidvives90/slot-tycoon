@@ -1,0 +1,41 @@
+import asyncio
+from playwright.async_api import async_playwright
+BOT = """window.__bot=setInterval(function(){ if(!R||R.phase!=='race') return; var p=R.player; var L=R.track.lanes[p.lane]; var k=0; for(var j=0;j<45;j++){k=Math.max(k,Math.abs(L.k[(p.idx+j)%L.n]));} var vt=k>0?Math.sqrt(p.st.grip*0.97/k):9; input.thr = p.v>vt?0:1; updateTrigger(); },25)"""
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        pg = await b.new_page(viewport={'width':412,'height':880}, device_scale_factor=2, has_touch=True)
+        errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
+        await pg.goto('file:///home/claude/game/dist/index.html'); await pg.wait_for_timeout(700)
+        await pg.screenshot(path='/tmp/v_home.png')
+        await pg.click('#mYes'); await pg.evaluate(BOT)
+        await pg.wait_for_timeout(2500); await pg.screenshot(path='/tmp/v_tut.png')
+        await pg.wait_for_selector('#mOk', timeout=90000); print('tutorial ok, money', await pg.evaluate('S.money'))
+        await pg.click('#mOk')
+        await pg.evaluate("S.money=60000;S.owned[0]={up:{mot:3,mag:3,tyr:2,tra:3,cha:2,gui:2},spent:0,setup:{},wear:{tyre:0.3,braid:0.5},custom:{num:8,c1:'#1e57b8',c2:'#f5c400'}};S.active=0;save();show('garage')")
+        await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/v_garage.png')
+        await pg.evaluate("setupBack='home';setupTrack='ocho';show('setup')"); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/v_setup.png')
+        await pg.evaluate("show('shop')"); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/v_shop.png')
+        # práctica en el ocho
+        await pg.evaluate("SCREENS.practice.tid='ocho';SCREENS.practice.lane=1;show('practice')"); await pg.wait_for_timeout(200)
+        await pg.click('#go'); await pg.wait_for_timeout(36000)
+        print('practice laps', await pg.evaluate("R.player.lap"), 'ghost', await pg.evaluate("!!S.ghosts['ocho_1']"))
+        await pg.screenshot(path='/tmp/v_practice.png')
+        await pg.evaluate("onAndroidBack()"); await pg.wait_for_timeout(200); print('paused', await pg.evaluate("R.paused"))
+        await pg.evaluate("onAndroidBack()"); await pg.evaluate("pauseRace()"); await pg.click('#btnQuit'); await pg.wait_for_timeout(200)
+        print('screen after quit', await pg.evaluate("screen"))
+        # campeonato
+        await pg.evaluate("CHAMPS[0].laps=2;show('champs')"); await pg.locator('.card.champ').first.locator('button').click(); await pg.click('#mYes'); await pg.wait_for_timeout(300)
+        await pg.screenshot(path='/tmp/v_sponsor.png')
+        await pg.locator('.card.spon button').first.click(); await pg.wait_for_timeout(300)
+        await pg.screenshot(path='/tmp/v_champ.png')
+        await pg.click('#qgo'); await pg.wait_for_selector('#ok, #lanes', timeout=90000); await pg.wait_for_timeout(300)
+        await pg.screenshot(path='/tmp/v_quali.png')
+        if await pg.locator('#lanes').count(): await pg.locator('.lanepick button').first.click(); await pg.wait_for_timeout(200)
+        await pg.click('#ok'); await pg.wait_for_timeout(200)
+        await pg.click('#go'); await pg.wait_for_timeout(9000); await pg.screenshot(path='/tmp/v_race.png')
+        await pg.wait_for_selector('#replayBar[style*="flex"]', timeout=90000); await pg.wait_for_timeout(1500); await pg.screenshot(path='/tmp/v_replay.png')
+        await pg.wait_for_selector('#next', timeout=60000); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/v_result.png', full_page=True)
+        print('h2h', await pg.evaluate("JSON.stringify(S.h2h)"), 'wear', await pg.evaluate("JSON.stringify(S.owned[0].wear)"))
+        print(errs or 'no errors'); await b.close()
+asyncio.run(main())

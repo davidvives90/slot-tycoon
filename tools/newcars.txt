@@ -1,0 +1,101 @@
+# nombre|año|clase|cv|kg|potencial|arquetipo|patrón|c1|c2|c3|dorsal
+Austin-Healey 3000 Mk III|1964|CLA|150|1150|16|roadster|stripes|#0d47a1|#f2f2f2|#f2f2f2|33
+Jaguar E-Type Lightweight|1963|CLA|290|1000|13|gto|nose|#1b5e20|#f2f2f2|#f2f2f2|15
+Shelby Cobra 289|1964|CLA|280|1050|14|roadster|stripes|#1d3f8a|#f2f2f2|#f2f2f2|98
+Lotus Elan 26R|1965|CLA|160|640|18|alpine|stripes|#f5c400|#1b5e20|#1b5e20|6
+Lotus Cortina Mk1|1964|CLA|145|880|17|coupe|side|#f2f2f2|#1b5e20|#1b5e20|7
+Ford Mustang 289 Fastback|1965|CLA|270|1300|15|coupe|stripes|#c8102e|#f2f2f2|#f2f2f2|19
+Alfa Romeo TZ2|1965|CLA|170|620|16|alpine|nose|#b0141c|#f2f2f2|#f2f2f2|61
+Renault 8 Gordini|1966|CLA|100|850|20|hatch|stripes|#1e57b8|#f2f2f2|#f2f2f2|12
+NSU TT|1967|CLA|85|700|21|hatch|stripes|#f5c400|#1a1a1a|#1a1a1a|47
+Datsun 240Z|1971|CLA|151|1050|18|coupe|hood|#c8102e|#f2f2f2|#1a1a1a|46
+Opel Kadett GT/E|1976|CLA|115|960|19|coupe|split|#f5c400|#1a1a1a|#1a1a1a|11
+Volvo P1800|1966|CLA|115|1100|18|coupe|plain|#f2f2f2|#1a1a1a|#c8102e|21
+Simca 1000 Rallye 2|1972|CLA|82|770|22|hatch|stripes|#f2f2f2|#d32f2f|#d32f2f|23
+Alpine A310 V6|1976|CLA|150|980|17|alpine|plain|#ff7a00|#1a1a1a|#1a1a1a|31
+Porsche 356 A Carrera|1957|CLA|100|850|19|p911|plain|#c0c4c8|#c8102e|#c8102e|56
+MG B GT|1966|CLA|95|1090|20|coupe|plain|#1b5e20|#f2f2f2|#f2f2f2|42
+Toyota 2000GT|1967|CLA|150|1120|16|gto|plain|#f2f2f2|#1d3f8a|#1d3f8a|20
+BMW 3.0 CSL|1973|CLA|206|1270|16|coupe|stripes|#f2f2f2|#1e57b8|#c8102e|25
+Toyota Corolla AE86 Gr.A|1986|TUR|160|950|18|coupe|split|#f2f2f2|#1a1a1a|#d32f2f|86
+Rover Vitesse Gr.A|1985|TUR|300|1150|15|dtm|side|#1d3f8a|#f2f2f2|#c8102e|2
+Nissan Skyline GT-R R32 Gr.A|1990|TUR|550|1260|14|dtm|diag|#1d3f8a|#f2f2f2|#c8102e|1
+Audi V8 quattro DTM|1990|TUR|460|1200|14|dtm|stripes|#c0c4c8|#c8102e|#1a1a1a|44
+BMW M3 E36 STW|1996|TUR|300|1040|16|tcr|stripes|#f2f2f2|#1e57b8|#c8102e|8
+Audi A4 quattro STW|1996|TUR|300|1040|15|tcr|split|#c0c4c8|#c8102e|#1a1a1a|9
+Nissan Primera BTCC|1999|TUR|300|975|16|tcr|side|#f2f2f2|#d32f2f|#1a1a1a|22
+Honda Accord BTCC|1997|TUR|300|975|16|tcr|plain|#f2f2f2|#1a1a1a|#d32f2f|17
+Ford Mondeo BTCC|2000|TUR|300|975|16|tcr|diag|#1e57b8|#f2f2f2|#f2f2f2|3
+Peugeot 406 STW|1998|TUR|300|975|16|tcr|stripes|#1d3f8a|#f2f2f2|#f5c400|14
+Alfa Romeo 156 GTA STW|2002|TUR|300|1000|15|tcr|tri|#b0141c|#f2f2f2|#1b5e20|27
+Chevrolet Cruze WTCC|2012|TUR|320|1100|15|tcr|stripes|#f2f2f2|#f5c400|#1a1a1a|4
+Citroën C-Elysée WTCC|2014|TUR|380|1100|14|tcr|split|#f2f2f2|#e53935|#1d3f8a|37
+Volkswagen Golf GTI TCR|2018|TUR|350|1265|16|tcr|diag|#1e57b8|#f2f2f2|#f2f2f2|10
+Mercedes-AMG C 63 DTM|2017|TUR|500|1115|12|dtm|split|#c0c4c8|#1a1a1a|#00a19b|6
+Audi RS 5 DTM|2019|TUR|550|1080|11|dtm|side|#f2f2f2|#c8102e|#1a1a1a|33
+Fiat 131 Abarth|1978|RAL|215|980|17|wrc|tri|#1e57b8|#f5c400|#f2f2f2|1
+Opel Ascona 400|1982|RAL|250|1050|17|wrc|split|#f5c400|#1a1a1a|#1a1a1a|2
+Opel Manta 400|1983|RAL|275|1000|16|wrc|stripes|#f2f2f2|#c8102e|#f5c400|3
+MG Metro 6R4|1986|RAL|410|1000|15|groupb|split|#f2f2f2|#1d3f8a|#c8102e|8
+Citroën BX 4TC|1986|RAL|380|1150|14|groupb|stripes|#f2f2f2|#d32f2f|#1d3f8a|14
+Ford Escort RS Cosworth|1994|RAL|300|1230|17|wrc|stripes|#f2f2f2|#1e57b8|#c8102e|5
+Ford Focus RS WRC|2001|RAL|300|1230|16|wrc|diag|#1d3f8a|#f2f2f2|#c8102e|4
+Peugeot 206 WRC|2000|RAL|300|1230|17|wrc|split|#f2f2f2|#1e57b8|#f5c400|1
+Seat Córdoba WRC|1999|RAL|300|1230|15|wrc|stripes|#f5c400|#c8102e|#c8102e|9
+Citroën C4 WRC|2008|RAL|315|1230|17|wrc|split|#c8102e|#f2f2f2|#1a1a1a|1
+Volkswagen Polo R WRC|2015|RAL|318|1200|17|wrc|diag|#f2f2f2|#1e57b8|#1a1a1a|1
+Toyota Yaris WRC|2018|RAL|380|1190|17|wrc|tri|#f2f2f2|#d32f2f|#1a1a1a|7
+Subaru Legacy RS|1993|RAL|300|1230|17|wrc|stars|#1d3f8a|#f5c400|#f2f2f2|4
+Škoda Octavia WRC|1999|RAL|300|1230|15|wrc|split|#1b5e20|#f2f2f2|#f2f2f2|16
+Ferrari F40 LM|1996|GT|600|1100|14|wedge|plain|#d40000|#f2f2f2|#f2f2f2|40
+McLaren F1 GTR|1995|GT|600|1050|14|gtm|stripes|#1a1a1a|#f2f2f2|#f5c400|59
+Porsche 911 GT1|1997|GT|600|1050|15|p911gt|stripes|#f2f2f2|#1a1a1a|#c8102e|25
+Mercedes-Benz CLK GTR|1997|GT|612|1000|13|gtm|split|#c0c4c8|#1a1a1a|#1a1a1a|11
+Lamborghini Diablo GTR|2000|GT|590|1200|13|wedge|plain|#f5c400|#1a1a1a|#1a1a1a|63
+Dodge Viper GTS-R|1998|GT|650|1250|14|gtf|stripes|#1e57b8|#f2f2f2|#f2f2f2|91
+Ferrari 550 Maranello GTS|2003|GT|600|1100|14|gtf|plain|#d40000|#f2f2f2|#f2f2f2|62
+Saleen S7-R|2004|GT|600|1150|14|gtm|stripes|#f2f2f2|#1a1a1a|#c8102e|71
+Maserati MC12 GT1|2005|GT|630|1150|13|gtm|split|#f2f2f2|#1e57b8|#1e57b8|33
+Aston Martin DBR9|2005|GT|600|1100|14|gtf|plain|#00664a|#f2f2f2|#f5c400|9
+Porsche 911 RSR (991)|2017|GT|515|1245|15|p911gt|split|#f2f2f2|#c8102e|#1a1a1a|92
+Lexus RC F GT3|2017|GT|500|1300|15|gtf|diag|#f2f2f2|#ff7a00|#1a1a1a|14
+Honda NSX GT3 Evo|2019|GT|500|1250|15|gtm|stripes|#f2f2f2|#d32f2f|#1a1a1a|30
+Ferrari 458 Italia GT2|2011|GT|470|1245|15|gtm|plain|#d40000|#f2f2f2|#f2f2f2|51
+Audi R8 LMS Ultra|2012|GT|580|1300|14|gtm|split|#f2f2f2|#c8102e|#1a1a1a|4
+Mercedes-Benz SLS AMG GT3|2011|GT|600|1300|14|gtf|split|#c0c4c8|#1a1a1a|#1a1a1a|84
+Ford GT40 Mk IV|1967|PRO|500|1000|16|proto|plain|#c8102e|#f2f2f2|#f2f2f2|1
+Ferrari 330 P4|1967|PRO|450|800|16|proto|nose|#d40000|#f2f2f2|#f2f2f2|23
+Porsche 908/3|1970|PRO|370|545|17|p917|plain|#f2f2f2|#1d3f8a|#ff7a00|12
+Matra-Simca MS670|1972|PRO|450|650|16|proto|split|#1e57b8|#f2f2f2|#f2f2f2|15
+Lancia LC2|1983|PRO|700|850|14|lmp|martini|#f2f2f2|#1d3f8a|#c8102e|4
+Porsche 962C|1986|PRO|700|850|16|lmp|split|#f2f2f2|#1d3f8a|#f5c400|17
+Toyota TS020 GT-One|1998|PRO|600|900|14|lmh|split|#f2f2f2|#d32f2f|#1a1a1a|3
+BMW V12 LMR|1999|PRO|580|900|15|lmp|stripes|#f2f2f2|#1e57b8|#1e57b8|15
+Audi R8 LMP|2000|PRO|610|900|16|lmp|split|#c0c4c8|#c8102e|#1a1a1a|8
+Peugeot 908 HDi FAP|2007|PRO|700|925|14|lmp|stripes|#1a1a1a|#f2f2f2|#d32f2f|9
+Audi R10 TDI|2006|PRO|650|925|15|lmp|split|#c0c4c8|#1a1a1a|#c8102e|2
+Porsche 963|2023|PRO|680|1030|13|lmh|split|#f2f2f2|#d32f2f|#1a1a1a|6
+Lotus 49|1967|F|410|500|19|f70|stripes|#1b5e20|#f5c400|#f5c400|5
+Brabham BT46B|1978|F|520|595|16|f70|split|#f2f2f2|#d40000|#1d3f8a|2
+Tyrrell P34|1976|F|500|595|16|f70|plain|#1d3f8a|#f2f2f2|#f2f2f2|3
+Renault RE40|1983|F|750|540|15|f80|split|#f5c400|#1a1a1a|#f2f2f2|15
+McLaren MP4/2 TAG|1984|F|800|540|16|f80|split|#f2f2f2|#d6001c|#d6001c|7
+Lotus 97T|1985|F|900|540|15|f80|plain|#1a1a1a|#c9a227|#c9a227|12
+Benetton B194|1994|F|740|505|16|f80|split|#1e57b8|#3fae49|#f5c400|5
+Williams FW18|1996|F|750|600|16|f80|split|#1d3f8a|#f2f2f2|#f5c400|5
+McLaren MP4-13|1998|F|780|600|16|f80|plain|#c0c4c8|#1a1a1a|#d6001c|8
+Brawn BGP 001|2009|F|750|605|16|fmod|split|#f2f2f2|#c6ff00|#1a1a1a|22
+Mercedes W11|2020|F|1000|746|14|fmod|plain|#1a1a1a|#00a19b|#c0c4c8|44
+Ferrari SF-24|2024|F|1000|798|14|fmod|plain|#d40000|#f5c400|#1a1a1a|16
+Kart Mini 60 cc|2020|KART|11|110|24|kart|stripes|#f5c400|#1e57b8|#1e57b8|60
+Kart OK Senior|2021|KART|40|150|19|kart|split|#1a1a1a|#ff7a00|#ff7a00|9
+Scania R ETRC|2021|CAM|1160|5300|15|truck|stripes|#1d3f8a|#f2f2f2|#f5c400|4
+Volvo FH ETRC|2020|CAM|1160|5350|16|truck|split|#f2f2f2|#1e57b8|#1e57b8|8
+DAF XF ETRC|2019|CAM|1100|5400|16|truck|diag|#c8102e|#f2f2f2|#f2f2f2|6
+Pegaso Troner Racing|1990|CAM|900|5600|18|truck|side|#f2f2f2|#1d3f8a|#c8102e|9
+Mitsubishi Pajero Evo|2002|RAID|280|1950|17|raid|stripes|#f2f2f2|#c8102e|#1a1a1a|205
+Volkswagen Race Touareg 3|2011|RAID|310|1850|16|raid|split|#1d3f8a|#f2f2f2|#f2f2f2|300
+Peugeot 405 T16 Grand Raid|1989|RAID|400|1200|15|raid|stripes|#f2f2f2|#1e57b8|#f5c400|205
+Citroën ZX Rallye Raid|1994|RAID|300|1500|16|raid|split|#f2f2f2|#d32f2f|#1a1a1a|201
+Bowler Wildcat|2007|RAID|300|1500|18|raid|diag|#1a1a1a|#f5c400|#f5c400|333
+Tatra 815 Dakar|1999|RAID|850|9000|18|raidtrk|stripes|#1e57b8|#f5c400|#f2f2f2|510

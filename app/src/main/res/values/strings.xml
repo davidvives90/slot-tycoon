@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Slot Tycoon</string>
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_intro">Tu partida se guarda sola en el móvil y Android la incluye en su copia automática. Aquí puedes además sacarla a un archivo o recuperarla.</string>
+    <string name="backup_export">Guardar copia en un archivo</string>
+    <string name="backup_share">Enviar copia (WhatsApp, correo, Drive…)</string>
+    <string name="backup_import">Recuperar partida desde un archivo</string>
+    <string name="backup_no_save">Todavía no hay partida guardada.</string>
+    <string name="backup_import_confirm_title">¿Recuperar esta partida?</string>
+    <string name="backup_import_confirm_text">Se sustituirá la partida actual por la del archivo. No se puede deshacer.</string>
+    <string name="backup_import_ok">Recuperar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="close">Cerrar</string>
+    <string name="backup_exported">Copia guardada</string>
+    <string name="backup_imported">Partida recuperada</string>
+    <string name="backup_invalid">El archivo no es una partida de Slot Tycoon</string>
+    <string name="backup_error">No se pudo completar: %1$s</string>
+    <string name="summary_money">Dinero</string>
+    <string name="summary_season">Temporada</string>
+    <string name="summary_cars">Coches</string>
+    <string name="summary_titles">Títulos</string>
+    <string name="photo_permission">Concede el permiso de almacenamiento y vuelve a pulsar</string>
+</resources>
