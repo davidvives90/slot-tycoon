@@ -73,8 +73,8 @@ class DealerViewModel(app: Application) : AndroidViewModel(app), DealerActions {
                     else -> true
                 }
             }
-            .filter { q.isEmpty() || normalize(c.name + " " + c.year + " " + (catalog.className[c.cls] ?: "")).contains(q) }
-            .filter { !f.affordOnly || c.id in owned || c.price <= state.money }
+            .filter { c -> q.isEmpty() || normalize(c.name + " " + c.year + " " + (catalog.className[c.cls] ?: "")).contains(q) }
+            .filter { c -> !f.affordOnly || c.id in owned || c.price <= state.money }
             .sortedWith(
                 when (f.sort) {
                     DealerSort.PRICE -> compareBy { it.price }
