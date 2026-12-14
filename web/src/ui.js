@@ -493,6 +493,8 @@ function startChamp(c, owned, direct) {
   (direct ? function (m, cb) { cb(); } : confirmBox)('Inscribirse en <b>' + esc(c.name) + '</b> con el <b>' + esc(CARS[pickId].name) + '</b>' + (c.fee ? ' por ' + fmt(c.fee) : '') + '?<br><small>Puedes mejorar el coche entre carreras.</small>', function () {
     S.money -= c.fee;
     var pool = CARS.filter(function (k) { return eligible(c, k); });
+    // rivales de la misma categoría de potencia que tu coche, para carreras más igualadas
+    if (c.model == null) { var pc0 = powerCat(CARS[pickId]), same = pool.filter(function (k) { return powerCat(k) === pc0; }); if (same.length >= 2) pool = same; }
     var nRiv = c.digital ? 7 : 3, sea = (S.season || 1) - 1;
     var riv = shuffle(RIVALS).slice(0, nRiv);
     var rivals = riv.map(function (rv, i) {
@@ -1096,7 +1098,7 @@ function setupRaceCanvas() {
   var pitch = S.cam === 'tv' ? 33 : 54;
   var cam0 = makeCamera(R.track, CW, CH, pitch);
   var carPx = cam0.px(R.track.cx[0], R.track.cy[0], 0) * 0.14 * CAR_VIS;
-  ZOOM = S.cam === 'pano' ? 1 : Math.max(1, Math.min(S.cam === 'tv' ? 2.8 : 3.6, (S.cam === 'tv' ? 72 : 60) / carPx));
+  ZOOM = S.cam === 'pano' ? 1 : Math.max(1, Math.min(S.cam === 'tv' ? 3.2 : 4.0, (S.cam === 'tv' ? 80 : 74) / carPx));
   PX = S.cam === 'pano' ? 0 : Math.round(CW * 0.35); PY = S.cam === 'pano' ? 0 : Math.round(CH * 0.4);
   var iw = CW * ZOOM, ih = CH * ZOOM;
   LW = iw + 2 * PX; LH = ih + 2 * PY;
@@ -1300,8 +1302,16 @@ function stepAll(h, silent) {
     }
     if (R.sc > 0 && !r.isPlayer && !r.finished) r.followCap = Math.min(r.followCap == null ? 9 : r.followCap, r.st.vmax * 0.55);
     if (r.trait === 'nervioso') { var d = r.lastK - P.lastK; r.pressure = d >= 0 && d <= 2 && !P.finished; }
-    var wasOff = !!r.off;
+    var wasOff = !!r.off, pi0 = r.idx, pl0 = r.lane;
     var ev = stepRacer(r, R.track, h, R.t, R.rnd);
+    // speed trap: se mide al pasar por el punto más rápido del carril
+    if (!r.off && r.lane === pl0 && !r.finished) {
+      var ti = trapIdx(R.track.lanes[r.lane]);
+      if ((r._lapped && (pi0 < ti || r.idx >= ti)) || (!r._lapped && pi0 < ti && r.idx >= ti)) {
+        var tk = kmhOf(r.v); r.trapV = tk; r.trapBest = Math.max(r.trapBest || 0, tk); r.trapLap = Math.max(r.trapLap || 0, tk);
+        if (r.isPlayer && !silent) showTrap(tk);
+      }
+    }
     if (R.track.changers.length) laneChangers(r);
     if (!r.finished) {
       var ns = Math.min(2, Math.floor(r.idx * 3 / n));
@@ -1355,6 +1365,7 @@ function stepAll(h, silent) {
 
 function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
+  if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
   if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; save(); }
   if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
@@ -1415,7 +1426,7 @@ function drawScene(dt, poses, followPose) {
   var kf = Math.min(1, dt * 4);
   VIEW.x += (tx - VIEW.x) * kf; VIEW.y += (ty - VIEW.y) * kf;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = '#0b0c10'; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#C3CDD8'; g.fillRect(0, 0, cv.width, cv.height);
   var sx = Math.max(0, VIEW.x * LDPR), sy = Math.max(0, VIEW.y * LDPR), sw = Math.min(CW * LDPR, layer.width - sx), sh = Math.min(CH * LDPR, layer.height - sy);
   var dw = sw / LDPR * DPR, dh = sh / LDPR * DPR;
   g.drawImage(layer, sx, sy, sw, sh, 0, 0, dw, dh);
@@ -1606,7 +1617,7 @@ function endRace(abandon) {
     var pts = Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur));
     cur.pts[r.ent] += pts;
     return { name: r.isPlayer ? 'Tú' : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
-      stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color };
+      stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
   });
   var myPos = pos.indexOf(p) + 1;
   var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) / 10) * 10;
@@ -1742,4 +1753,22 @@ function hudCarState(p) {
   el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">NEUM ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
   if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: para en boxes para repararlo', true); }
   if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
+}
+
+// ----- speed trap en pantalla y récords por carril -----
+function showTrap(kmh) {
+  var el = $('trapTag'); if (!el) return;
+  var rec = (S.trapRec || {})[R.track.def.id] || 0;
+  el.innerHTML = '<span>SPEED TRAP</span><b>' + kmh + '</b> km/h' + (kmh > rec ? ' <i>récord</i>' : '');
+  el.className = 'show'; clearTimeout(el._t); el._t = setTimeout(function () { el.className = ''; }, 2600);
+  if (R.mode !== 'tutorial' && kmh > rec) { S.trapRec = S.trapRec || {}; S.trapRec[R.track.def.id] = kmh; }
+}
+function laneKey(p) { return p.lane + (R.noMag ? '_nm' : ''); }
+function saveLaneRecord(tid, p, lt) {
+  S.laneRec = S.laneRec || {}; var tr = S.laneRec[tid] || (S.laneRec[tid] = {}), k = laneKey(p), L = R.track.lanes[p.lane];
+  var avg = Math.round(L.len / lt * 3.6 * 32), top = p.trapLap || 0; p.trapLap = 0;
+  var cur = tr[k];
+  if (!cur || lt < cur.t) tr[k] = { t: lt, avg: avg, top: Math.max(top, cur ? cur.top || 0 : 0), car: p.car.id, d: Date.now() };
+  else if (top > (cur.top || 0)) cur.top = top;
+  save();
 }

@@ -94,11 +94,12 @@ private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         ClassBadge(item.className, car.cls)
                         val cvNow = if (item.owned.cv > 0) item.owned.cv else car.cv
-                        Text("$cvNow CV · ${if (item.owned.kg > 0) item.owned.kg else car.kg} kg", fontSize = 11.sp, color = if (cvNow > car.cv) Color(0xFF7CE0A3) else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$cvNow CV · ${if (item.owned.kg > 0) item.owned.kg else car.kg} kg", fontSize = 11.sp, color = if (cvNow > car.cv) Color(0xFF1B9E55) else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (item.owned.motor.isNotEmpty()) Text("Motor " + item.owned.motor, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Mejoras ${item.owned.used} / ${car.pot} · Vale ${formatMoney(item.owned.value)}", fontSize = 11.sp, color = Gold)
-                    if (item.inChamp) Text("🏆 En un campeonato", fontSize = 11.sp, color = Color(0xFF69B3E7))
+                    if (item.inChamp) Text("🏆 En un campeonato", fontSize = 11.sp, color = Color(0xFF1E6FB8))
+                    if (item.owned.rented) Text("🔑 Alquilado: se devuelve al acabar el campeonato", fontSize = 11.sp, color = Color(0xFFB26A00))
                 }
             }
             StatBars(item.owned.bars)
@@ -107,7 +108,7 @@ private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 val pad = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 if (item.active) {
-                    Text("✓ Coche activo", color = Color(0xFF00E676), fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(top = 8.dp))
+                    Text("✓ Coche activo", color = Color(0xFF12A150), fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(top = 8.dp))
                 } else {
                     Button(onClick = { actions.onUse(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text("Usar", fontSize = 12.sp) }
                 }
@@ -115,7 +116,7 @@ private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (
                 OutlinedButton(onClick = { actions.onPaint(car.id) }, contentPadding = pad, modifier = Modifier.weight(1.2f)) { Text("Pintar", fontSize = 12.sp) }
                 OutlinedButton(
                     onClick = { actions.onSell(item) }, contentPadding = pad, modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF6E6E)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD93025)),
                 ) { Text("Vender", fontSize = 12.sp) }
             }
         }

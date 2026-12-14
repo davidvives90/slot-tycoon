@@ -21,6 +21,8 @@ data class ChampsUiState(val data: ChampsState? = null, val confirm: ChampConfir
 
 interface ChampsActions {
     fun onEnter(c: ChampInfo)
+    fun onRent(c: ChampInfo) {}
+    fun onDealer(c: ChampInfo) {}
     fun onDelete(c: ChampInfo)
     fun onConfirm()
     fun onDismiss()
@@ -59,5 +61,7 @@ class ChampsViewModel(app: Application) : AndroidViewModel(app), ChampsActions {
         val e = _ui.value.expanded
         _ui.value = _ui.value.copy(expanded = if (title in e) e - title else e + title)
     }
+    override fun onRent(c: ChampInfo) { viewModelScope.launch { engine.champAction("rent", c.id) } }
+    override fun onDealer(c: ChampInfo) { engine.dealerPreset = c.dealerCls; viewModelScope.launch { engine.go("dealer") } }
     override fun onBack() = engine.close()
 }

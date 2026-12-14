@@ -2,7 +2,7 @@ package com.slottycoon.game.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,18 +12,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.slottycoon.game.R
 
-/** Paleta «noche de boxes», sacada del logo. */
+/** Paleta «día de carreras»: paddock claro, rojo de carreras y oro del logo (oscurecido para leerse sobre blanco). */
 object Pit {
-    val Navy = Color(0xFF0C1828)
-    val Panel = Color(0xFF152840)
-    val PanelHigh = Color(0xFF183052)
-    val Chrome = Color(0xFF2B4A6E)
+    val Navy = Color(0xFFEDF1F6)      // fondo de pantalla
+    val Panel = Color(0xFFFFFFFF)     // tarjetas
+    val PanelHigh = Color(0xFFF7F9FC)
+    val Chrome = Color(0xFFC3CFDD)    // bordes y desactivado
     val Red = Color(0xFFE3141B)
     val RedDark = Color(0xFFB70D13)
-    val Gold = Color(0xFFFFC629)
-    val Braid = Color(0xFF3FB6FF)
-    val Chalk = Color(0xFFEEF3F8)
-    val Fog = Color(0xFF93A8C0)
+    val Gold = Color(0xFFBE8400)
+    val Braid = Color(0xFF0B78C6)
+    val Chalk = Color(0xFF12223A)     // texto principal
+    val Fog = Color(0xFF5D6F86)       // texto secundario
+    val Ink = Color(0xFF0C1828)       // azul del logo
 }
 
 val Display = FontFamily(
@@ -37,24 +38,28 @@ val Body = FontFamily(
     Font(R.font.barlow_bold, FontWeight.Bold),
 )
 
-private val Colors = darkColorScheme(
+private val Colors = lightColorScheme(
     primary = Pit.Red,
     onPrimary = Color.White,
     secondary = Pit.Gold,
-    onSecondary = Color(0xFF1A1A1A),
+    onSecondary = Color.White,
     tertiary = Pit.Braid,
     background = Pit.Navy,
     onBackground = Pit.Chalk,
     surface = Pit.Panel,
-    surfaceContainerLowest = Color(0xFF0A1626),
+    surfaceContainerLowest = Color.White,
     surfaceContainerLow = Pit.Panel,
     surfaceContainer = Pit.Panel,
     surfaceContainerHigh = Pit.PanelHigh,
-    surfaceContainerHighest = Color(0xFF1C3354),
+    surfaceContainerHighest = Color(0xFFE6ECF3),
     onSurface = Pit.Chalk,
     onSurfaceVariant = Pit.Fog,
     outline = Pit.Chrome,
-    outlineVariant = Color(0xFF23415F),
+    outlineVariant = Color(0xFFD3DDE8),
+    secondaryContainer = Color(0xFFFFE7B3),
+    onSecondaryContainer = Pit.Chalk,
+    primaryContainer = Color(0xFFFFDAD8),
+    onPrimaryContainer = Pit.RedDark,
 )
 
 private val Base = Typography()

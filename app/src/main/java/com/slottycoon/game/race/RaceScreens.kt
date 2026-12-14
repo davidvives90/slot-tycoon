@@ -59,7 +59,7 @@ private fun LaneChips(lanes: List<JsonElement>, selected: Int, onPick: (Int) -> 
             Box(
                 Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp))
                     .background(if (on) c.copy(alpha = 0.35f) else Pit.Panel)
-                    .border(if (on) 2.dp else 1.dp, if (on) c else Color(0xFF23415F), RoundedCornerShape(12.dp))
+                    .border(if (on) 2.dp else 1.dp, if (on) c else Color(0xFFD3DDE8), RoundedCornerShape(12.dp))
                     .clickable { onPick(l.jInt("id")) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -112,9 +112,24 @@ fun PracticeRoute() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CarIcon(car.jInt("id"), engine::carIcon)
                             Text(car.jStr("name"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp).weight(1f))
-                            TextButton(onClick = { scope.launch { engine.go("setup", "{\"back\":\"practice\",\"tid\":\"$tid\"}") } }) { Text("Reglajes") }
+                            OutlinedButton(onClick = { scope.launch { engine.go("setup", "{\"back\":\"practice\",\"tid\":\"$tid\"}") } }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("⚙ Reglajes") }
                         }
                         StatBars(car.jInts("bars"))
+                    }
+                }
+            }
+            item {
+                SettingCard("Récords por carril", if (d.jInt("trap") > 0) "Speed trap del circuito: ${d.jInt("trap")} km/h" else "Al final de la recta más larga hay un speed trap que mide tu punta.") {
+                    d.jArr("laneRecs").forEach { r ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Box(Modifier.size(10.dp).clip(CircleShape).background(parseHex(r.jStr("color"))))
+                            Text(" " + r.jStr("name"), Modifier.width(90.dp), fontSize = 13.sp)
+                            if (r.jStr("t").isEmpty()) Text("Sin vuelta", fontSize = 13.sp, color = Pit.Fog)
+                            else {
+                                Text(r.jStr("t"), fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(64.dp))
+                                Text("media ${r.jInt("avg")} · punta ${r.jInt("top")} km/h", fontSize = 12.sp, color = Pit.Fog, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
                 }
             }
@@ -138,7 +153,7 @@ fun PracticeRoute() {
                                     if (code.isNotEmpty()) { copyAndShare(ctx, code); snackbar.showSnackbar("Código copiado") }
                                 }
                             }, Modifier.weight(1f)) { Text("Compartir") }
-                            TextButton(onClick = { scope.launch { engine.call("practiceAction", "delGhost", buildJsonObject { put("tid", tid); put("lane", lane) }); rpc.reload() } }) { Text("Borrar", color = Color(0xFFFF6E6E)) }
+                            TextButton(onClick = { scope.launch { engine.call("practiceAction", "delGhost", buildJsonObject { put("tid", tid); put("lane", lane) }); rpc.reload() } }) { Text("Borrar", color = Color(0xFFD93025)) }
                         }
                         OutlinedButton(onClick = { importing = true }, Modifier.weight(1f)) { Text("Importar") }
                     }
@@ -308,7 +323,7 @@ fun SetupRoute() {
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 SettingCard("Circuito: " + d.jStr("track") + if (d.jBool("saved")) " ✓" else "", "Los reglajes se guardan para este coche en este circuito.", trailing = {
-                    TextButton(onClick = { picking = true }) { Text("Cambiar") }
+                    OutlinedButton(onClick = { picking = true }) { Text("Cambiar") }
                 })
             }
             item {
@@ -353,7 +368,7 @@ private fun StepCard(title: String, desc: String, lo: String, hi: String, value:
                 val on = v == value
                 Box(
                     Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
-                        .background(if (on) Pit.Red else Pit.Panel).border(1.dp, if (on) Pit.Red else Color(0xFF23415F), RoundedCornerShape(8.dp))
+                        .background(if (on) Pit.Red else Pit.Panel).border(1.dp, if (on) Pit.Red else Color(0xFFD3DDE8), RoundedCornerShape(8.dp))
                         .clickable { onSet(v) },
                     contentAlignment = Alignment.Center,
                 ) { Text(if (v > 0) "+$v" else "$v", fontWeight = FontWeight.Bold) }

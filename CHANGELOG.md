@@ -2,6 +2,22 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [4.6.0] - 2026-12-14
+### Nuevo
+- **Tema claro** en todo el juego: menús nativos, paneles de carrera (tiempos, sectores, gatillo), ventanas y la sala alrededor del circuito.
+- **Speed trap** al final de la recta más larga de cada carril: al pasar aparece tu velocidad punta, con aviso si es récord del circuito. Los resultados muestran la punta de cada piloto.
+- **Récords por carril**: en Entrenar, cada carril guarda su mejor vuelta, la velocidad media y la punta.
+- **Categorías de potencia** (Cat. 1, 2 y 3 dentro de cada clase, por CV/t). Los rivales de un campeonato llevan coches de tu misma categoría, así las carreras son más igualadas. El concesionario muestra la categoría y filtra por ella.
+- **Sin coche válido para un campeonato**:
+  - «Comprar desde …» abre el concesionario en la clase adecuada.
+  - «Alquilar …» te deja un coche de serie solo para ese campeonato. Se devuelve al acabar o al abandonar, y no se puede mejorar ni vender.
+### Gráficos
+- Los coches tienen más volumen: laterales en degradado (más oscuros abajo), ruedas que asoman, techo con bordes sombreados y luz, y algo más de altura.
+- La cámara de seguimiento se acerca más.
+### Correcciones
+- Los reglajes vuelven a verse en las barras: la altura del imán cambia el agarre, el piñón cambia punta y aceleración y el compuesto cambia el agarre. Desde la 4.5 el agarre se quedaba clavado en el mínimo. En pista siempre funcionaron.
+- El botón «⚙ Reglajes» de Entrenar ahora tiene aspecto de botón.
+
 ## [4.5.1] - 2026-12-14
 ### Correcciones
 - La app se cerraba nada más abrirse (desde la 4.4.0). El logo del menú principal usaba el icono adaptativo de Android, que la interfaz nativa no puede dibujar. Ahora usa una imagen normal del logo.

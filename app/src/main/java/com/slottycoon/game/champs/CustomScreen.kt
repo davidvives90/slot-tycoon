@@ -107,10 +107,10 @@ fun CustomRoute() {
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(26.dp).clip(CircleShape).background(if (order > 0) Pit.Red else Color(0xFF23415F)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(26.dp).clip(CircleShape).background(if (order > 0) Pit.Red else Color(0xFFD3DDE8)), contentAlignment = Alignment.Center) {
                         Text(if (order > 0) "$order" else "", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
-                    Text((if (t.jBool("real")) "🌍 " else "") + t.jStr("name"), Modifier.weight(1f).padding(start = 10.dp), color = if (ok) Color.White else Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text((if (t.jBool("real")) "🌍 " else "") + t.jStr("name"), Modifier.weight(1f).padding(start = 10.dp), color = if (ok) Pit.Chalk else Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(t.jStr("info"), fontSize = 12.sp, color = Pit.Fog)
                 }
             }

@@ -341,13 +341,13 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
   var upper = opts.pass === 'upper';
   RPASS = track.hasUpper ? (upper ? 'upper' : 'ground') : null;
   if (upper) { drawTrackSurface(g, cam, track, avg, rnd, opts, true); RPASS = null; return cv; }
-  // fondo: nave/garaje oscuro
+  // fondo: sala clara con suelo de baldosas
   var bg = g.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H / 2, Math.max(W, H) * 0.8);
-  bg.addColorStop(0, '#2A4366'); bg.addColorStop(1, '#08111D');
+  bg.addColorStop(0, '#EEF2F6'); bg.addColorStop(1, '#AEB9C6');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   var bb = track.bbox, m = 0.62;
   // suelo del garaje: baldosas en perspectiva
-  g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(12,24,40,0.07)'; g.lineWidth = 1;
   var fz = -0.12, ext = 3.5;
   for (var fx = Math.floor(bb[0] - m - ext); fx <= bb[2] + m + ext; fx += 0.6) { var q1 = cam.p(fx, bb[1] - m - ext, fz), q2 = cam.p(fx, bb[3] + m + ext, fz); g.beginPath(); g.moveTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.stroke(); }
   for (var fy = Math.floor(bb[1] - m - ext); fy <= bb[3] + m + ext; fy += 0.6) { var q3 = cam.p(bb[0] - m - ext, fy, fz), q4 = cam.p(bb[2] + m + ext, fy, fz); g.beginPath(); g.moveTo(q3[0], q3[1]); g.lineTo(q4[0], q4[1]); g.stroke(); }
@@ -688,7 +688,7 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
   var ppm = Math.max(200, Math.round(cam.px(pose.x, pose.y, 0) * dpr * 1.25 / 50) * 50);
   var spr = carSprite(r.car, ppm, r.custom);
   if (ghost) { spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, a.h * CAR_VIS, pose.yaw, dpr, 0.38); baseT(g, dpr); return; }
-  var h = a.h * CAR_VIS, z = pose.z;
+  var h = a.h * CAR_VIS * 1.3, z = pose.z; // un poco más alto: más volumen en pantalla
   spriteAt(g, cam, spr, spr.sil, pose.x + SHADOW.x + z * 0.4, pose.y + SHADOW.y + z * 0.5, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.12, SHADOW.a - z * 2));
   // estela de velocidad: cuanto más rápido, más se nota
   if (r.st && r.v > 0) {
@@ -700,10 +700,12 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
   }
   // sombra de contacto pegada al coche (ancla el coche al suelo)
   spriteAt(g, cam, spr, spr.sil, pose.x, pose.y, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.08, 0.42 - z * 3));
-  spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.15, pose.yaw, dpr);
-  spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.45, pose.yaw, dpr);
-  spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.75, pose.yaw, dpr);
+  // ruedas, laterales en degradado (más oscuros abajo) y techo con modelado
+  if (spr.wheels) spriteAt(g, cam, spr, spr.wheels, pose.x, pose.y, z + h * 0.12, pose.yaw, dpr);
+  var sides = spr.sides || [spr.side, spr.side, spr.side];
+  for (var li = 0; li < 7; li++) { var fz = 0.08 + li * 0.13; spriteAt(g, cam, spr, sides[li < 2 ? 0 : li < 5 ? 1 : 2], pose.x, pose.y, z + h * fz, pose.yaw, dpr); }
   spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, z + h, pose.yaw, dpr);
+  if (spr.shade) spriteAt(g, cam, spr, spr.shade, pose.x, pose.y, z + h, pose.yaw, dpr, 0.75);
   // reflejo del barniz según hacia dónde mira el coche respecto a la luz (arriba a la izquierda)
   if (spr.gloss) { var lk = Math.cos(pose.yaw - 2.3); spriteAt(g, cam, spr, spr.gloss, pose.x, pose.y, z + h, pose.yaw, dpr, 0.08 + 0.26 * Math.max(0, lk)); }
   baseT(g, dpr);

@@ -47,6 +47,8 @@ class GameEngine {
     }
 
     private var shopReturn: NativeScreen? = null
+    /** Clase con la que abrir el concesionario (desde un campeonato sin coche válido). */
+    var dealerPreset: String? = null
 
     fun open(screen: NativeScreen) {
         val prev = _screen.value

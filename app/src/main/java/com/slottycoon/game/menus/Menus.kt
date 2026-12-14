@@ -90,7 +90,7 @@ fun SettingsRoute() {
             }
             item {
                 SettingCard("Borrar partida", "Empieza de cero. No se puede deshacer.", trailing = {
-                    TextButton(onClick = { confirmReset = true }) { Text("Borrar", color = Color(0xFFFF6E6E)) }
+                    TextButton(onClick = { confirmReset = true }) { Text("Borrar", color = Color(0xFFD93025)) }
                 })
             }
             item { Spacer(Modifier.height(20.dp)) }
@@ -129,14 +129,14 @@ fun TeamRoute() {
             item { SectionTitle("Piloto") }
             items(d.jArr("pool"), key = { it.jStr("name") }) { p ->
                 val hired = p.jBool("hired")
-                PitCard(Modifier.fillMaxWidth(), accent = if (hired) Pit.Gold else Color(0xFF23415F), accentWidth = if (hired) 2.dp else 1.dp) {
+                PitCard(Modifier.fillMaxWidth(), accent = if (hired) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (hired) 2.dp else 1.dp) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(p.jStr("name"), style = MaterialTheme.typography.titleSmall)
                             Text("★".repeat(p.jInt("stars")) + "☆".repeat(6 - p.jInt("stars")), color = Pit.Gold, fontSize = 13.sp)
                             Text("Sueldo ${formatMoney(p.jDbl("wage"))} por carrera" + if (hired) "" else ", fichaje ${formatMoney(p.jDbl("fee"))}", fontSize = 12.sp, color = Pit.Fog)
                         }
-                        if (hired) TextButton(onClick = { act("fire") }) { Text("Despedir", color = Color(0xFFFF6E6E)) }
+                        if (hired) TextButton(onClick = { act("fire") }) { Text("Despedir", color = Color(0xFFD93025)) }
                         else Button(onClick = { act("hire", p.jStr("name")) }, enabled = d.jDbl("money") >= p.jDbl("fee")) { Text("Fichar") }
                     }
                 }
@@ -181,11 +181,11 @@ fun AchRoute() {
             item { Text("$got de ${list.size} conseguidos", style = MaterialTheme.typography.titleMedium, color = Pit.Gold) }
             items(list, key = { it.jStr("id") }) { a ->
                 val ok = a.jBool("got")
-                PitCard(Modifier.fillMaxWidth(), accent = if (ok) Pit.Gold.copy(alpha = 0.6f) else Color(0xFF23415F)) {
+                PitCard(Modifier.fillMaxWidth(), accent = if (ok) Pit.Gold.copy(alpha = 0.6f) else Color(0xFFD3DDE8)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (ok) "🏆" else "🔒", fontSize = 26.sp)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(a.jStr("name"), style = MaterialTheme.typography.titleSmall, color = if (ok) Color.White else Pit.Fog)
+                            Text(a.jStr("name"), style = MaterialTheme.typography.titleSmall, color = if (ok) Pit.Chalk else Pit.Fog)
                             Text(a.jStr("desc"), fontSize = 13.sp, color = Pit.Fog)
                         }
                         Text("+" + formatMoney(a.jDbl("reward")), fontSize = 13.sp, color = if (ok) Pit.Gold else Pit.Fog)
@@ -233,7 +233,7 @@ fun GalleryRoute() {
                 Button(onClick = { scope.launch { val ok = engine.call("galleryExport", i).jText == "true"; snackbar.showSnackbar(if (ok) "Guardada en la galería del móvil" else "No se pudo guardar") } }) { Text("Guardar en el móvil") }
             },
             dismissButton = {
-                TextButton(onClick = { open = null; scope.launch { engine.call("galleryDel", i); rpc.reload() } }) { Text("Borrar", color = Color(0xFFFF6E6E)) }
+                TextButton(onClick = { open = null; scope.launch { engine.call("galleryDel", i); rpc.reload() } }) { Text("Borrar", color = Color(0xFFD93025)) }
             },
         )
     }

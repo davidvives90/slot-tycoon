@@ -165,16 +165,18 @@ function carStats(car, up, setup, wear, opt) {
     slideMax: (nm ? 1.15 : 0.9) + 0.08 * u('gui'),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
     braid: bw,
-    tyreBase: tw
+    tyreBase: tw,
+    pace: f
   };
 }
 
 // Barras de 0..100 para la UI
 function statBars(st) {
   var b = {
-    vel: Math.max(6, Math.min(100, (st.vmax / SPEED - 1.15) / 2.3 * 100)),
-    acc: Math.max(6, Math.min(100, (st.kAcc - 0.8) / 2.6 * 100)),
-    agr: Math.max(6, Math.min(100, (st.grip / SPEED / SPEED - 2.8) / 6.4 * 100))
+    // las barras comparan el coche quitando el ritmo de su clase, como antes de la 4.5
+    vel: Math.max(6, Math.min(100, (st.vmax / SPEED / (st.pace || 1) - 1.15) / 2.3 * 100)),
+    acc: Math.max(6, Math.min(100, (st.kAcc / (st.pace || 1) - 0.8) / 2.6 * 100)),
+    agr: Math.max(6, Math.min(100, (st.grip / SPEED / SPEED / Math.pow(st.pace || 1, 2) - 2.8) / 6.4 * 100))
   };
   for (var k in b) b[k] = Math.sqrt(b[k] / 100) * 100;
   return b;
@@ -381,3 +383,17 @@ function simLapTime(car, up, track, lane, skill, laps, rnd, setup, noMag) {
 }
 
 if (typeof module !== 'undefined') module.exports = { buildTrack: buildTrack };
+
+// Speed trap: al final de la recta más larga de cada carril, donde el coche va más rápido
+function trapIdx(L) {
+  if (L.trapI != null) return L.trapI;
+  var n = L.n, best = 0, bestStart = 0, run = 0, start = 0;
+  for (var j = 0; j < n * 2; j++) {
+    var i = j % n;
+    if (Math.abs(L.k[i]) < 0.03) { if (run === 0) start = j; run++; if (run > best && run <= n) { best = run; bestStart = start; } }
+    else run = 0;
+  }
+  L.trapI = (bestStart + Math.floor(best * 0.85)) % n;
+  return L.trapI;
+}
+function kmhOf(v) { return Math.round(v * 3.6 * 32); }

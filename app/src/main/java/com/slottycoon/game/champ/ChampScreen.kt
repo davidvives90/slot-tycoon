@@ -122,7 +122,7 @@ fun ChampScreen(
             items(v.notes, key = { "n" + it.hashCode() }) { Text(it, fontSize = 13.sp, color = Pit.Gold) }
             v.banter?.let { b ->
                 item(key = "banter") {
-                    PitCard(Modifier.fillMaxWidth(), accent = Color(0xFF34557C)) {
+                    PitCard(Modifier.fillMaxWidth(), accent = Color(0xFFB9C7D8)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(b.who, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(b.line, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
@@ -168,7 +168,7 @@ fun ChampScreen(
                         val d = n.diff
                         Text(
                             "⚔️ Rival directo: ${n.name}, " + when { d > 0 -> "te saca $d pts"; d < 0 -> "a ${-d} pts de ti"; else -> "empatados a puntos" } + ". Ganarle da un 15 % extra.",
-                            fontSize = 13.sp, color = Color(0xFFFF8A80),
+                            fontSize = 13.sp, color = Color(0xFFD84336),
                         )
                     }
                     if (v.mods.isNotEmpty()) Text("Para esta carrera: " + v.mods.joinToString(", "), fontSize = 13.sp, color = Pit.Braid)
@@ -211,7 +211,7 @@ fun ChampScreen(
             }
             v.quali?.let { q ->
                 item(key = "quali") {
-                    PitCard(Modifier.fillMaxWidth(), accent = if (q.done) Pit.Red else Color(0xFF23415F), accentWidth = if (q.done) 2.dp else 1.dp) {
+                    PitCard(Modifier.fillMaxWidth(), accent = if (q.done) Pit.Red else Color(0xFFD3DDE8), accentWidth = if (q.done) 2.dp else 1.dp) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (!q.done) {
                                 Text("Clasificación", style = MaterialTheme.typography.titleMedium)
@@ -272,7 +272,7 @@ fun ChampScreen(
             }
             item(key = "quit") {
                 TextButton(onClick = { confirmQuit = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (v.quick) "Cancelar carrera" else "Abandonar campeonato", color = Color(0xFFFF6E6E))
+                    Text(if (v.quick) "Cancelar carrera" else "Abandonar campeonato", color = Color(0xFFD93025))
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }

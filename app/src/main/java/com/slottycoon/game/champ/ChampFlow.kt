@@ -139,7 +139,7 @@ fun FinalRoute() {
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (pos == 1) "🏆 CAMPEÓN" else "${pos}º", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = if (pos == 1) 52.sp else 84.sp,
-                        color = when (pos) { 1 -> Pit.Gold; 2 -> Color(0xFFD8E2EE); 3 -> Color(0xFFE3A06B); else -> Color.White }, modifier = Modifier.scale(pop.value))
+                        color = when (pos) { 1 -> Pit.Gold; 2 -> Color(0xFF8A99AD); 3 -> Color(0xFFB8692E); else -> Pit.Chalk }, modifier = Modifier.scale(pop.value))
                     Text(d.jStr("champ"), style = MaterialTheme.typography.titleMedium, color = Pit.Fog)
                 }
             }
@@ -151,11 +151,13 @@ fun FinalRoute() {
             }
             val un = d.jArr("unlocked").map { it.jText }
             if (un.isNotEmpty()) item {
-                PitCard(Modifier.fillMaxWidth(), accent = Color(0xFF00C853), accentWidth = 2.dp) {
+                PitCard(Modifier.fillMaxWidth(), accent = Color(0xFF12A150), accentWidth = 2.dp) {
                     Text("🔓 Desbloqueado: " + un.joinToString(", "), Modifier.padding(14.dp), fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (d.jBool("needPodium")) item { Text("Necesitas acabar en el podio para desbloquear el siguiente campeonato.", fontSize = 13.sp, color = Color(0xFFFFCF70)) }
+            val back = d.jArr("rentalBack").map { it.jText }
+            if (back.isNotEmpty()) item { Text("🔑 Has devuelto el coche de alquiler: " + back.joinToString(", "), fontSize = 13.sp, color = Pit.Fog) }
+            if (d.jBool("needPodium")) item { Text("Necesitas acabar en el podio para desbloquear el siguiente campeonato.", fontSize = 13.sp, color = Color(0xFFB26A00)) }
             item { SectionTitle("Clasificación final") }
             item {
                 PitCard(Modifier.fillMaxWidth()) {
@@ -195,7 +197,7 @@ private fun Podium(rows: List<kotlinx.serialization.json.JsonElement>, engine: G
         order.forEach { i ->
             val r = rows[i]
             val h = when (i) { 0 -> 110.dp; 1 -> 80.dp; else -> 60.dp }
-            val col = when (i) { 0 -> Pit.Gold; 1 -> Color(0xFFD8E2EE); else -> Color(0xFFE3A06B) }
+            val col = when (i) { 0 -> Pit.Gold; 1 -> Color(0xFF8A99AD); else -> Color(0xFFB8692E) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 CarIcon(r.jInt("carId"), engine::carIcon, width = 96.dp, height = 56.dp)
                 Text(r.jStr("name"), fontSize = 12.sp, fontWeight = if (r.jBool("me")) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

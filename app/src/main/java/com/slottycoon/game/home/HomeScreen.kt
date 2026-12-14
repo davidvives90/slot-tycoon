@@ -42,7 +42,7 @@ fun HomeRoute() {
 
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.radialGradient(listOf(Color(0xFF22436B), Color(0xFF12263F), Pit.Navy), center = androidx.compose.ui.geometry.Offset(540f, -120f), radius = 1600f))
+            .background(Brush.radialGradient(listOf(Color.White, Color(0xFFE8EEF6), Pit.Navy), center = androidx.compose.ui.geometry.Offset(540f, -120f), radius = 1600f))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -51,10 +51,10 @@ fun HomeRoute() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.logo_slot_racing), contentDescription = null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("SLOT RACING", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 30.sp, color = Color.White)
+                Text("SLOT RACING", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 30.sp, color = Pit.Ink)
                 Text("Temporada ${d.jInt("season")}", fontSize = 13.sp, color = Pit.Fog)
             }
-            Surface(shape = RoundedCornerShape(50), color = Color(0xFF0A1626), border = androidx.compose.foundation.BorderStroke(1.dp, Pit.Gold.copy(alpha = 0.45f))) {
+            Surface(shape = RoundedCornerShape(50), color = Color(0xFFFFF7E0), border = androidx.compose.foundation.BorderStroke(1.dp, Pit.Gold.copy(alpha = 0.45f))) {
                 Text(formatMoney(d.jDbl("money")), color = Pit.Gold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp))
             }
         }

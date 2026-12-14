@@ -75,8 +75,8 @@ fun ResultRoute(vm: ResultViewModel = viewModel()) {
     ResultScreen(v, vm::next)
 }
 
-private fun posColor(p: Int) = when (p) { 1 -> Pit.Gold; 2 -> Color(0xFFD6DEE8); 3 -> Color(0xFFE39A5B); else -> Pit.Chalk }
-private fun secColor(c: String) = when (c) { "p" -> Color(0xFFC77DFF); "g" -> Color(0xFF00E676); "y" -> Color(0xFFFFD54A); else -> Color(0xFF93A8C0) }
+private fun posColor(p: Int) = when (p) { 1 -> Pit.Gold; 2 -> Color(0xFF8A99AD); 3 -> Color(0xFFB8692E); else -> Pit.Chalk }
+private fun secColor(c: String) = when (c) { "p" -> Color(0xFF8E3FD6); "g" -> Color(0xFF12A150); "y" -> Color(0xFFC79A00); else -> Color(0xFF7A8BA0) }
 private fun t3(v: Double) = String.format(Locale.ROOT, "%.3f", v)
 
 @Composable
@@ -99,9 +99,9 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Line("Premio" + if (v.replay) " (campeonato ya ganado: 60 %)" else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
                         v.mate?.let { Line("🤝 ${it.name} acabó ${it.pos}º", "+" + formatMoney(it.prize), Pit.Gold) }
-                        v.extras.forEach { x -> Line(x.label, (if (x.amount >= 0) "+" else "−") + formatMoney(kotlin.math.abs(x.amount)), if (x.amount >= 0) Pit.Gold else Color(0xFFFF8A80)) }
-                        if (v.wages > 0) Line("Sueldos del equipo", "−" + formatMoney(v.wages), Color(0xFFFF8A80))
-                        v.sponsor?.let { Line("${it.name}: ${it.goal}", if (it.ok) "+" + formatMoney(it.pay) else "No cumplido", if (it.ok) Color(0xFF00E676) else Color(0xFFFFCF70)) }
+                        v.extras.forEach { x -> Line(x.label, (if (x.amount >= 0) "+" else "−") + formatMoney(kotlin.math.abs(x.amount)), if (x.amount >= 0) Pit.Gold else Color(0xFFD84336)) }
+                        if (v.wages > 0) Line("Sueldos del equipo", "−" + formatMoney(v.wages), Color(0xFFD84336))
+                        v.sponsor?.let { Line("${it.name}: ${it.goal}", if (it.ok) "+" + formatMoney(it.pay) else "No cumplido", if (it.ok) Color(0xFF12A150) else Color(0xFFB26A00)) }
                     }
                 }
             }
@@ -136,7 +136,7 @@ private fun Line(label: String, value: String, color: Color, big: Boolean = fals
 
 @Composable
 private fun RowCard(r: ResultRow) {
-    PitCard(Modifier.fillMaxWidth(), accent = if (r.me) Pit.Red else Color(0xFF23415F), accentWidth = if (r.me) 2.dp else 1.dp) {
+    PitCard(Modifier.fillMaxWidth(), accent = if (r.me) Pit.Red else Color(0xFFD3DDE8), accentWidth = if (r.me) 2.dp else 1.dp) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${r.pos}", style = MaterialTheme.typography.headlineSmall, color = posColor(r.pos), modifier = Modifier.width(30.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -146,6 +146,7 @@ private fun RowCard(r: ResultRow) {
                 }
                 val extra = buildList {
                     add(r.car)
+                    if (r.top > 0) add("punta ${r.top} km/h")
                     if (r.offs > 0) add("${r.offs} " + if (r.offs > 1) "salidas" else "salida")
                     if (r.stops > 0) add("${r.stops} " + if (r.stops > 1) "paradas" else "parada")
                     if (r.pen > 0) add("+${r.pen.toInt()} s de sanción")
@@ -162,7 +163,7 @@ private fun RowCard(r: ResultRow) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(if (r.total < 0) "Abandono" else t3(r.total), style = MaterialTheme.typography.titleMedium)
                 if (r.gap >= 0) Text("+" + t3(r.gap), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("VR " + (if (r.best > 0) t3(r.best) else "--"), fontSize = 11.sp, color = if (r.fastest) Color(0xFFC77DFF) else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("VR " + (if (r.best > 0) t3(r.best) else "--"), fontSize = 11.sp, color = if (r.fastest) Color(0xFF8E3FD6) else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("+${r.pts} pts", fontSize = 12.sp, color = Pit.Gold, textAlign = TextAlign.End)
             }
         }

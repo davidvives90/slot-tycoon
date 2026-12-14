@@ -31,7 +31,7 @@ sealed interface DealerTab {
 
 data class DealerItem(val car: CatalogCar, val className: String, val owned: Boolean, val fav: Boolean, val affordable: Boolean)
 
-data class DealerFilters(val tab: DealerTab = DealerTab.All, val query: String = "", val sort: DealerSort = DealerSort.PRICE, val affordOnly: Boolean = false)
+data class DealerFilters(val tab: DealerTab = DealerTab.All, val query: String = "", val sort: DealerSort = DealerSort.PRICE, val affordOnly: Boolean = false, val pc: Int = 0)
 
 data class DealerUiState(
     val money: Double = 0.0,
@@ -75,6 +75,7 @@ class DealerViewModel(app: Application) : AndroidViewModel(app), DealerActions {
             }
             .filter { c -> q.isEmpty() || normalize(c.name + " " + c.year + " " + (catalog.className[c.cls] ?: "")).contains(q) }
             .filter { c -> !f.affordOnly || c.id in owned || c.price <= state.money }
+            .filter { c -> f.pc == 0 || c.pc == f.pc }
             .sortedWith(
                 when (f.sort) {
                     DealerSort.PRICE -> compareBy { it.price }
@@ -96,6 +97,15 @@ class DealerViewModel(app: Application) : AndroidViewModel(app), DealerActions {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DealerUiState())
 
     init { viewModelScope.launch { engine.refresh() } }
+
+    /** Si venimos de un campeonato sin coche válido, abre la pestaña de su clase. */
+    fun applyPreset() {
+        val cls = engine.dealerPreset ?: return
+        engine.dealerPreset = null
+        val cc = engine.catalog.value.classes.firstOrNull { it.id == cls } ?: return
+        filters.value = filters.value.copy(tab = DealerTab.Cls(cc), affordOnly = false)
+    }
+    fun onPowerCat(pc: Int) { filters.value = filters.value.copy(pc = if (filters.value.pc == pc) 0 else pc) }
 
     suspend fun icon(id: Int, w: Int, h: Int): ImageBitmap? = engine.carIcon(id, w, h)
 

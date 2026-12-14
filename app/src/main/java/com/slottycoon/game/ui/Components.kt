@@ -97,12 +97,12 @@ fun RaceButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 /** Panel base: azul con brillo de cromo arriba y borde. */
 @Composable
-fun PitCard(modifier: Modifier = Modifier, accent: Color = Color(0xFF23415F), accentWidth: Dp = 1.dp, content: @Composable () -> Unit) {
+fun PitCard(modifier: Modifier = Modifier, accent: Color = Color(0xFFD3DDE8), accentWidth: Dp = 1.dp, content: @Composable () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(16.dp))
-            .background(Brush.verticalGradient(listOf(Pit.PanelHigh, Color(0xFF12233A))))
+            .background(Brush.verticalGradient(listOf(Pit.PanelHigh, Color(0xFFF2F5F9))))
             .border(accentWidth, accent, RoundedCornerShape(16.dp))
-            .drawBehind { drawLine(Color(0x14FFFFFF), androidx.compose.ui.geometry.Offset(16.dp.toPx(), 1f), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), 1f), 1.dp.toPx()) },
+            .drawBehind { drawLine(Color(0x0F0C1828), androidx.compose.ui.geometry.Offset(16.dp.toPx(), 1f), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), 1f), 1.dp.toPx()) },
     ) { content() }
 }
 
@@ -118,7 +118,7 @@ fun GameScreenScaffold(
     Scaffold(
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
-        modifier = Modifier.background(Brush.radialGradient(listOf(Color(0xFF22436B), Color(0xFF12263F), Pit.Navy), center = androidx.compose.ui.geometry.Offset(540f, -120f), radius = 1500f)),
+        modifier = Modifier.background(Brush.radialGradient(listOf(Color.White, Color(0xFFE8EEF6), Pit.Navy), center = androidx.compose.ui.geometry.Offset(540f, -120f), radius = 1500f)),
         topBar = {
             TopAppBar(
                 title = { TitlePlate(title) },
@@ -126,7 +126,7 @@ fun GameScreenScaffold(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 },
                 actions = {
-                    Surface(shape = RoundedCornerShape(50), color = Color(0xFF0A1626), border = BorderStroke(1.dp, Pit.Gold.copy(alpha = 0.45f)), modifier = Modifier.padding(end = 12.dp)) {
+                    Surface(shape = RoundedCornerShape(50), color = Color(0xFFFFF7E0), border = BorderStroke(1.dp, Pit.Gold.copy(alpha = 0.45f)), modifier = Modifier.padding(end = 12.dp)) {
                         Text(formatMoney(money), color = Pit.Gold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp))
                     }
                 },
@@ -152,7 +152,7 @@ fun StatBars(bars: List<Int>, modifier: Modifier = Modifier) {
         labels.forEachIndexed { i, label ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(76.dp))
-                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1FFFFFFF))) {
+                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1A0C1828))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth((bars.getOrNull(i) ?: 0) / 100f).clip(RoundedCornerShape(3.dp))
                         .background(Brush.horizontalGradient(listOf(Pit.Red, Color(0xFFFF7A1A), Gold))))
                 }
@@ -163,10 +163,10 @@ fun StatBars(bars: List<Int>, modifier: Modifier = Modifier) {
 
 @Composable
 fun WearBar(label: String, wear: Double, modifier: Modifier = Modifier) {
-    val c = when { wear > 0.6 -> Color(0xFFFF3D00); wear > 0.35 -> Color(0xFFFFC400); else -> Color(0xFF00E676) }
+    val c = when { wear > 0.6 -> Color(0xFFFF3D00); wear > 0.35 -> Color(0xFFD99A00); else -> Color(0xFF12A150) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
-        Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x22FFFFFF))) {
+        Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1A0C1828))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(wear.toFloat().coerceIn(0f, 1f)).background(c))
         }
         Text(" ${(wear * 100).toInt()} %", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

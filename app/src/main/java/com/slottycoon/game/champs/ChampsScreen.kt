@@ -125,7 +125,7 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
 @Composable
 private fun ChampCard(c: ChampInfo, actions: ChampsActions) {
     val medal = when (c.result) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; 0 -> ""; else -> "${c.result}º" }
-    PitCard(Modifier.fillMaxWidth().alpha(if (c.unlocked) 1f else 0.55f), accent = if (c.unlocked) classColor(c.cls).copy(alpha = 0.6f) else Color(0xFF23415F)) {
+    PitCard(Modifier.fillMaxWidth().alpha(if (c.unlocked) 1f else 0.55f), accent = if (c.unlocked) classColor(c.cls).copy(alpha = 0.6f) else Color(0xFFD3DDE8)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -145,13 +145,19 @@ private fun ChampCard(c: ChampInfo, actions: ChampsActions) {
             } else Text("Amistoso: sin premios", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Dificultad ", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                repeat(10) { i -> Box(Modifier.padding(end = 2.dp).size(width = 8.dp, height = 6.dp).clip(RoundedCornerShape(1.dp)).background(if (i < c.diff) Color(0xFFFF7A1A) else Color(0x22FFFFFF))) }
+                repeat(10) { i -> Box(Modifier.padding(end = 2.dp).size(width = 8.dp, height = 6.dp).clip(RoundedCornerShape(1.dp)).background(if (i < c.diff) Color(0xFFFF7A1A) else Color(0x1A0C1828))) }
             }
-            if (!c.unlocked) Text("🔒 ${c.lock}", fontSize = 13.sp, color = Color(0xFFFFCF70))
+            if (!c.unlocked) Text("🔒 ${c.lock}", fontSize = 13.sp, color = Color(0xFFB26A00))
+            else if (c.eligible == 0) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("No tienes ningún coche válido. Cómpralo o alquila un ${c.rentCar} solo para este campeonato.", fontSize = 12.sp, color = Color(0xFFB26A00))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { actions.onDealer(c) }, modifier = Modifier.weight(1f)) { Text("Comprar desde ${formatMoney(c.buyFrom)}", maxLines = 1) }
+                    Button(onClick = { actions.onRent(c) }, modifier = Modifier.weight(1f)) { Text("Alquilar ${formatMoney(c.rentFee)}", maxLines = 1) }
+                }
+            }
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (c.eligible == 0) Text("No tienes ningún coche válido", fontSize = 12.sp, color = Color(0xFFFFCF70), modifier = Modifier.weight(1f))
-                else Spacer(Modifier.weight(1f))
-                if (c.custom) TextButton(onClick = { actions.onDelete(c) }) { Text("Borrar", color = Color(0xFFFF6E6E)) }
+                Spacer(Modifier.weight(1f))
+                if (c.custom) TextButton(onClick = { actions.onDelete(c) }) { Text("Borrar", color = Color(0xFFD93025)) }
                 Button(onClick = { actions.onEnter(c) }, enabled = c.eligible > 0, modifier = Modifier.width(132.dp)) { Text(if (c.custom) "Correr" else "Inscribirme") }
             }
         }

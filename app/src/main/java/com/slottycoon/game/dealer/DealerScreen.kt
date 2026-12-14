@@ -37,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,12 +59,13 @@ import com.slottycoon.game.ui.formatMoney
 fun DealerRoute(vm: DealerViewModel = viewModel()) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { vm.applyPreset() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
-    DealerScreen(state, vm, vm::icon, snackbar)
+    DealerScreen(state, vm, vm::icon, snackbar, vm::onPowerCat)
 }
 
 @Composable
-fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (Int, Int, Int) -> ImageBitmap?, snackbar: SnackbarHostState) {
+fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (Int, Int, Int) -> ImageBitmap?, snackbar: SnackbarHostState, onPowerCat: (Int) -> Unit = {}) {
     GameScreenScaffold("Concesionario", state.money, snackbar, actions::onBack) { mod ->
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item(key = "tabs") {
@@ -83,6 +86,13 @@ fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (In
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(DealerSort.entries, key = { it.name }) { s -> FilterChip(selected = s == state.filters.sort, onClick = { actions.onSort(s) }, label = { Text(s.label) }) }
                     item { FilterChip(selected = state.filters.affordOnly, onClick = actions::onToggleAfford, label = { Text("💶 Me lo puedo permitir") }) }
+                }
+            }
+            item(key = "pc") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf(1, 2, 3), key = { "pc$it" }) { pc ->
+                        FilterChip(selected = state.filters.pc == pc, onClick = { onPowerCat(pc) }, label = { Text(listOf("", "Cat. 1 (menos potentes)", "Cat. 2", "Cat. 3 (más potentes)")[pc]) })
+                    }
                 }
             }
             item(key = "count") {
@@ -119,18 +129,19 @@ private fun DealerCard(item: DealerItem, hideClass: Boolean, actions: DealerActi
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!hideClass) ClassBadge(item.className, car.cls)
+                    if (car.pc > 0) Text("Cat. ${car.pc}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(listOf(Color(0xFF12A150), Color(0xFF12A150), Color(0xFFD99A00), Color(0xFFE3141B))[car.pc]).padding(horizontal = 5.dp, vertical = 1.dp))
                     Text("${car.cv} CV · ${car.kg} kg · ${car.cvPerTon} CV/t", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text("Potencial ${car.pot}", fontSize = 11.sp, color = Gold)
-                car.mono?.let { Text("Monomarca: $it", fontSize = 10.sp, color = Color(0xFF69B3E7)) }
+                car.mono?.let { Text("Monomarca: $it", fontSize = 10.sp, color = Color(0xFF1E6FB8)) }
                 StatBars(car.bars, Modifier.padding(top = 2.dp))
             }
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = { actions.onFav(car.id) }) {
-                    Icon(Icons.Filled.Star, contentDescription = "Favorito", tint = if (item.fav) Gold else Color(0xFF4A515C))
+                    Icon(Icons.Filled.Star, contentDescription = "Favorito", tint = if (item.fav) Gold else Color(0xFFB0BAC6))
                 }
                 if (item.owned) {
-                    Text("En garaje", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E676))
+                    Text("En garaje", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF12A150))
                 } else {
                     Text(formatMoney(car.price), style = MaterialTheme.typography.titleMedium, color = Gold)
                     Spacer(Modifier.height(4.dp))

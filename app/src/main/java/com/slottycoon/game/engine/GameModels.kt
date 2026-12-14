@@ -8,6 +8,7 @@ data class CarClass(val id: String, val name: String)
 @Serializable
 data class CatalogCar(
     val id: Int,
+    val pc: Int = 0,
     val name: String,
     val year: Int,
     val cls: String,
@@ -31,6 +32,7 @@ data class Catalog(val classes: List<CarClass> = emptyList(), val cars: List<Cat
 @Serializable
 data class OwnedCar(
     val id: Int,
+    val rented: Boolean = false,
     val used: Int = 0,
     val cv: Int = 0,
     val kg: Int = 0,
@@ -115,6 +117,10 @@ data class ChampInfo(
     val lock: String = "",
     val result: Int = 0,
     val eligible: Int = 0,
+    val rentFee: Double = 0.0,
+    val rentCar: String = "",
+    val buyFrom: Double = 0.0,
+    val dealerCls: String = "",
 )
 
 @Serializable
@@ -178,7 +184,7 @@ data class ResultRow(
     val pos: Int, val name: String, val car: String, val color: String = "#888888", val me: Boolean = false,
     val total: Double = -1.0, val gap: Double = -1.0, val best: Double = 0.0, val fastest: Boolean = false,
     val sectors: List<Double> = emptyList(), val secColors: List<String> = emptyList(),
-    val pts: Int = 0, val offs: Int = 0, val stops: Int = 0, val pen: Double = 0.0,
+    val pts: Int = 0, val offs: Int = 0, val stops: Int = 0, val pen: Double = 0.0, val top: Int = 0,
 )
 @Serializable
 data class ResultView(

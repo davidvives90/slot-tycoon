@@ -82,7 +82,7 @@ fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int,
                         }
                         SpecRow(state)
                         Text("Potencial usado ${state.used} de ${state.pot}", fontSize = 13.sp, color = Pit.Gold)
-                        Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x1FFFFFFF))) {
+                        Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x1A0C1828))) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth(if (state.pot > 0) state.used / state.pot.toFloat() else 0f).background(Pit.Gold))
                         }
                         StatBars(state.bars)
@@ -126,7 +126,7 @@ private fun MaintCard(m: MaintItem, money: Double, actions: ShopActions) {
                 Text(m.desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(10.dp))
-            if (m.wear < 0.02) Text(if (m.part == "dmg") "Sin daños" else "Nuevos", color = Color(0xFF00E676), fontSize = 13.sp)
+            if (m.wear < 0.02) Text(if (m.part == "dmg") "Sin daños" else "Nuevos", color = Color(0xFF12A150), fontSize = 13.sp)
             else Column(horizontalAlignment = Alignment.End) {
                 Text(formatMoney(m.cost), style = MaterialTheme.typography.titleMedium, color = Pit.Gold)
                 Button(onClick = { actions.onMaint(m.part) }, enabled = money >= m.cost, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { Text(if (m.part == "dmg") "Reparar" else "Cambiar") }
@@ -143,14 +143,14 @@ private fun UpgradeCard(u: UpgradeItem, money: Double, capped: Boolean, actions:
                 Text(u.name, style = MaterialTheme.typography.titleSmall)
                 Text(u.desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (u.now.isNotEmpty()) Text("Ahora: " + u.now, fontSize = 12.sp, color = Pit.Gold)
-                if (u.gain.isNotEmpty() && !capped) Text("Siguiente nivel: " + u.gain, fontSize = 12.sp, color = Color(0xFF7CE0A3))
+                if (u.gain.isNotEmpty() && !capped) Text("Siguiente nivel: " + u.gain, fontSize = 12.sp, color = Color(0xFF1B9E55))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(u.max) { i -> Box(Modifier.size(width = 18.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (i < u.level) Pit.Gold else Color(0x2AFFFFFF))) }
+                    repeat(u.max) { i -> Box(Modifier.size(width = 18.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (i < u.level) Pit.Gold else Color(0x220C1828))) }
                 }
             }
             Spacer(Modifier.width(10.dp))
             when {
-                u.level >= u.max -> Text("Al máximo", color = Color(0xFF00E676), fontSize = 13.sp)
+                u.level >= u.max -> Text("Al máximo", color = Color(0xFF12A150), fontSize = 13.sp)
                 capped -> Text("Sin potencial", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 else -> Column(horizontalAlignment = Alignment.End) {
                     Text(formatMoney(u.cost), style = MaterialTheme.typography.titleMedium, color = Pit.Gold)
@@ -174,16 +174,16 @@ private fun SpecRow(state: ShopState) {
 
 @Composable
 private fun Spec(label: String, value: String, sub: String, better: Boolean, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 6.dp, vertical = 6.dp)) {
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x0F0C1828)).padding(horizontal = 6.dp, vertical = 6.dp)) {
         Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleSmall, color = if (better) Color(0xFF00E676) else MaterialTheme.colorScheme.onSurface)
+        Text(value, style = MaterialTheme.typography.titleSmall, color = if (better) Color(0xFF12A150) else MaterialTheme.colorScheme.onSurface)
         Text(sub, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun MotorCard(m: com.slottycoon.game.engine.MotorItem, money: Double, actions: ShopActions) {
-    PitCard(Modifier.fillMaxWidth(), accent = if (m.current) Pit.Gold else Color(0xFF23415F), accentWidth = if (m.current) 2.dp else 1.dp) {
+    PitCard(Modifier.fillMaxWidth(), accent = if (m.current) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (m.current) 2.dp else 1.dp) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -196,14 +196,14 @@ private fun MotorCard(m: com.slottycoon.game.engine.MotorItem, money: Double, ac
             MotorBar("par", "${m.tq} g·cm", m.tq / 350f, Pit.Red)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Potencial ", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                repeat(5) { i -> Box(Modifier.size(width = 14.dp, height = 5.dp).clip(RoundedCornerShape(2.dp)).background(if (i < m.tier) Pit.Gold else Color(0x2AFFFFFF))) }
+                repeat(5) { i -> Box(Modifier.size(width = 14.dp, height = 5.dp).clip(RoundedCornerShape(2.dp)).background(if (i < m.tier) Pit.Gold else Color(0x220C1828))) }
                 Text("  " + m.can, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (m.gain.isNotEmpty()) Text(m.gain, fontSize = 12.sp, color = if (m.gain.startsWith("−")) Color(0xFFFF8A80) else Color(0xFF7CE0A3))
+            if (m.gain.isNotEmpty()) Text(m.gain, fontSize = 12.sp, color = if (m.gain.startsWith("−")) Color(0xFFD84336) else Color(0xFF1B9E55))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 when {
-                    m.current -> Text("Montado", color = Color(0xFF00E676), fontSize = 13.sp)
+                    m.current -> Text("Montado", color = Color(0xFF12A150), fontSize = 13.sp)
                     !m.fits -> Text("No cabe en el potencial", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     m.owned -> OutlinedButton(onClick = { actions.onMotor(m.id) }) { Text("Montar") }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +220,7 @@ private fun MotorCard(m: com.slottycoon.game.engine.MotorItem, money: Double, ac
 private fun MotorBar(label: String, value: String, frac: Float, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(30.dp))
-        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1FFFFFFF))) {
+        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1A0C1828))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(frac.coerceIn(0.04f, 1f)).background(color))
         }
         Text(value, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp).width(76.dp))

@@ -277,6 +277,64 @@ h3::before{content:'';width:14px;height:6px;background:var(--red);transform:skew
 .top .ttl:empty{display:none}
 
 #hCar{font-size:9.5px;letter-spacing:1px;color:#8fd6a8;white-space:nowrap}#hCar .mid{color:#ffc400}#hCar .bad{color:#ff5a3c}
+/* ===== v4.6: tema claro «día de carreras» ===== */
+:root{--navy:#EDF1F6;--panel:#FFFFFF;--chrome:#C3CFDD;--gold:#BE8400;--braid:#0B78C6;--chalk:#12223A;--fog:#5D6F86;--ink:#0C1828;--line:#D3DDE8}
+html,body{background:#EDF1F6;color:#12223A}
+body{background:#EDF1F6}
+#app{background:radial-gradient(130% 55% at 50% -8%,#FFFFFF 0%,#E8EEF6 45%,#EDF1F6 75%) fixed}
+.top{background:linear-gradient(#EDF1F6 72%,rgba(237,241,246,0))}
+.logo{color:var(--ink);text-shadow:none}
+.money{background:#FFF7E0;border:1px solid rgba(190,132,0,.45);color:var(--gold)}
+.back{background:#fff;border-color:var(--chrome);color:var(--ink)}
+h3{color:var(--chalk)}
+.card{background:#fff;border:1px solid var(--line);box-shadow:0 1px 0 rgba(12,24,40,.04),0 6px 16px rgba(12,24,40,.07);color:var(--chalk)}
+.card.warn{background:#FFF4DC;border-color:#F0C770;color:#8A5A00}
+.card.good{background:#E6F6EC;border-color:#9AD9B0;color:#156B37}
+.meta,.tiny{color:var(--fog)}
+.potbar,.wbar,.sbar,.gbar,#fuelBox .fbar{background:#E1E8F0}
+.upg .pips i{background:#D3DDE8}
+.btn[disabled]{background:#D6DEE8;box-shadow:0 3px 0 #BCC7D4;color:#7A8BA0}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 2px 0 #C3CFDD;border:1px solid var(--chrome)}
+.btn.danger{background:linear-gradient(#E0443C,#B3261E);box-shadow:0 3px 0 #7A1712}
+.btn.danger.ghost{background:#fff;color:#C62828}
+.tile{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 6px 16px rgba(12,24,40,.07)}
+.tile.quick{color:#fff}
+.tile::after{background:linear-gradient(115deg,transparent 40%,rgba(12,24,40,.03) 50%,transparent 60%)}
+.tab,.chip,.piece{background:#fff;border-color:var(--chrome);color:#33445C}
+.cicon{background:radial-gradient(#F4F7FB,#DDE5EE)}
+.tbl th{color:var(--fog);border-bottom-color:var(--line)}
+.tbl td{border-bottom-color:#EEF2F6}
+.modal{background:rgba(12,24,40,.45)}
+.mbox{background:#fff;border:1px solid var(--line);color:var(--chalk);box-shadow:0 18px 40px rgba(12,24,40,.25)}
+select,input#nm,textarea,.search{background:#fff;color:var(--chalk);border-color:var(--chrome)}
+.picklist{background:#F7F9FC}.pg{background:#E8EEF6}.pi{border-bottom-color:#E3E9F0;color:var(--chalk)}.pi:active{background:#E8EEF6}
+.clsb{background:#E1E8F0;color:#33445C}
+.ph{background:#fff;border:1px solid var(--line)}
+.star{color:#B0BAC6}
+.vrow{border-bottom-color:#E3E9F0}
+.piece.sp{background:#FFF7E0;border-color:#F0C770}.piece.dg{background:#E3F6F9}
+/* en pista: paneles claros sobre la maqueta */
+#race{background:#DDE5EE}
+#hud{background:linear-gradient(#FFFFFF,#F2F5F9);border-bottom:1px solid var(--line)}
+.hbox{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 1px 0 rgba(12,24,40,.05)}
+.hbox span,.hbox b small{color:var(--fog)}
+#btnPause,#btnCam{background:#fff;border-color:var(--chrome);color:var(--ink)}
+.sb{background:rgba(255,255,255,.92);border-color:var(--line);color:var(--ink)}.sb span{color:var(--fog)}
+.sb.g{background:#138a3c;border-color:#138a3c;color:#fff}.sb.g span{color:#d7f5e1}
+.sb.y{background:#F2B705;border-color:#d99a00;color:#1a1400}
+#hList{background:rgba(255,255,255,.9);color:var(--ink);box-shadow:0 2px 8px rgba(12,24,40,.15)}
+#hList div.me{color:#B70D13}#hList .gp{color:#33445C}#hList .gp.ld{color:var(--gold)}
+#trigger{background:linear-gradient(#FFFFFF,#EEF2F7);border-top:2px solid var(--red);box-shadow:0 -6px 18px rgba(12,24,40,.12)}
+.tlabel,.tlabel .spd{color:var(--fog)}.tlabel b,.tlabel .spd b{color:var(--ink)}
+.glabel{color:#7A8BA0}.thint{color:#8696AA}
+#tRail{background:#E8EEF5;border-color:var(--chrome);box-shadow:inset 0 3px 8px rgba(12,24,40,.18)}
+#tKnob{background:linear-gradient(#FFFFFF,#C9D4E1);box-shadow:0 4px 10px rgba(12,24,40,.35);border:1px solid #B3C0D0}
+.ticks i{background:rgba(12,24,40,.18)}
+#tut,#fuelBox,#replayBar{background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 4px 14px rgba(12,24,40,.2)}
+#hCar{color:#138a3c}#hCar .mid{color:#B26A00}#hCar .bad{color:#D93025}
+.secs b{background:#E1E8F0;color:#33445C}
+.sb.cur{border-color:var(--red);color:var(--ink);box-shadow:0 0 0 1px var(--red) inset}
+#trapTag{position:absolute;right:8px;top:196px;z-index:4;background:#fff;color:#0C1828;border:1px solid #D3DDE8;border-left:4px solid #E3141B;border-radius:8px;padding:4px 10px;font:700 12px var(--body);box-shadow:0 3px 10px rgba(12,24,40,.18);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}#trapTag.show{opacity:1;transform:none}#trapTag span{display:block;font-size:8.5px;letter-spacing:1.5px;color:#5D6F86}#trapTag b{font:900 20px var(--disp)}#trapTag i{font-style:normal;color:#fff;background:#8E3FD6;border-radius:4px;padding:0 4px;margin-left:4px;font-size:10px}
 </style>
 </head>
 <body>
@@ -298,6 +356,7 @@ h3::before{content:'';width:14px;height:6px;background:var(--red);transform:skew
   <div id="hudLights" class="lights"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="hMsg" class="msg"></div>
   <div id="assist"></div>
+  <div id="trapTag"></div>
   <div id="tut"></div>
   <div id="replayBar"><span>● REPETICIÓN</span><button class="btn small ghost" id="btnPhoto">📸</button><button class="btn small" id="btnSkip">Saltar ›</button></div>
   <div id="photoFlash"></div>
@@ -757,6 +816,19 @@ function motorMul(cls, m) {
   return { v: Math.pow(pr, 0.28) * Math.pow(rr, 0.15), a: Math.pow(pr, 0.18) * Math.pow(tr, 0.12), b: Math.pow(tr, 0.15) };
 }
 
+// ===== Categorías de potencia dentro de cada clase (por CV/t, tercios de la clase) =====
+var PC_CUT = {};
+function powerCat(car) {
+  var cls = car.cls;
+  if (!PC_CUT[cls]) {
+    var l = CARS.filter(function (k) { return k.cls === cls; }).map(function (k) { return k.cv / k.kg; }).sort(function (a, b) { return a - b; });
+    PC_CUT[cls] = [l[Math.floor(l.length / 3)], l[Math.floor(l.length * 2 / 3)]];
+  }
+  var pw = car.cv / car.kg, c = PC_CUT[cls];
+  return pw < c[0] ? 1 : pw < c[1] ? 2 : 3;
+}
+var PC_NAMES = { 1: 'Cat. 1', 2: 'Cat. 2', 3: 'Cat. 3' };
+
 // 50 circuitos reales a escala Scalextric. Generado por tools/realgen.js
 // Trazados de F1: datos GeoJSON de github.com/bacinger/f1-circuits (licencia MIT, (c) Tomislav Bacinger).
 var REAL_TRACKS = [{id:'r_monza',name:'Monza',country:'Italia',km:5.77,real:true,digital:true,segs:[['S',3.1211,{changer:true}],['T',9.8586,3.2],['S',0.3322],['T',-6.163,3.2],['S',0.3523],['T',-20.7366,2.4681],['S',0.2713],['T',-25.0489,0.8113],['S',0.08],['T',-18.4017,1.6065],['S',0.1172],['T',-15.4031,2.7909],['S',1.7901,{changer:true}],['T',12.7909,3.2],['S',1.1881],['T',-31.5378,0.6708],['S',0.08],['T',-74.8478,0.3521],['S',0.5665],['T',-63.7917,1.3432],['S',1.0798,{changer:true}],['T',11.5512,3.2],['S',null],['T',47.5137,0.3847],['S',0.08],['T',-33.7625,0.8216],['S',0.08],['T',28.8014,1.2507],['S',null],['T',-58.3839,0.3384],['S',0.1369],['T',-41.4386,0.32],['S',0.08],['T',-28.2616,0.615],['S',0.08],['T',-24.3124,0.8157],['S',0.08],['T',-19.6261,1.2825],['S',0.9876],['T',-7.9099,3.2],['S',1.8339,{changer:true}],['T',-0.8904,3.2]]},
@@ -978,16 +1050,18 @@ function carStats(car, up, setup, wear, opt) {
     slideMax: (nm ? 1.15 : 0.9) + 0.08 * u('gui'),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
     braid: bw,
-    tyreBase: tw
+    tyreBase: tw,
+    pace: f
   };
 }
 
 // Barras de 0..100 para la UI
 function statBars(st) {
   var b = {
-    vel: Math.max(6, Math.min(100, (st.vmax / SPEED - 1.15) / 2.3 * 100)),
-    acc: Math.max(6, Math.min(100, (st.kAcc - 0.8) / 2.6 * 100)),
-    agr: Math.max(6, Math.min(100, (st.grip / SPEED / SPEED - 2.8) / 6.4 * 100))
+    // las barras comparan el coche quitando el ritmo de su clase, como antes de la 4.5
+    vel: Math.max(6, Math.min(100, (st.vmax / SPEED / (st.pace || 1) - 1.15) / 2.3 * 100)),
+    acc: Math.max(6, Math.min(100, (st.kAcc / (st.pace || 1) - 0.8) / 2.6 * 100)),
+    agr: Math.max(6, Math.min(100, (st.grip / SPEED / SPEED / Math.pow(st.pace || 1, 2) - 2.8) / 6.4 * 100))
   };
   for (var k in b) b[k] = Math.sqrt(b[k] / 100) * 100;
   return b;
@@ -1194,6 +1268,20 @@ function simLapTime(car, up, track, lane, skill, laps, rnd, setup, noMag) {
 }
 
 if (typeof module !== 'undefined') module.exports = { buildTrack: buildTrack };
+
+// Speed trap: al final de la recta más larga de cada carril, donde el coche va más rápido
+function trapIdx(L) {
+  if (L.trapI != null) return L.trapI;
+  var n = L.n, best = 0, bestStart = 0, run = 0, start = 0;
+  for (var j = 0; j < n * 2; j++) {
+    var i = j % n;
+    if (Math.abs(L.k[i]) < 0.03) { if (run === 0) start = j; run++; if (run > best && run <= n) { best = run; bestStart = start; } }
+    else run = 0;
+  }
+  L.trapI = (bestStart + Math.floor(best * 0.85)) % n;
+  return L.trapI;
+}
+function kmhOf(v) { return Math.round(v * 3.6 * 32); }
 
 // ===== RENDER: vista superior en perspectiva diagonal =====
 function makeCamera(track, W, H, pitchDeg) {
@@ -1538,13 +1626,13 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
   var upper = opts.pass === 'upper';
   RPASS = track.hasUpper ? (upper ? 'upper' : 'ground') : null;
   if (upper) { drawTrackSurface(g, cam, track, avg, rnd, opts, true); RPASS = null; return cv; }
-  // fondo: nave/garaje oscuro
+  // fondo: sala clara con suelo de baldosas
   var bg = g.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H / 2, Math.max(W, H) * 0.8);
-  bg.addColorStop(0, '#2A4366'); bg.addColorStop(1, '#08111D');
+  bg.addColorStop(0, '#EEF2F6'); bg.addColorStop(1, '#AEB9C6');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   var bb = track.bbox, m = 0.62;
   // suelo del garaje: baldosas en perspectiva
-  g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(12,24,40,0.07)'; g.lineWidth = 1;
   var fz = -0.12, ext = 3.5;
   for (var fx = Math.floor(bb[0] - m - ext); fx <= bb[2] + m + ext; fx += 0.6) { var q1 = cam.p(fx, bb[1] - m - ext, fz), q2 = cam.p(fx, bb[3] + m + ext, fz); g.beginPath(); g.moveTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.stroke(); }
   for (var fy = Math.floor(bb[1] - m - ext); fy <= bb[3] + m + ext; fy += 0.6) { var q3 = cam.p(bb[0] - m - ext, fy, fz), q4 = cam.p(bb[2] + m + ext, fy, fz); g.beginPath(); g.moveTo(q3[0], q3[1]); g.lineTo(q4[0], q4[1]); g.stroke(); }
@@ -1885,7 +1973,7 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
   var ppm = Math.max(200, Math.round(cam.px(pose.x, pose.y, 0) * dpr * 1.25 / 50) * 50);
   var spr = carSprite(r.car, ppm, r.custom);
   if (ghost) { spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, a.h * CAR_VIS, pose.yaw, dpr, 0.38); baseT(g, dpr); return; }
-  var h = a.h * CAR_VIS, z = pose.z;
+  var h = a.h * CAR_VIS * 1.3, z = pose.z; // un poco más alto: más volumen en pantalla
   spriteAt(g, cam, spr, spr.sil, pose.x + SHADOW.x + z * 0.4, pose.y + SHADOW.y + z * 0.5, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.12, SHADOW.a - z * 2));
   // estela de velocidad: cuanto más rápido, más se nota
   if (r.st && r.v > 0) {
@@ -1897,10 +1985,12 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
   }
   // sombra de contacto pegada al coche (ancla el coche al suelo)
   spriteAt(g, cam, spr, spr.sil, pose.x, pose.y, pose.groundZ != null ? pose.groundZ : 0, pose.yaw, dpr, Math.max(0.08, 0.42 - z * 3));
-  spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.15, pose.yaw, dpr);
-  spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.45, pose.yaw, dpr);
-  spriteAt(g, cam, spr, spr.side, pose.x, pose.y, z + h * 0.75, pose.yaw, dpr);
+  // ruedas, laterales en degradado (más oscuros abajo) y techo con modelado
+  if (spr.wheels) spriteAt(g, cam, spr, spr.wheels, pose.x, pose.y, z + h * 0.12, pose.yaw, dpr);
+  var sides = spr.sides || [spr.side, spr.side, spr.side];
+  for (var li = 0; li < 7; li++) { var fz = 0.08 + li * 0.13; spriteAt(g, cam, spr, sides[li < 2 ? 0 : li < 5 ? 1 : 2], pose.x, pose.y, z + h * fz, pose.yaw, dpr); }
   spriteAt(g, cam, spr, spr.cv, pose.x, pose.y, z + h, pose.yaw, dpr);
+  if (spr.shade) spriteAt(g, cam, spr, spr.shade, pose.x, pose.y, z + h, pose.yaw, dpr, 0.75);
   // reflejo del barniz según hacia dónde mira el coche respecto a la luz (arriba a la izquierda)
   if (spr.gloss) { var lk = Math.cos(pose.yaw - 2.3); spriteAt(g, cam, spr, spr.gloss, pose.x, pose.y, z + h, pose.yaw, dpr, 0.08 + 0.26 * Math.max(0, lk)); }
   baseT(g, dpr);
@@ -2600,9 +2690,36 @@ function carSprite(car, ppm, custom) {
   glg.fillStyle = gg; glg.fillRect(0, 0, cw, ch);
   // sombra difuminada (se calcula una vez por sprite)
   try { var sb = document.createElement('canvas'); sb.width = cw; sb.height = ch; var sbg = sb.getContext('2d'); sbg.filter = 'blur(' + Math.max(1, Math.round(ppm * 0.0035)) + 'px)'; sbg.drawImage(sil, 0, 0); if (sbg.filter !== 'none') sil = sb; } catch (e) { }
-  var side = document.createElement('canvas'); side.width = cw; side.height = ch;
-  var sd = side.getContext('2d'); sd.drawImage(cv, 0, 0); sd.globalCompositeOperation = 'source-atop'; sd.fillStyle = 'rgba(0,0,0,0.55)'; sd.fillRect(0, 0, cw, ch);
-  SPRITES[key] = { cv: cv, sil: sil, side: side, gloss: gl, w: cw, h: ch, ppm: ppm, a: a };
+  // laterales: tres tonos, del bajo (oscuro) al alto (casi el color), para que la carrocería tenga pared
+  var sides = [0.7, 0.5, 0.32].map(function (dk) {
+    var c2 = document.createElement('canvas'); c2.width = cw; c2.height = ch;
+    var x2 = c2.getContext('2d'); x2.drawImage(cv, 0, 0); x2.globalCompositeOperation = 'source-atop'; x2.fillStyle = 'rgba(0,0,0,' + dk + ')'; x2.fillRect(0, 0, cw, ch); return c2;
+  });
+  // modelado del techo: bordes que caen hacia la sombra y luz arriba a la izquierda
+  var shade = document.createElement('canvas'); shade.width = cw; shade.height = ch;
+  try {
+    var shg = shade.getContext('2d'), bl = Math.max(2, Math.round(ppm * 0.012));
+    shg.drawImage(sil, 0, 0);
+    shg.globalCompositeOperation = 'destination-out'; shg.filter = 'blur(' + bl + 'px)';
+    var sk = 0.86; shg.drawImage(sil, cw * (1 - sk) / 2, ch * (1 - sk) / 2, cw * sk, ch * sk); shg.filter = 'none';
+    shg.globalCompositeOperation = 'source-atop'; shg.fillStyle = 'rgba(0,0,0,0.85)'; shg.fillRect(0, 0, cw, ch);
+    shg.globalCompositeOperation = 'source-over';
+    var hl = document.createElement('canvas'); hl.width = cw; hl.height = ch; var hg = hl.getContext('2d');
+    hg.drawImage(cv, 0, 0); hg.globalCompositeOperation = 'source-in';
+    var lg = hg.createLinearGradient(0, 0, cw * 0.35, ch); lg.addColorStop(0, 'rgba(255,255,255,0.32)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.04)'); lg.addColorStop(1, 'rgba(0,0,0,0.18)');
+    hg.fillStyle = lg; hg.fillRect(0, 0, cw, ch);
+    shg.drawImage(hl, 0, 0);
+  } catch (e) { }
+  // ruedas: asoman por los lados y dan apoyo al coche
+  var wheels = document.createElement('canvas'); wheels.width = cw; wheels.height = ch;
+  var wg = wheels.getContext('2d'); wg.translate(cw / 2, ch / 2);
+  var wl = a.L * 0.17 * ppm, ww = a.W * 0.2 * ppm, wx = a.L * 0.31 * ppm, wy = a.W * 0.47 * ppm;
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) {
+    var x0 = q[0] * wx - wl / 2, y0 = q[1] * wy - ww / 2;
+    wg.fillStyle = '#16181c'; rrectPath(wg, x0, y0, wl, ww, Math.min(wl, ww) * 0.35); wg.fill();
+    wg.fillStyle = 'rgba(255,255,255,0.18)'; wg.fillRect(x0 + wl * 0.15, y0 + ww * (q[1] > 0 ? 0.62 : 0.18), wl * 0.7, ww * 0.18);
+  });
+  SPRITES[key] = { cv: cv, sil: sil, side: sides[1], sides: sides, shade: shade, wheels: wheels, gloss: gl, w: cw, h: ch, ppm: ppm, a: a };
   return SPRITES[key];
 }
 
@@ -2621,6 +2738,8 @@ function paintCarIcons(root) {
     g.drawImage(sp.cv, W / 2 - sp.w / dpr / 2, H / 2 - sp.h / dpr / 2, sp.w / dpr, sp.h / dpr);
   });
 }
+
+function rrectPath(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
 // ===== JUEGO: estado, pantallas, sesiones de pista =====
 var SAVE_KEY = 'slot_tycoon_v1';
@@ -3117,6 +3236,8 @@ function startChamp(c, owned, direct) {
   (direct ? function (m, cb) { cb(); } : confirmBox)('Inscribirse en <b>' + esc(c.name) + '</b> con el <b>' + esc(CARS[pickId].name) + '</b>' + (c.fee ? ' por ' + fmt(c.fee) : '') + '?<br><small>Puedes mejorar el coche entre carreras.</small>', function () {
     S.money -= c.fee;
     var pool = CARS.filter(function (k) { return eligible(c, k); });
+    // rivales de la misma categoría de potencia que tu coche, para carreras más igualadas
+    if (c.model == null) { var pc0 = powerCat(CARS[pickId]), same = pool.filter(function (k) { return powerCat(k) === pc0; }); if (same.length >= 2) pool = same; }
     var nRiv = c.digital ? 7 : 3, sea = (S.season || 1) - 1;
     var riv = shuffle(RIVALS).slice(0, nRiv);
     var rivals = riv.map(function (rv, i) {
@@ -3720,7 +3841,7 @@ function setupRaceCanvas() {
   var pitch = S.cam === 'tv' ? 33 : 54;
   var cam0 = makeCamera(R.track, CW, CH, pitch);
   var carPx = cam0.px(R.track.cx[0], R.track.cy[0], 0) * 0.14 * CAR_VIS;
-  ZOOM = S.cam === 'pano' ? 1 : Math.max(1, Math.min(S.cam === 'tv' ? 2.8 : 3.6, (S.cam === 'tv' ? 72 : 60) / carPx));
+  ZOOM = S.cam === 'pano' ? 1 : Math.max(1, Math.min(S.cam === 'tv' ? 3.2 : 4.0, (S.cam === 'tv' ? 80 : 74) / carPx));
   PX = S.cam === 'pano' ? 0 : Math.round(CW * 0.35); PY = S.cam === 'pano' ? 0 : Math.round(CH * 0.4);
   var iw = CW * ZOOM, ih = CH * ZOOM;
   LW = iw + 2 * PX; LH = ih + 2 * PY;
@@ -3924,8 +4045,16 @@ function stepAll(h, silent) {
     }
     if (R.sc > 0 && !r.isPlayer && !r.finished) r.followCap = Math.min(r.followCap == null ? 9 : r.followCap, r.st.vmax * 0.55);
     if (r.trait === 'nervioso') { var d = r.lastK - P.lastK; r.pressure = d >= 0 && d <= 2 && !P.finished; }
-    var wasOff = !!r.off;
+    var wasOff = !!r.off, pi0 = r.idx, pl0 = r.lane;
     var ev = stepRacer(r, R.track, h, R.t, R.rnd);
+    // speed trap: se mide al pasar por el punto más rápido del carril
+    if (!r.off && r.lane === pl0 && !r.finished) {
+      var ti = trapIdx(R.track.lanes[r.lane]);
+      if ((r._lapped && (pi0 < ti || r.idx >= ti)) || (!r._lapped && pi0 < ti && r.idx >= ti)) {
+        var tk = kmhOf(r.v); r.trapV = tk; r.trapBest = Math.max(r.trapBest || 0, tk); r.trapLap = Math.max(r.trapLap || 0, tk);
+        if (r.isPlayer && !silent) showTrap(tk);
+      }
+    }
     if (R.track.changers.length) laneChangers(r);
     if (!r.finished) {
       var ns = Math.min(2, Math.floor(r.idx * 3 / n));
@@ -3979,6 +4108,7 @@ function stepAll(h, silent) {
 
 function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
+  if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
   if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; save(); }
   if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
@@ -4039,7 +4169,7 @@ function drawScene(dt, poses, followPose) {
   var kf = Math.min(1, dt * 4);
   VIEW.x += (tx - VIEW.x) * kf; VIEW.y += (ty - VIEW.y) * kf;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = '#0b0c10'; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#C3CDD8'; g.fillRect(0, 0, cv.width, cv.height);
   var sx = Math.max(0, VIEW.x * LDPR), sy = Math.max(0, VIEW.y * LDPR), sw = Math.min(CW * LDPR, layer.width - sx), sh = Math.min(CH * LDPR, layer.height - sy);
   var dw = sw / LDPR * DPR, dh = sh / LDPR * DPR;
   g.drawImage(layer, sx, sy, sw, sh, 0, 0, dw, dh);
@@ -4230,7 +4360,7 @@ function endRace(abandon) {
     var pts = Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur));
     cur.pts[r.ent] += pts;
     return { name: r.isPlayer ? 'Tú' : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
-      stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color };
+      stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
   });
   var myPos = pos.indexOf(p) + 1;
   var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) / 10) * 10;
@@ -4366,6 +4496,24 @@ function hudCarState(p) {
   el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">NEUM ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
   if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: para en boxes para repararlo', true); }
   if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
+}
+
+// ----- speed trap en pantalla y récords por carril -----
+function showTrap(kmh) {
+  var el = $('trapTag'); if (!el) return;
+  var rec = (S.trapRec || {})[R.track.def.id] || 0;
+  el.innerHTML = '<span>SPEED TRAP</span><b>' + kmh + '</b> km/h' + (kmh > rec ? ' <i>récord</i>' : '');
+  el.className = 'show'; clearTimeout(el._t); el._t = setTimeout(function () { el.className = ''; }, 2600);
+  if (R.mode !== 'tutorial' && kmh > rec) { S.trapRec = S.trapRec || {}; S.trapRec[R.track.def.id] = kmh; }
+}
+function laneKey(p) { return p.lane + (R.noMag ? '_nm' : ''); }
+function saveLaneRecord(tid, p, lt) {
+  S.laneRec = S.laneRec || {}; var tr = S.laneRec[tid] || (S.laneRec[tid] = {}), k = laneKey(p), L = R.track.lanes[p.lane];
+  var avg = Math.round(L.len / lt * 3.6 * 32), top = p.trapLap || 0; p.trapLap = 0;
+  var cur = tr[k];
+  if (!cur || lt < cur.t) tr[k] = { t: lt, avg: avg, top: Math.max(top, cur ? cur.top || 0 : 0), car: p.car.id, d: Date.now() };
+  else if (top > (cur.top || 0)) cur.top = top;
+  save();
 }
 
 // ===== EXTRAS: equipo, segunda mano, temporadas, logros, reto diario, fantasmas, podio, fotos =====
@@ -4966,7 +5114,7 @@ function nativeCatalog() {
   return {
     classes: CLASS_ORDER.map(function (c) { return { id: c, name: CLASSES[c].name }; }),
     cars: CARS.map(function (c) {
-      return { id: c.id, name: c.name, year: c.year, cls: c.cls, cv: c.cv, kg: c.kg, pot: c.pot, price: c.price, mono: MONO_MODELS[c.id] || null, bars: nativeBars(c, {}) };
+      return { id: c.id, name: c.name, year: c.year, cls: c.cls, cv: c.cv, kg: c.kg, pot: c.pot, price: c.price, pc: powerCat(c), mono: MONO_MODELS[c.id] || null, bars: nativeBars(c, {}) };
     })
   };
 }
@@ -4979,7 +5127,7 @@ function nativeState() {
     favs: Object.keys(S.fav || {}).map(Number),
     owned: Object.keys(S.owned).map(Number).map(function (id) {
       var o = S.owned[id];
-      var mo = motorOf(CARS[id], o.up); return { id: id, used: upgradeTotal(o.up), cv: cvEff(CARS[id], o.up), kg: kgEff(CARS[id], o.up), motor: mo.brand + ' ' + mo.name, tyre: o.wear.tyre || 0, braid: o.wear.braid || 0, value: carValue(id), bars: nativeBars(CARS[id], o.up, o.wear) };
+      var mo = motorOf(CARS[id], o.up); return { id: id, rented: !!o.rented, used: upgradeTotal(o.up), cv: cvEff(CARS[id], o.up), kg: kgEff(CARS[id], o.up), motor: mo.brand + ' ' + mo.name, tyre: o.wear.tyre || 0, braid: o.wear.braid || 0, value: carValue(id), bars: nativeBars(CARS[id], o.up, o.wear) };
     })
   };
 }
@@ -4999,6 +5147,7 @@ function nativeAction(a, id) {
     S.active = id; save(); msg = car.name + ' es tu coche activo';
   } else if (a === 'sell') {
     if (!S.owned[id]) return { ok: false, msg: '', state: nativeState() };
+    if (S.owned[id].rented) return { ok: false, msg: 'Es de alquiler: se devuelve al acabar el campeonato', state: nativeState() };
     if (S.current && S.current.car === id) return { ok: false, msg: 'Lo estás usando en un campeonato', state: nativeState() };
     var v = carValue(id); S.money += v; delete S.owned[id];
     if (S.active === id) S.active = Object.keys(S.owned).length ? Number(Object.keys(S.owned)[0]) : null;
@@ -5038,6 +5187,7 @@ function nativeShop() {
 function nativeShopAction(a, key) {
   var id = S.active, car = CARS[id], o = S.owned[id], msg = '';
   if (id == null || !o) return { ok: false, msg: 'Necesitas un coche', shop: nativeShop() };
+  if ((a === 'upgrade' || a === 'motor') && o.rented) return { ok: false, msg: 'Es un coche de alquiler: no se puede modificar', shop: nativeShop() };
   if (a === 'upgrade') {
     var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
     if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
@@ -5078,7 +5228,8 @@ function nativeChampInfo(c, custom) {
     races: c.tracks.length, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0,
     fee: c.fee || 0, prize: Math.round((c.prize || 0) * seasonPrize()), bonus: Math.round((c.bonus || 0) * seasonPrize()), friendly: !!c.friendly,
     diff: Math.max(1, Math.min(10, Math.round((c.skill - 0.86) * 60 + c.lvl * 3))), badges: badges.filter(Boolean),
-    unlocked: un, lock: un ? '' : 'Acaba en el podio de ' + champById(c.req).name, result: res, eligible: owned.length
+    unlocked: un, lock: un ? '' : 'Acaba en el podio de ' + champById(c.req).name, result: res, eligible: owned.length,
+    rentFee: owned.length ? 0 : rentalFee(c), rentCar: owned.length ? '' : CARS[rentalCar(c)].name, buyFrom: owned.length ? 0 : Math.min.apply(null, CARS.filter(function (k) { return eligible(c, k); }).map(function (k) { return k.price; })), dealerCls: c.model != null ? CARS[c.model].cls : c.cls
   };
 }
 function nativeChamps() {
@@ -5089,11 +5240,23 @@ function nativeChamps() {
   return { money: S.money, season: S.season || 1, current: cur && !cur.quick ? { id: cur.id, name: cur.name, race: S.current.race, total: cur.tracks.length } : null, sections: sections };
 }
 function nativeChampAction(a, id) {
+  if (a === 'rent') {
+    var rc = champById(id); if (!rc) return false;
+    var rid = rentalCar(rc), fee = rentalFee(rc);
+    if (S.money < fee + (rc.fee || 0)) { toast('No te llega para el alquiler y la inscripción'); return false; }
+    if (S.current) S.current = null;
+    S.money -= fee;
+    if (!S.owned[rid]) S.owned[rid] = { up: {}, spent: 0, setup: {}, wear: { tyre: 0, braid: 0 }, custom: null, rented: rc.id };
+    S.active = rid; save();
+    toast('Has alquilado un ' + CARS[rid].name + ' para el campeonato');
+    startChamp(rc, [rid], true); return true;
+  }
   if (a === 'enter') {
     var c = champById(id); if (!c) return false;
     var owned = Object.keys(S.owned).map(Number).filter(function (x) { return eligible(c, CARS[x]); });
     if (!owned.length) return false;
     if (S.current) S.current = null;
+    returnRentals(); owned = owned.filter(function (x) { return S.owned[x]; }); if (!owned.length) return false;
     startChamp(c, owned, true); return true;
   }
   if (a === 'continue') { show('champ'); return true; }
@@ -5159,7 +5322,7 @@ function nativeResult() {
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
       return { pos: i + 1, name: r.name, car: r.car, color: r.color || LANE_COLORS[r.lane], me: !!r.me, total: r.total == null ? -1 : r.total, gap: r.gap == null ? -1 : r.gap,
-        best: r.best || 0, fastest: !!r.fl, sectors: r.secB.map(function (v) { return v || 0; }), secColors: r.secC.slice(), pts: r.pts, offs: r.offs || 0, stops: r.stops || 0, pen: r.pen || 0 };
+        best: r.best || 0, fastest: !!r.fl, sectors: r.secB.map(function (v) { return v || 0; }), secColors: r.secC.slice(), pts: r.pts, offs: r.offs || 0, stops: r.stops || 0, pen: r.pen || 0, top: r.top || 0 };
     })
   };
 }
@@ -5171,7 +5334,7 @@ nativeChampAction = function (a, id) {
   if (a === 'race') { if (!cur || !cur.quali || cur.event) return false; audioInit(); startSession('race'); return true; }
   if (a === 'eventA' || a === 'eventB') { if (!cur) return false; var msg = chooseEvent(cur, a === 'eventA'); return msg; }
   if (a === 'setup') { if (!cur) return false; var c = champById(cur.champ); setupBack = 'champ'; setupTrack = c.tracks[cur.race]; show('setup'); return true; }
-  if (a === 'quit') { S.current = null; save(); show('home'); return true; }
+  if (a === 'quit') { S.current = null; returnRentals(); save(); show('home'); return true; }
   if (a === 'home') { show('home'); return true; }
   if (a === 'next') { if (!cur) { show('home'); return true; } var cc = champById(cur.champ); if (cur.race >= cc.tracks.length) show('final'); else show('champ'); return true; }
   return _nativeChampAction(a, id);
@@ -5226,7 +5389,9 @@ var NATIVE_API = {
     if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.tod) { SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; }
     return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, tod: SCREENS.practice.night ? 'night' : SCREENS.practice.dusk ? 'dusk' : 'day', track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
       ghost: gh ? { t: fmtT(gh.t), car: CARS[gh.car] ? CARS[gh.car].name : '', imported: !!gh.imported } : null,
-      lanes: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }) };
+      lanes: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }),
+      laneRecs: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { var r = ((S.laneRec || {})[tid] || {})[l + (nm ? '_nm' : '')]; return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l], t: r ? fmtT(r.t) : '', avg: r ? r.avg : 0, top: r ? r.top || 0 : 0, car: r && CARS[r.car] ? CARS[r.car].name : '' }; }),
+      trap: (S.trapRec || {})[tid] || 0 };
   },
   practiceAction: function (a, o) {
     o = o || {};
@@ -5328,10 +5493,10 @@ var NATIVE_API = {
     var news = CHAMPS.filter(function (x) { return champUnlocked(x) && before.indexOf(x.id) < 0; }).map(function (x) { return x.name; });
     var standings = nativeStandings(cur);
     var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: 'Tú', carId: cur.car, car: CARS[cur.car].name, me: true } : { name: cur.rivals[o2.i - 1].name, carId: cur.rivals[o2.i - 1].car, car: CARS[cur.rivals[o2.i - 1].car].name, me: false }; });
-    S.current = null; save();
+    S.current = null; var gone = returnRentals(); save();
     if (!c.friendly) checkAch('champ', { pos: myPos, c: c });
     if (myPos === 1) sfx('record');
-    NATIVE_ARG.finalData = { ok: true, pos: myPos, champ: c.name, quick: !!c.quick, bonus: bonus, standings: standings, podium: podium, unlocked: news, needPodium: !c.quick && !news.length && myPos > 3, canNewSeason: canNewSeason(), money: S.money };
+    NATIVE_ARG.finalData = { ok: true, rentalBack: gone, pos: myPos, champ: c.name, quick: !!c.quick, bonus: bonus, standings: standings, podium: podium, unlocked: news, needPodium: !c.quick && !news.length && myPos > 3, canNewSeason: canNewSeason(), money: S.money };
     return NATIVE_ARG.finalData;
   },
   finalDone: function () { NATIVE_ARG.finalData = null; return true; },
@@ -5418,6 +5583,21 @@ function motorList(car, o) {
     mi.cv = cvEff(car, (function () { var u2 = cloneUp(o.up); if (stock) { delete u2.motor; u2.mot = 0; } else { u2.motor = m.id; u2.mot = t; } return u2; })());
     return mi;
   }).filter(Boolean).sort(function (a, b) { return a.tier - b.tier || a.rpm - b.rpm; });
+}
+
+// ===== Alquiler de coches para un campeonato =====
+// el coche de alquiler: el modelo de la monomarca o uno de potencia media de la clase
+function rentalCar(c) {
+  if (c.model != null) return c.model;
+  var l = CARS.filter(function (k) { return eligible(c, k); }).sort(function (a, b) { return a.cv / a.kg - b.cv / b.kg; });
+  return l[Math.floor(l.length / 2)].id;
+}
+function rentalFee(c) { return Math.round((CARS[rentalCar(c)].price * 0.15 + (c.prize || 0) * 0.5) / 10) * 10; }
+function returnRentals() {
+  var gone = [];
+  for (var id in S.owned) if (S.owned[id].rented && !(S.current && S.current.car === +id)) { gone.push(CARS[id].name); delete S.owned[id]; }
+  if (S.active != null && !S.owned[S.active]) { var ks = Object.keys(S.owned); S.active = ks.length ? Number(ks[0]) : null; }
+  return gone;
 }
 </script>
 </body>

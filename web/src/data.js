@@ -443,3 +443,16 @@ function motorMul(cls, m) {
   var s0 = motorStock(cls), rr = m.rpm / s0.rpm, tr = m.tq / s0.tq, pr = rr * tr;
   return { v: Math.pow(pr, 0.28) * Math.pow(rr, 0.15), a: Math.pow(pr, 0.18) * Math.pow(tr, 0.12), b: Math.pow(tr, 0.15) };
 }
+
+// ===== Categorías de potencia dentro de cada clase (por CV/t, tercios de la clase) =====
+var PC_CUT = {};
+function powerCat(car) {
+  var cls = car.cls;
+  if (!PC_CUT[cls]) {
+    var l = CARS.filter(function (k) { return k.cls === cls; }).map(function (k) { return k.cv / k.kg; }).sort(function (a, b) { return a - b; });
+    PC_CUT[cls] = [l[Math.floor(l.length / 3)], l[Math.floor(l.length * 2 / 3)]];
+  }
+  var pw = car.cv / car.kg, c = PC_CUT[cls];
+  return pw < c[0] ? 1 : pw < c[1] ? 2 : 3;
+}
+var PC_NAMES = { 1: 'Cat. 1', 2: 'Cat. 2', 3: 'Cat. 3' };

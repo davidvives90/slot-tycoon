@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 val state by backup.uiState.collectAsStateWithLifecycle()
                 val engine = (application as SlotTycoonApp).engine
                 val nativeScreen by engine.screen.collectAsStateWithLifecycle()
-                Box(Modifier.fillMaxSize().background(Color(0xFF0D0F13))) {
+                Box(Modifier.fillMaxSize().background(Color(0xFFEDF1F6))) {
                     AndroidView(
                         factory = { webView },
                         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout),
@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
             runOnMain = { runOnUiThread(it) },
         )
         return WebView(this).apply {
-            setBackgroundColor(0xFF0D0F13.toInt())
+            setBackgroundColor(0xFFEDF1F6.toInt())
             overScrollMode = WebView.OVER_SCROLL_NEVER
             settings.apply {
                 javaScriptEnabled = true

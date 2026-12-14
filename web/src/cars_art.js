@@ -431,9 +431,36 @@ function carSprite(car, ppm, custom) {
   glg.fillStyle = gg; glg.fillRect(0, 0, cw, ch);
   // sombra difuminada (se calcula una vez por sprite)
   try { var sb = document.createElement('canvas'); sb.width = cw; sb.height = ch; var sbg = sb.getContext('2d'); sbg.filter = 'blur(' + Math.max(1, Math.round(ppm * 0.0035)) + 'px)'; sbg.drawImage(sil, 0, 0); if (sbg.filter !== 'none') sil = sb; } catch (e) { }
-  var side = document.createElement('canvas'); side.width = cw; side.height = ch;
-  var sd = side.getContext('2d'); sd.drawImage(cv, 0, 0); sd.globalCompositeOperation = 'source-atop'; sd.fillStyle = 'rgba(0,0,0,0.55)'; sd.fillRect(0, 0, cw, ch);
-  SPRITES[key] = { cv: cv, sil: sil, side: side, gloss: gl, w: cw, h: ch, ppm: ppm, a: a };
+  // laterales: tres tonos, del bajo (oscuro) al alto (casi el color), para que la carrocería tenga pared
+  var sides = [0.7, 0.5, 0.32].map(function (dk) {
+    var c2 = document.createElement('canvas'); c2.width = cw; c2.height = ch;
+    var x2 = c2.getContext('2d'); x2.drawImage(cv, 0, 0); x2.globalCompositeOperation = 'source-atop'; x2.fillStyle = 'rgba(0,0,0,' + dk + ')'; x2.fillRect(0, 0, cw, ch); return c2;
+  });
+  // modelado del techo: bordes que caen hacia la sombra y luz arriba a la izquierda
+  var shade = document.createElement('canvas'); shade.width = cw; shade.height = ch;
+  try {
+    var shg = shade.getContext('2d'), bl = Math.max(2, Math.round(ppm * 0.012));
+    shg.drawImage(sil, 0, 0);
+    shg.globalCompositeOperation = 'destination-out'; shg.filter = 'blur(' + bl + 'px)';
+    var sk = 0.86; shg.drawImage(sil, cw * (1 - sk) / 2, ch * (1 - sk) / 2, cw * sk, ch * sk); shg.filter = 'none';
+    shg.globalCompositeOperation = 'source-atop'; shg.fillStyle = 'rgba(0,0,0,0.85)'; shg.fillRect(0, 0, cw, ch);
+    shg.globalCompositeOperation = 'source-over';
+    var hl = document.createElement('canvas'); hl.width = cw; hl.height = ch; var hg = hl.getContext('2d');
+    hg.drawImage(cv, 0, 0); hg.globalCompositeOperation = 'source-in';
+    var lg = hg.createLinearGradient(0, 0, cw * 0.35, ch); lg.addColorStop(0, 'rgba(255,255,255,0.32)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.04)'); lg.addColorStop(1, 'rgba(0,0,0,0.18)');
+    hg.fillStyle = lg; hg.fillRect(0, 0, cw, ch);
+    shg.drawImage(hl, 0, 0);
+  } catch (e) { }
+  // ruedas: asoman por los lados y dan apoyo al coche
+  var wheels = document.createElement('canvas'); wheels.width = cw; wheels.height = ch;
+  var wg = wheels.getContext('2d'); wg.translate(cw / 2, ch / 2);
+  var wl = a.L * 0.17 * ppm, ww = a.W * 0.2 * ppm, wx = a.L * 0.31 * ppm, wy = a.W * 0.47 * ppm;
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) {
+    var x0 = q[0] * wx - wl / 2, y0 = q[1] * wy - ww / 2;
+    wg.fillStyle = '#16181c'; rrectPath(wg, x0, y0, wl, ww, Math.min(wl, ww) * 0.35); wg.fill();
+    wg.fillStyle = 'rgba(255,255,255,0.18)'; wg.fillRect(x0 + wl * 0.15, y0 + ww * (q[1] > 0 ? 0.62 : 0.18), wl * 0.7, ww * 0.18);
+  });
+  SPRITES[key] = { cv: cv, sil: sil, side: sides[1], sides: sides, shade: shade, wheels: wheels, gloss: gl, w: cw, h: ch, ppm: ppm, a: a };
   return SPRITES[key];
 }
 
@@ -452,3 +479,5 @@ function paintCarIcons(root) {
     g.drawImage(sp.cv, W / 2 - sp.w / dpr / 2, H / 2 - sp.h / dpr / 2, sp.w / dpr, sp.h / dpr);
   });
 }
+
+function rrectPath(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
