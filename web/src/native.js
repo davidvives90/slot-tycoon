@@ -565,3 +565,35 @@ function returnRentals() {
   if (S.active != null && !S.owned[S.active]) { var ks = Object.keys(S.owned); S.active = ks.length ? Number(ks[0]) : null; }
   return gone;
 }
+
+// ===== v6.3: pantalla de carga al entrar en pista =====
+// el montaje del circuito 3D bloquea unos instantes: primero se pinta la pantalla de carga y después se monta
+var LOAD_TIPS = ['Suelta el gatillo antes de la curva: frenar tarde es la forma más rápida de salirte.',
+  'Las trencillas gastadas cortan la corriente: cámbialas en el taller.',
+  'En carrera solo se avisa de la vuelta rápida; tus récords los verás al terminar.',
+  'Con lluvia, entra en las curvas un poco más despacio: hay menos agarre.',
+  'Pulsa 🔧 BOXES y el coche entrará solo en la zona PIT.',
+  'Un buen reglaje del imán te deja apurar más en las curvas.'];
+var _ssNoLoad = startSession;
+startSession = function (mode, opt) {
+  var ld = $('loader'), name = '', lbl = { race: 'CARRERA', quali: 'CLASIFICACIÓN', practice: 'ENTRENAMIENTO', daily: 'RETO DEL DÍA', online: 'CARRERA ONLINE', tutorial: 'TUTORIAL' }[mode] || '';
+  try {
+    var tid = opt && opt.tid;
+    if (mode === 'race' || mode === 'quali') { var c = champById(S.current.champ); tid = c.tracks[S.current.race]; lbl += ' · ' + c.name; }
+    else if (mode === 'daily') tid = dailyChallenge().tid;
+    name = getTrack(tid).name;
+  } catch (e) { }
+  if (!ld || window.SYNC_START) return _ssNoLoad(mode, opt); // SYNC_START: solo para pruebas automáticas
+  $('ldMode').textContent = lbl; $('ldTrack').textContent = name || 'Preparando la pista';
+  $('ldTip').textContent = LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)];
+  ld.className = 'on';
+  window.NATIVE_ON = false; if (NATIVE && NATIVE.toWeb) NATIVE.toWeb();
+  // dos fotogramas para que la pantalla de carga llegue a verse antes del trabajo pesado
+  requestAnimationFrame(function () { setTimeout(function () {
+    try { _ssNoLoad(mode, opt); }
+    finally {
+      // se quita cuando la pista ya se ha dibujado un par de veces
+      requestAnimationFrame(function () { requestAnimationFrame(function () { ld.className = 'on out'; setTimeout(function () { ld.className = ''; }, 320); }); });
+    }
+  }, 30); });
+};

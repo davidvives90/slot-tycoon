@@ -1425,7 +1425,9 @@ function stepAll(h, silent) {
       var lt = R.t - r.lapStart; r.lapStart = R.t; r.lap++;
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
       r.lastLap = lt; if (!r.bestLap || lt < r.bestLap) r.bestLap = lt;
+      var newFL = R.sessLap && lt < R.sessLap;
       if (!R.sessLap || lt < R.sessLap) R.sessLap = lt;
+      if (newFL && !silent && raceLike()) fastLapAnnounce(r, lt);
       if (r.isPlayer && !silent) onPlayerLap(lt);
       var fin = R.timed ? (R.t >= R.timed && (R.flagOut || positions()[0] === r)) : r.lap >= R.laps;
       if (fin) { if (R.timed) R.flagOut = true; r.finished = true; r.finishTime = R.t + (r.pen || 0); if (r.isPlayer) R.done = true; }
@@ -1466,7 +1468,10 @@ function onPlayerLap(lt) {
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
   if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
-  if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
+  if (raceLike()) { // en carrera solo se avisa de la vuelta rápida; los récords se cuentan al terminar
+    if (rec) { R.recordLap = lt; R.postRec = lt; }
+    sfx('lap');
+  } else if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
   else { flash('Vuelta ' + fmtT(lt), false, p.lapCol); sfx('lap'); }
   if ((R.mode === 'race' || R.mode === 'quali' || R.mode === 'daily') && p.offsLap === p.offs) netLap(p, lt, null);
   if (R.mode === 'race' && !R.timed && R.laps > 1 && !p.finished) {
@@ -1504,6 +1509,15 @@ function gapText(r, leader) {
   return ft == null ? '' : '+' + Math.max(0, r.cpT - ft).toFixed(3);
 }
 
+function raceLike() { return !!R && (R.mode === 'race' || R.mode === 'online'); }
+// aviso de vuelta rápida de la carrera (de cualquier piloto), arriba, debajo del marcador
+function fastLapAnnounce(r, lt) {
+  var el = $('fastAnn'); if (!el) return;
+  el.innerHTML = '<i style="background:' + (r.color || '#8e44ad') + '"></i><span>VUELTA RÁPIDA</span><b>' + esc(r.isPlayer ? 'Tú' : r.name) + '</b><em>' + fmtT(lt) + '</em>';
+  el.className = ''; void el.offsetWidth; el.className = 'show' + (r.isPlayer ? ' me' : '');
+  if (r.isPlayer) { sfx('record'); vibrate(40); }
+  clearTimeout(fastLapAnnounce.t); fastLapAnnounce.t = setTimeout(function () { el.className = ''; }, 2600);
+}
 function flash(msg, bad, col) { R.msg = msg; R.msgT = 1.4; R.msgBad = !!bad; R.msgCol = col || ''; }
 
 function positions() {
@@ -1534,7 +1548,7 @@ function drawScene(dt, poses, followPose) {
     if (S.assist >= 2 && !poses.replay && R.phase === 'race' && !R.player.off && !R.player.finished) drawIdeal3D(g, R.player, playerProf(R.player.lane));
     drawMarkers3D(g, poses);
     if (R.rain) drawRain(g, CW, CH, DPR, R.t || 0);
-    drawMiniMap(mmg, R.mm, R.track, R.racers);
+    var mnow = performance.now(); if (mnow - (R.mmT || 0) > 33) { R.mmT = mnow; drawMiniMap(mmg, R.mm, R.track, R.racers); }
     return;
   }
   // la cámara se adelanta en la dirección de marcha según la velocidad
@@ -1660,8 +1674,8 @@ function draw(dt) {
   } else setCls(as, '');
   if (R.msgT > 0) {
     R.msgT -= dt;
-    $('hMsg').textContent = R.msg; $('hMsg').className = 'msg show' + (R.msgBad ? ' bad' : '') + (R.msgCol ? ' c' + R.msgCol : '');
-  } else $('hMsg').className = 'msg';
+    setTxt($('hMsg'), R.msg); setCls($('hMsg'), 'msg show' + (R.msgBad ? ' bad' : '') + (R.msgCol ? ' c' + R.msgCol : ''));
+  } else setCls($('hMsg'), 'msg');
 }
 function ghostDelta() {
   var gh = R.ghost, p = R.player, t = R.t - (R.ghostStart || 0);
@@ -1805,6 +1819,8 @@ function endRace(abandon) {
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
   var notes = [], sal = abandon ? 0 : teamSalary(c);
+  if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));
+  if (R.postRank) notes.push(R.postRank);
   if (sal) { S.money += sal; S.earned += sal; extras = (extras || []).concat([{ label: 'Sueldo de ' + teamById(S.career.contract.team).name, amount: sal }]); }
   if (!abandon && !c.friendly) {
     var pl = pilot(), gx = raceXP(myPos, pos.length, p, fastest === p, !!c.quick), ups = addXP(gx);

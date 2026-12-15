@@ -349,7 +349,7 @@ body.lefty #race:not(.vtrig) #tRail{margin:0 3% 0 16%}
 body.lefty #btnPit{right:auto;left:10px}
 
 /* aviso flotante de vueltas */
-#lapAnn{position:absolute;top:30%;left:50%;z-index:6;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;
+#lapAnn{position:absolute;top:33%;left:50%;z-index:6;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;
   font:900 26px var(--disp,system-ui);font-style:italic;letter-spacing:.5px;color:#0C1828;background:rgba(255,255,255,.94);border-left:6px solid #E3141B;border-radius:12px;padding:8px 20px;box-shadow:0 8px 24px rgba(12,24,40,.3);transition:opacity .25s,transform .25s}
 #lapAnn.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #lapAnn.last{background:#E3141B;color:#fff;border-left-color:#FFC629;font-size:30px;animation:lapPulse .6s 3}
@@ -403,3 +403,27 @@ body.lefty #race.vtrig #btnFF{left:auto;right:150px}
 
 /* selector de sombra en entrenamiento */
 #btnGhost{position:absolute;left:8px;top:calc(var(--hudH,150px) + 8px);z-index:5;max-width:62%;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.7);background:rgba(12,24,40,.72);color:#fff;font:700 12px system-ui,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* v6.3: aviso de vuelta rápida (arriba, estilo morado de vuelta rápida) */
+#fastAnn{position:absolute;top:23%;left:50%;z-index:6;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .25s,transform .25s;
+  background:#5B2A86;color:#fff;border-radius:10px;padding:6px 14px 6px 10px;box-shadow:0 6px 18px rgba(12,24,40,.3);font-family:var(--disp);font-style:italic}
+#fastAnn.show{opacity:1;transform:translate(-50%,0)}
+#fastAnn i{width:10px;height:10px;border-radius:50%;border:2px solid #fff}
+#fastAnn span{font-size:11px;font-weight:800;letter-spacing:.8px;color:#D9B8FF}
+#fastAnn b{font-size:18px;font-weight:900}
+#fastAnn em{font-size:18px;font-weight:900;font-style:italic;color:#FFC629}
+#fastAnn.me{background:#7B2FC0;box-shadow:0 0 0 2px #FFC629,0 6px 18px rgba(12,24,40,.35)}
+/* v6.3: mando vertical un 25 % más largo */
+#race.vtrig #trigger{height:31.25vh;min-height:212px;max-height:325px}
+/* v6.3: pantalla de carga antes de la carrera */
+#loader{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% 30%,#FFFFFF,#E3EAF2);color:#0C1828;opacity:1;transition:opacity .3s}
+#loader.on{display:flex}#loader.out{opacity:0}
+#loader .lw{width:78%;max-width:340px;text-align:center}
+#loader .lm{font:800 13px var(--body);letter-spacing:.6px;color:#5A6B80}
+#loader .lt{font:900 34px/1.05 var(--disp);font-style:italic;margin:4px 0 22px}
+#loader .lane{position:relative;height:34px;border-radius:6px;background:#3A3F46;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+#loader .rail{position:absolute;left:0;right:0;top:15px;height:1.5px;background:#B9C0C8}
+#loader .rail.b{top:18px}
+#loader .car{position:absolute;top:7px;left:0;width:42px;height:20px;border-radius:7px 10px 10px 7px;background:#E3141B;box-shadow:inset -8px 0 0 rgba(255,255,255,.85),0 2px 4px rgba(0,0,0,.5);animation:ldRun 1.1s linear infinite;will-change:transform}
+@keyframes ldRun{from{transform:translateX(-50px)}to{transform:translateX(360px)}}
+#loader .lh{margin-top:18px;font:500 14px/1.35 var(--body);color:#3D4E63;min-height:38px}

@@ -2,6 +2,18 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.3.0] - 2026-12-15
+
+### Jugabilidad
+- Mando vertical un 25 % más largo, para dosificar mejor el gatillo.
+- En carrera ya no se avisa de cada vuelta ni de tus récords: solo sale la **vuelta rápida** de la carrera (de cualquier piloto), en un aviso morado más arriba, bajo el marcador.
+- Los récords del circuito y el puesto en el ranking mundial conseguidos en carrera se muestran al terminar, en el resultado.
+- Pantalla de carga al entrar en pista (carrera, clasificación, entrenamiento, reto y online) con el nombre del circuito y un consejo, en lugar de la pantalla en blanco.
+
+### Rendimiento
+- El minimapa guarda el trazado ya dibujado y se repinta a 30 fps.
+- El mensaje central solo se escribe en pantalla cuando cambia.
+
 ## [6.2.1] - 2026-12-15
 
 ### Rendimiento (misma estética de maqueta tilt-shift)

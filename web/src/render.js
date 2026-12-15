@@ -775,9 +775,8 @@ function drawMiniMap(g, mm, track, racers) {
   var S = mm.S;
   g.clearRect(0, 0, S, S);
   g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.fill();
-  g.beginPath();
-  for (var i = 0; i <= track.n; i += 8) { var p = mm.f(track.cx[i % track.n], track.cy[i % track.n]); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
-  g.strokeStyle = '#d7dbe0'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke();
+  if (!mm.path) { mm.path = new Path2D(); for (var i = 0; i <= track.n; i += 8) { var p = mm.f(track.cx[i % track.n], track.cy[i % track.n]); if (i) mm.path.lineTo(p[0], p[1]); else mm.path.moveTo(p[0], p[1]); } }
+  g.strokeStyle = '#d7dbe0'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke(mm.path);
   racers.forEach(function (r) {
     var L = track.lanes[r.lane], sm = r.off ? { x: r.off.x, y: r.off.y } : laneSample(L, r.s, r.idx), p = mm.f(sm.x, sm.y);
     g.fillStyle = r.color || LANE_COLORS[r.lane]; g.beginPath(); g.arc(p[0], p[1], r.isPlayer ? 4.5 : 3.2, 0, 7); g.fill();

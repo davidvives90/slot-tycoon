@@ -356,7 +356,7 @@ body.lefty #race:not(.vtrig) #tRail{margin:0 3% 0 16%}
 body.lefty #btnPit{right:auto;left:10px}
 
 /* aviso flotante de vueltas */
-#lapAnn{position:absolute;top:30%;left:50%;z-index:6;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;
+#lapAnn{position:absolute;top:33%;left:50%;z-index:6;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;
   font:900 26px var(--disp,system-ui);font-style:italic;letter-spacing:.5px;color:#0C1828;background:rgba(255,255,255,.94);border-left:6px solid #E3141B;border-radius:12px;padding:8px 20px;box-shadow:0 8px 24px rgba(12,24,40,.3);transition:opacity .25s,transform .25s}
 #lapAnn.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #lapAnn.last{background:#E3141B;color:#fff;border-left-color:#FFC629;font-size:30px;animation:lapPulse .6s 3}
@@ -410,10 +410,35 @@ body.lefty #race.vtrig #btnFF{left:auto;right:150px}
 
 /* selector de sombra en entrenamiento */
 #btnGhost{position:absolute;left:8px;top:calc(var(--hudH,150px) + 8px);z-index:5;max-width:62%;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.7);background:rgba(12,24,40,.72);color:#fff;font:700 12px system-ui,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* v6.3: aviso de vuelta rápida (arriba, estilo morado de vuelta rápida) */
+#fastAnn{position:absolute;top:23%;left:50%;z-index:6;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .25s,transform .25s;
+  background:#5B2A86;color:#fff;border-radius:10px;padding:6px 14px 6px 10px;box-shadow:0 6px 18px rgba(12,24,40,.3);font-family:var(--disp);font-style:italic}
+#fastAnn.show{opacity:1;transform:translate(-50%,0)}
+#fastAnn i{width:10px;height:10px;border-radius:50%;border:2px solid #fff}
+#fastAnn span{font-size:11px;font-weight:800;letter-spacing:.8px;color:#D9B8FF}
+#fastAnn b{font-size:18px;font-weight:900}
+#fastAnn em{font-size:18px;font-weight:900;font-style:italic;color:#FFC629}
+#fastAnn.me{background:#7B2FC0;box-shadow:0 0 0 2px #FFC629,0 6px 18px rgba(12,24,40,.35)}
+/* v6.3: mando vertical un 25 % más largo */
+#race.vtrig #trigger{height:31.25vh;min-height:212px;max-height:325px}
+/* v6.3: pantalla de carga antes de la carrera */
+#loader{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% 30%,#FFFFFF,#E3EAF2);color:#0C1828;opacity:1;transition:opacity .3s}
+#loader.on{display:flex}#loader.out{opacity:0}
+#loader .lw{width:78%;max-width:340px;text-align:center}
+#loader .lm{font:800 13px var(--body);letter-spacing:.6px;color:#5A6B80}
+#loader .lt{font:900 34px/1.05 var(--disp);font-style:italic;margin:4px 0 22px}
+#loader .lane{position:relative;height:34px;border-radius:6px;background:#3A3F46;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+#loader .rail{position:absolute;left:0;right:0;top:15px;height:1.5px;background:#B9C0C8}
+#loader .rail.b{top:18px}
+#loader .car{position:absolute;top:7px;left:0;width:42px;height:20px;border-radius:7px 10px 10px 7px;background:#E3141B;box-shadow:inset -8px 0 0 rgba(255,255,255,.85),0 2px 4px rgba(0,0,0,.5);animation:ldRun 1.1s linear infinite;will-change:transform}
+@keyframes ldRun{from{transform:translateX(-50px)}to{transform:translateX(360px)}}
+#loader .lh{margin-top:18px;font:500 14px/1.35 var(--body);color:#3D4E63;min-height:38px}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="loader"><div class="lw"><div class="lm" id="ldMode"></div><div class="lt" id="ldTrack"></div><div class="lane"><i class="rail"></i><i class="rail b"></i><i class="car"></i></div><div class="lh" id="ldTip"></div></div></div>
 <div id="race">
   <div id="hud">
     <div class="hbox"><span>POS</span><b id="hPos">1</b></div>
@@ -434,6 +459,7 @@ body.lefty #race.vtrig #btnFF{left:auto;right:150px}
   <div id="trapTag"></div>
   <div id="fps" style="display:none"></div>
   <div id="lapAnn"></div>
+  <div id="fastAnn"></div>
   <button id="btnGhost" style="display:none">👻</button>
   <div id="tut"></div>
   <div id="replayBar"><span>● REPETICIÓN</span><button class="btn small ghost" id="btnPhoto">📸</button><button class="btn small" id="btnSkip">Saltar ›</button></div>
@@ -2209,9 +2235,8 @@ function drawMiniMap(g, mm, track, racers) {
   var S = mm.S;
   g.clearRect(0, 0, S, S);
   g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.fill();
-  g.beginPath();
-  for (var i = 0; i <= track.n; i += 8) { var p = mm.f(track.cx[i % track.n], track.cy[i % track.n]); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
-  g.strokeStyle = '#d7dbe0'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke();
+  if (!mm.path) { mm.path = new Path2D(); for (var i = 0; i <= track.n; i += 8) { var p = mm.f(track.cx[i % track.n], track.cy[i % track.n]); if (i) mm.path.lineTo(p[0], p[1]); else mm.path.moveTo(p[0], p[1]); } }
+  g.strokeStyle = '#d7dbe0'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke(mm.path);
   racers.forEach(function (r) {
     var L = track.lanes[r.lane], sm = r.off ? { x: r.off.x, y: r.off.y } : laneSample(L, r.s, r.idx), p = mm.f(sm.x, sm.y);
     g.fillStyle = r.color || LANE_COLORS[r.lane]; g.beginPath(); g.arc(p[0], p[1], r.isPlayer ? 4.5 : 3.2, 0, 7); g.fill();
@@ -5886,7 +5911,9 @@ function stepAll(h, silent) {
       var lt = R.t - r.lapStart; r.lapStart = R.t; r.lap++;
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
       r.lastLap = lt; if (!r.bestLap || lt < r.bestLap) r.bestLap = lt;
+      var newFL = R.sessLap && lt < R.sessLap;
       if (!R.sessLap || lt < R.sessLap) R.sessLap = lt;
+      if (newFL && !silent && raceLike()) fastLapAnnounce(r, lt);
       if (r.isPlayer && !silent) onPlayerLap(lt);
       var fin = R.timed ? (R.t >= R.timed && (R.flagOut || positions()[0] === r)) : r.lap >= R.laps;
       if (fin) { if (R.timed) R.flagOut = true; r.finished = true; r.finishTime = R.t + (r.pen || 0); if (r.isPlayer) R.done = true; }
@@ -5927,7 +5954,10 @@ function onPlayerLap(lt) {
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
   if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
-  if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
+  if (raceLike()) { // en carrera solo se avisa de la vuelta rápida; los récords se cuentan al terminar
+    if (rec) { R.recordLap = lt; R.postRec = lt; }
+    sfx('lap');
+  } else if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
   else { flash('Vuelta ' + fmtT(lt), false, p.lapCol); sfx('lap'); }
   if ((R.mode === 'race' || R.mode === 'quali' || R.mode === 'daily') && p.offsLap === p.offs) netLap(p, lt, null);
   if (R.mode === 'race' && !R.timed && R.laps > 1 && !p.finished) {
@@ -5965,6 +5995,15 @@ function gapText(r, leader) {
   return ft == null ? '' : '+' + Math.max(0, r.cpT - ft).toFixed(3);
 }
 
+function raceLike() { return !!R && (R.mode === 'race' || R.mode === 'online'); }
+// aviso de vuelta rápida de la carrera (de cualquier piloto), arriba, debajo del marcador
+function fastLapAnnounce(r, lt) {
+  var el = $('fastAnn'); if (!el) return;
+  el.innerHTML = '<i style="background:' + (r.color || '#8e44ad') + '"></i><span>VUELTA RÁPIDA</span><b>' + esc(r.isPlayer ? 'Tú' : r.name) + '</b><em>' + fmtT(lt) + '</em>';
+  el.className = ''; void el.offsetWidth; el.className = 'show' + (r.isPlayer ? ' me' : '');
+  if (r.isPlayer) { sfx('record'); vibrate(40); }
+  clearTimeout(fastLapAnnounce.t); fastLapAnnounce.t = setTimeout(function () { el.className = ''; }, 2600);
+}
 function flash(msg, bad, col) { R.msg = msg; R.msgT = 1.4; R.msgBad = !!bad; R.msgCol = col || ''; }
 
 function positions() {
@@ -5995,7 +6034,7 @@ function drawScene(dt, poses, followPose) {
     if (S.assist >= 2 && !poses.replay && R.phase === 'race' && !R.player.off && !R.player.finished) drawIdeal3D(g, R.player, playerProf(R.player.lane));
     drawMarkers3D(g, poses);
     if (R.rain) drawRain(g, CW, CH, DPR, R.t || 0);
-    drawMiniMap(mmg, R.mm, R.track, R.racers);
+    var mnow = performance.now(); if (mnow - (R.mmT || 0) > 33) { R.mmT = mnow; drawMiniMap(mmg, R.mm, R.track, R.racers); }
     return;
   }
   // la cámara se adelanta en la dirección de marcha según la velocidad
@@ -6121,8 +6160,8 @@ function draw(dt) {
   } else setCls(as, '');
   if (R.msgT > 0) {
     R.msgT -= dt;
-    $('hMsg').textContent = R.msg; $('hMsg').className = 'msg show' + (R.msgBad ? ' bad' : '') + (R.msgCol ? ' c' + R.msgCol : '');
-  } else $('hMsg').className = 'msg';
+    setTxt($('hMsg'), R.msg); setCls($('hMsg'), 'msg show' + (R.msgBad ? ' bad' : '') + (R.msgCol ? ' c' + R.msgCol : ''));
+  } else setCls($('hMsg'), 'msg');
 }
 function ghostDelta() {
   var gh = R.ghost, p = R.player, t = R.t - (R.ghostStart || 0);
@@ -6266,6 +6305,8 @@ function endRace(abandon) {
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
   var notes = [], sal = abandon ? 0 : teamSalary(c);
+  if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));
+  if (R.postRank) notes.push(R.postRank);
   if (sal) { S.money += sal; S.earned += sal; extras = (extras || []).concat([{ label: 'Sueldo de ' + teamById(S.career.contract.team).name, amount: sal }]); }
   if (!abandon && !c.friendly) {
     var pl = pilot(), gx = raceXP(myPos, pos.length, p, fastest === p, !!c.quick), ups = addXP(gx);
@@ -7384,7 +7425,7 @@ function netLap(p, lt, ghost) {
   var setup = setupFor(p.car.id, R.track.def.id) || {};
   netRpc('sr_lap_submit', { p_id: S.online.id, p_secret: S.online.secret, p_track: netTrackKey(R.track, R.noMag), p_lane: p.lane, p_cls: p.car.cls, p_car: p.car.id, p_time: +lt.toFixed(3),
     p_setup: setup, p_up: p.up || {}, p_ghost: ghost ? JSON.stringify(ghost) : null })
-    .then(function (r) { if (r && R && r.rank) flash('🌍 Puesto ' + r.rank + ' de ' + r.total + ' en el ranking mundial de este carril', false, r.rank === 1 ? 'p' : 'g'); })
+    .then(function (r) { if (r && R && r.rank && raceLike()) { R.postRank = '🌍 Puesto ' + r.rank + ' de ' + r.total + ' en el ranking mundial de este carril'; return; } if (r && R && r.rank) flash('🌍 Puesto ' + r.rank + ' de ' + r.total + ' en el ranking mundial de este carril', false, r.rank === 1 ? 'p' : 'g'); })
     .catch(function () { delete S.netBest[key]; });
 }
 function netRanking(track, lane, cls) {
@@ -7507,6 +7548,9 @@ function onlineFinish() {
     .sort(function (a, b) { return (a.t || 1e9) - (b.t || 1e9) || b.prog - a.prog; });
   var html = '<b>Carrera online · sala ' + (room ? room.code : '') + '</b><br><br>' + rows.map(function (x, i) { return (i + 1) + 'º ' + esc(x.name) + (x.t ? ' · ' + fmtT(x.t) : ' · en pista'); }).join('<br>');
   var won = rows[0] && rows[0].name === 'Tú';
+  if (p.bestLap) html += '<br><br>Tu vuelta rápida: ' + fmtT(p.bestLap);
+  if (R.postRec) html += '<br>🏆 ¡Nuevo récord del circuito! ' + fmtT(R.postRec);
+  if (R.postRank) html += '<br>' + esc(R.postRank);
   if (won) { addXP(40); sfx('record'); }
   R = null; if (room) room.started = false;
   confirmBox(html, function () { show('online'); }, 'Volver a la sala');
@@ -8121,6 +8165,38 @@ function returnRentals() {
   if (S.active != null && !S.owned[S.active]) { var ks = Object.keys(S.owned); S.active = ks.length ? Number(ks[0]) : null; }
   return gone;
 }
+
+// ===== v6.3: pantalla de carga al entrar en pista =====
+// el montaje del circuito 3D bloquea unos instantes: primero se pinta la pantalla de carga y después se monta
+var LOAD_TIPS = ['Suelta el gatillo antes de la curva: frenar tarde es la forma más rápida de salirte.',
+  'Las trencillas gastadas cortan la corriente: cámbialas en el taller.',
+  'En carrera solo se avisa de la vuelta rápida; tus récords los verás al terminar.',
+  'Con lluvia, entra en las curvas un poco más despacio: hay menos agarre.',
+  'Pulsa 🔧 BOXES y el coche entrará solo en la zona PIT.',
+  'Un buen reglaje del imán te deja apurar más en las curvas.'];
+var _ssNoLoad = startSession;
+startSession = function (mode, opt) {
+  var ld = $('loader'), name = '', lbl = { race: 'CARRERA', quali: 'CLASIFICACIÓN', practice: 'ENTRENAMIENTO', daily: 'RETO DEL DÍA', online: 'CARRERA ONLINE', tutorial: 'TUTORIAL' }[mode] || '';
+  try {
+    var tid = opt && opt.tid;
+    if (mode === 'race' || mode === 'quali') { var c = champById(S.current.champ); tid = c.tracks[S.current.race]; lbl += ' · ' + c.name; }
+    else if (mode === 'daily') tid = dailyChallenge().tid;
+    name = getTrack(tid).name;
+  } catch (e) { }
+  if (!ld || window.SYNC_START) return _ssNoLoad(mode, opt); // SYNC_START: solo para pruebas automáticas
+  $('ldMode').textContent = lbl; $('ldTrack').textContent = name || 'Preparando la pista';
+  $('ldTip').textContent = LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)];
+  ld.className = 'on';
+  window.NATIVE_ON = false; if (NATIVE && NATIVE.toWeb) NATIVE.toWeb();
+  // dos fotogramas para que la pantalla de carga llegue a verse antes del trabajo pesado
+  requestAnimationFrame(function () { setTimeout(function () {
+    try { _ssNoLoad(mode, opt); }
+    finally {
+      // se quita cuando la pista ya se ha dibujado un par de veces
+      requestAnimationFrame(function () { requestAnimationFrame(function () { ld.className = 'on out'; setTimeout(function () { ld.className = ''; }, 320); }); });
+    }
+  }, 30); });
+};
 </script>
 </body>
 </html>

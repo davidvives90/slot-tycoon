@@ -63,7 +63,7 @@ function netLap(p, lt, ghost) {
   var setup = setupFor(p.car.id, R.track.def.id) || {};
   netRpc('sr_lap_submit', { p_id: S.online.id, p_secret: S.online.secret, p_track: netTrackKey(R.track, R.noMag), p_lane: p.lane, p_cls: p.car.cls, p_car: p.car.id, p_time: +lt.toFixed(3),
     p_setup: setup, p_up: p.up || {}, p_ghost: ghost ? JSON.stringify(ghost) : null })
-    .then(function (r) { if (r && R && r.rank) flash('🌍 Puesto ' + r.rank + ' de ' + r.total + ' en el ranking mundial de este carril', false, r.rank === 1 ? 'p' : 'g'); })
+    .then(function (r) { if (r && R && r.rank && raceLike()) { R.postRank = '🌍 Puesto ' + r.rank + ' de ' + r.total + ' en el ranking mundial de este carril'; return; } if (r && R && r.rank) flash('🌍 Puesto ' + r.rank + ' de ' + r.total + ' en el ranking mundial de este carril', false, r.rank === 1 ? 'p' : 'g'); })
     .catch(function () { delete S.netBest[key]; });
 }
 function netRanking(track, lane, cls) {
@@ -186,6 +186,9 @@ function onlineFinish() {
     .sort(function (a, b) { return (a.t || 1e9) - (b.t || 1e9) || b.prog - a.prog; });
   var html = '<b>Carrera online · sala ' + (room ? room.code : '') + '</b><br><br>' + rows.map(function (x, i) { return (i + 1) + 'º ' + esc(x.name) + (x.t ? ' · ' + fmtT(x.t) : ' · en pista'); }).join('<br>');
   var won = rows[0] && rows[0].name === 'Tú';
+  if (p.bestLap) html += '<br><br>Tu vuelta rápida: ' + fmtT(p.bestLap);
+  if (R.postRec) html += '<br>🏆 ¡Nuevo récord del circuito! ' + fmtT(R.postRec);
+  if (R.postRank) html += '<br>' + esc(R.postRank);
   if (won) { addXP(40); sfx('record'); }
   R = null; if (room) room.started = false;
   confirmBox(html, function () { show('online'); }, 'Volver a la sala');
