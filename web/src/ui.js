@@ -1575,80 +1575,89 @@ function drawScene(dt, poses, followPose) {
   drawMiniMap(mmg, R.mm, R.track, R.racers);
 }
 
+// escrituras al DOM solo cuando cambia el valor (cada escritura puede forzar un recálculo de la página)
+function setTxt(el, v) { v = String(v); if (el._t !== v) { el._t = v; el.textContent = v; } }
+function setCls(el, v) { if (el.className !== v) el.className = v; }
+function setStyle(el, k, v) { var c = el._st || (el._st = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } }
 function draw(dt) {
   var cars = R.racers.map(function (r) { var ps = carPose(r, R.track); ps.r = r; ps.d = cam.p(ps.x, ps.y, 0)[2]; return ps; });
   drawScene(dt, { cars: cars, ghost: ghostPose() }, cars[0]);
   // HUD
   var p = R.player, pos = positions(), myPos = pos.indexOf(p) + 1;
-  $('hPos').innerHTML = R.mode === 'race' || R.mode === 'online' ? myPos + '<small>/' + R.racers.length + '</small>' : R.mode === 'quali' ? 'Q' : '—';
-  if (R.endur) $('hLap').innerHTML = endurClock();
-  else if (R.timed) { var rem = Math.max(0, R.timed - R.t); $('hLap').innerHTML = R.flagOut ? '🏁' : Math.floor(rem / 60) + ':' + ('0' + Math.floor(rem % 60)).slice(-2); }
-  else $('hLap').innerHTML = R.laps > 99 ? (p.lap + 1) : Math.min(R.laps, p.lap + 1) + '<small>/' + R.laps + '</small>';
-  var fl = $('flag');
-  if (R.sc > 0) { fl.className = 'sc'; fl.textContent = '🚨 COCHE DE SEGURIDAD · máx. 55 % · sin cambios'; }
-  else if (R.yellow > 0) { fl.className = 'yel'; fl.textContent = '🟨 BANDERA AMARILLA · prohibido cambiar de carril'; }
-  else fl.className = '';
-  $('hTime').textContent = R.phase === 'race' ? (R.t - p.lapStart).toFixed(2) : '0.00';
-  $('hBest').textContent = p.bestLap ? p.bestLap.toFixed(3) : '--';
-  $('hBest').className = p.bestLap && p.bestLap <= R.sessLap && R.mode === 'race' ? 'p' : '';
-  if (R.mode === 'race') {
-    var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
-    hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
-    pos.forEach(function (r, i) {
-      hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
-        '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
-        '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
-    });
-    $('hList').innerHTML = hl;
-  }
-  var sh = '';
-  for (var si = 0; si < 3; si++) {
-    var curS = R.phase === 'race' && p.sec === si && !p.finished;
-    var txt = curS ? (R.t - p.secStart).toFixed(1) : (p.secCol[si] ? p.secLast[si].toFixed(3) : '--');
-    sh += '<div class="sb ' + (curS ? 'cur' : p.secCol[si]) + '"><span>S' + (si + 1) + '</span>' + txt + '</div>';
-  }
-  var gh = R.ghost && R.phase === 'race' && R.mode !== 'race' ? ghostDelta() : null;
-  sh += '<div class="sb lap ' + (p.lastLap ? p.lapCol : '') + '"><span>' + (gh != null ? 'VS FANTASMA' : 'ÚLTIMA') + '</span>' + (gh != null ? (gh > 0 ? '+' : '') + gh.toFixed(2) : (p.lastLap ? p.lastLap.toFixed(3) : '--')) + '</div>';
-  $('hSec').innerHTML = sh;
-  if (R.tank) {
-    var left = R.laps - p.lap - p.s / R.track.lanes[p.lane].len, need = p.fuel < left - 0.05;
-    $('fuelFill').style.width = Math.max(0, p.fuel / R.tank * 100) + '%';
-    $('fuelFill').style.background = p.fuel < 1 ? '#ff3d00' : p.fuel < 2 ? '#ffc400' : '#00e676';
-    if (R.endur) { $('fuelTxt').textContent = (p.pitting ? (p.swapWant ? 'RELEVO… ' : 'EN BOXES ') : '') + p.fuel.toFixed(1) + ' v. · ' + endurInfo(); } else
-    $('fuelTxt').textContent = p.pitting ? 'REPOSTANDO ' + p.fuel.toFixed(1) + ' v.' : p.empty ? '¡SIN COMBUSTIBLE!' : p.fuel.toFixed(1) + ' v.' + (need && p.fuel < 1.6 && !p.wantPit ? ' · PULSA BOXES' : '');
-    $('fuelBox').className = (need && p.fuel < 1.6) || p.empty ? 'warn' : p.pitting ? 'pit' : '';
-  }
-  if (pitAvailable()) {
-    var bp = $('btnPit'), pn = R.track.lanes[p.lane].n, pd = ((R.track.pit[0] - p.idx + pn) % pn) * SIM_DS;
-    bp.className = p.pitting ? 'doing' : p.wantPit ? 'armed' : (R.tank && p.fuel < 1.6 && p.fuel < R.laps - p.lap - 0.05) || p.dmg > 0.3 || p.wearAdd > 0.45 ? 'hint' : '';
-    if (p.aiDrive) { bp.className = 'armed'; bp.querySelector('b').textContent = '🔁 VOLANTE'; } else bp.querySelector('b').textContent = '🔧 BOXES';
-    endurPanel(); $('btnFF').style.display = p.aiDrive ? 'flex' : 'none'; $('btnFF').textContent = '⏩ x' + (R.ff || 1);
-    $('pitTxt').textContent = p.aiDrive ? (p.swapWant ? 'Entrando a boxes…' : 'Tocar para volver') : p.pitting ? (p.wantPit ? 'En el box…' : 'Acelera') : p.wantPit ? 'Entrada en ' + pd.toFixed(1) + ' m' : 'Tocar para entrar';
-  }
-  if (R.track.changers.length) {
-    var bl = $('btnLane'); bl.className = p.wantChange ? 'armed' : p.changing ? 'doing' : '';
-    $('laneTxt').textContent = p.changing ? 'Cambiando…' : p.wantChange ? 'Cambio en ' + nextChangerDist(p).toFixed(1) + ' m' : 'Carril ' + (tr0Lane(p) === 0 ? 'interior' : 'exterior');
-  }
+  // el marcador (DOM) se rehace como mucho 10 veces por segundo, o al momento si cambia vuelta, posición, sector o estado
+  var hnow = performance.now(), hkey = p.lap + '|' + myPos + '|' + p.sec + '|' + R.phase + '|' + (p.pitting ? 1 : 0) + (p.wantPit ? 1 : 0) + (p.aiDrive ? 1 : 0) + '|' + (R.sc > 0 ? 1 : 0) + (R.yellow > 0 ? 1 : 0);
+  if (hnow - (R.hudT || 0) >= 100 || hkey !== R.hudK) {
+  R.hudT = hnow; R.hudK = hkey;
+    $('hPos').innerHTML = R.mode === 'race' || R.mode === 'online' ? myPos + '<small>/' + R.racers.length + '</small>' : R.mode === 'quali' ? 'Q' : '—';
+    if (R.endur) $('hLap').innerHTML = endurClock();
+    else if (R.timed) { var rem = Math.max(0, R.timed - R.t); $('hLap').innerHTML = R.flagOut ? '🏁' : Math.floor(rem / 60) + ':' + ('0' + Math.floor(rem % 60)).slice(-2); }
+    else $('hLap').innerHTML = R.laps > 99 ? (p.lap + 1) : Math.min(R.laps, p.lap + 1) + '<small>/' + R.laps + '</small>';
+    var fl = $('flag');
+    if (R.sc > 0) { fl.className = 'sc'; fl.textContent = '🚨 COCHE DE SEGURIDAD · máx. 55 % · sin cambios'; }
+    else if (R.yellow > 0) { fl.className = 'yel'; fl.textContent = '🟨 BANDERA AMARILLA · prohibido cambiar de carril'; }
+    else fl.className = '';
+    $('hTime').textContent = R.phase === 'race' ? (R.t - p.lapStart).toFixed(2) : '0.00';
+    $('hBest').textContent = p.bestLap ? p.bestLap.toFixed(3) : '--';
+    $('hBest').className = p.bestLap && p.bestLap <= R.sessLap && R.mode === 'race' ? 'p' : '';
+    if (R.mode === 'race') {
+      var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
+      hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
+      pos.forEach(function (r, i) {
+        hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
+          '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
+          '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
+      });
+      $('hList').innerHTML = hl;
+    }
+    var sh = '';
+    for (var si = 0; si < 3; si++) {
+      var curS = R.phase === 'race' && p.sec === si && !p.finished;
+      var txt = curS ? (R.t - p.secStart).toFixed(1) : (p.secCol[si] ? p.secLast[si].toFixed(3) : '--');
+      sh += '<div class="sb ' + (curS ? 'cur' : p.secCol[si]) + '"><span>S' + (si + 1) + '</span>' + txt + '</div>';
+    }
+    var gh = R.ghost && R.phase === 'race' && R.mode !== 'race' ? ghostDelta() : null;
+    sh += '<div class="sb lap ' + (p.lastLap ? p.lapCol : '') + '"><span>' + (gh != null ? 'VS FANTASMA' : 'ÚLTIMA') + '</span>' + (gh != null ? (gh > 0 ? '+' : '') + gh.toFixed(2) : (p.lastLap ? p.lastLap.toFixed(3) : '--')) + '</div>';
+    $('hSec').innerHTML = sh;
+    if (R.tank) {
+      var left = R.laps - p.lap - p.s / R.track.lanes[p.lane].len, need = p.fuel < left - 0.05;
+      $('fuelFill').style.width = Math.max(0, p.fuel / R.tank * 100) + '%';
+      $('fuelFill').style.background = p.fuel < 1 ? '#ff3d00' : p.fuel < 2 ? '#ffc400' : '#00e676';
+      if (R.endur) { $('fuelTxt').textContent = (p.pitting ? (p.swapWant ? 'RELEVO… ' : 'EN BOXES ') : '') + p.fuel.toFixed(1) + ' v. · ' + endurInfo(); } else
+      $('fuelTxt').textContent = p.pitting ? 'REPOSTANDO ' + p.fuel.toFixed(1) + ' v.' : p.empty ? '¡SIN COMBUSTIBLE!' : p.fuel.toFixed(1) + ' v.' + (need && p.fuel < 1.6 && !p.wantPit ? ' · PULSA BOXES' : '');
+      $('fuelBox').className = (need && p.fuel < 1.6) || p.empty ? 'warn' : p.pitting ? 'pit' : '';
+    }
+    if (pitAvailable()) {
+      var bp = $('btnPit'), pn = R.track.lanes[p.lane].n, pd = ((R.track.pit[0] - p.idx + pn) % pn) * SIM_DS;
+      bp.className = p.pitting ? 'doing' : p.wantPit ? 'armed' : (R.tank && p.fuel < 1.6 && p.fuel < R.laps - p.lap - 0.05) || p.dmg > 0.3 || p.wearAdd > 0.45 ? 'hint' : '';
+      if (p.aiDrive) { bp.className = 'armed'; bp.querySelector('b').textContent = '🔁 VOLANTE'; } else bp.querySelector('b').textContent = '🔧 BOXES';
+      endurPanel(); $('btnFF').style.display = p.aiDrive ? 'flex' : 'none'; $('btnFF').textContent = '⏩ x' + (R.ff || 1);
+      $('pitTxt').textContent = p.aiDrive ? (p.swapWant ? 'Entrando a boxes…' : 'Tocar para volver') : p.pitting ? (p.wantPit ? 'En el box…' : 'Acelera') : p.wantPit ? 'Entrada en ' + pd.toFixed(1) + ' m' : 'Tocar para entrar';
+    }
+    if (R.track.changers.length) {
+      var bl = $('btnLane'); bl.className = p.wantChange ? 'armed' : p.changing ? 'doing' : '';
+      $('laneTxt').textContent = p.changing ? 'Cambiando…' : p.wantChange ? 'Cambio en ' + nextChangerDist(p).toFixed(1) + ' m' : 'Carril ' + (tr0Lane(p) === 0 ? 'interior' : 'exterior');
+    }
   var kmh = kmhOf(p.v, p.car.cls);
-  $('hSpd').textContent = kmh;
-  $('spdFill').style.width = Math.min(100, p.v / p.st.vmax * 100) + '%';
+  setTxt($('hSpd'), kmh);
+  setStyle($('spdFill'), 'width', Math.round(Math.min(100, p.v / p.st.vmax * 100)) + '%');
+  }
   // medidor de carga lateral
   var L = R.track.lanes[p.lane], k = Math.abs(L.k[p.idx]);
   var load = p.off ? 1.3 : (p.v * p.v * k) / racerGrip(p);
   hudCarState(p);
   var gm = $('gload');
-  gm.style.width = Math.min(100, load / 1.3 * 100) + '%';
-  gm.style.background = load > 1 ? '#ff3d00' : load > 0.85 ? '#ffc400' : '#00e676';
+  setStyle(gm, 'width', Math.round(Math.min(100, load / 1.3 * 100)) + '%');
+  setStyle(gm, 'background', load > 1 ? '#ff3d00' : load > 0.85 ? '#ffc400' : '#00e676');
   // asistente de frenada
   var as = $('assist');
   if (p.warnMerge && R.phase === 'race') { as.textContent = '⚠ EMBUDO OCUPADO'; as.className = 'brk'; } else
   if ((S.assist || R.mode === 'tutorial') && R.phase === 'race' && !p.off) {
     var ahead = Math.round((0.12 + p.v * 0.18) / SIM_DS), mn = 99;
     for (var j = 0; j < ahead; j += 3) mn = Math.min(mn, R.prof[(p.idx + j) % L.n]);
-    if (p.v > mn * 1.04) { as.textContent = 'FRENA'; as.className = 'brk'; }
-    else if (curveThr(input.thr) < 0.5 && p.v < R.prof[p.idx] * 0.8) { as.textContent = 'ACELERA'; as.className = 'acc'; }
-    else as.className = '';
-  } else as.className = '';
+    if (p.v > mn * 1.04) { setTxt(as, 'FRENA'); setCls(as, 'brk'); }
+    else if (curveThr(input.thr) < 0.5 && p.v < R.prof[p.idx] * 0.8) { setTxt(as, 'ACELERA'); setCls(as, 'acc'); }
+    else setCls(as, '');
+  } else setCls(as, '');
   if (R.msgT > 0) {
     R.msgT -= dt;
     $('hMsg').textContent = R.msg; $('hMsg').className = 'msg show' + (R.msgBad ? ' bad' : '') + (R.msgCol ? ' c' + R.msgCol : '');

@@ -135,6 +135,8 @@ function setTOD3D(nk, dk, wet) {
   mixC('hs', G3.hemi.color); mixC('hg', G3.hemi.groundColor); G3.hemi.intensity = mixN('hi') * (1 - 0.2 * wet);
   mixC('sc', G3.sun.color); G3.sun.intensity = mixN('si') * (1 - 0.45 * wet);
   var el = mixN('el'); G3.sun.position.set(G3.center.x - G3.span * 0.9, G3.span * el, G3.center.z - G3.span * 0.25);
+  // el mapa de sombras es fijo: se recalcula solo cuando el sol se ha movido de verdad
+  if (Math.abs(el - (G3.shEl == null ? -1 : G3.shEl)) > 0.03) { G3.shEl = el; var fb = G3.sun.userData.fit; if (fb) fitShadow(G3.sun, fb[0], fb[1], fb[2], fb[3]); G3.renderer.shadowMap.needsUpdate = true; }
   G3.scene.environmentIntensity = mixN('env');
   G3.post.uniforms.exposure.value = mixN('exp'); G3.post.uniforms.warm.value = mixN('warm');
   if (G3.lampPL) G3.lampPL.forEach(function (l) { l.intensity = 0.6 * nk; });

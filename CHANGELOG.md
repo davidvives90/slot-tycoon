@@ -2,6 +2,19 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.2.1] - 2026-12-15
+
+### Rendimiento (misma estética de maqueta tilt-shift)
+- El marcador se actualiza como máximo 10 veces por segundo, o al instante si cambia la vuelta, la posición, el sector o el estado de boxes; además solo se toca la página cuando un valor cambia de verdad.
+- Sombras fijas: el mapa de sombras (1024×1024) se calcula una vez al montar el circuito y solo se rehace si el sol se mueve en las carreras de resistencia. Su encuadre se ajusta exactamente al tablero visto desde el sol.
+- Los coches ya no recalculan sombras en cada fotograma: llevan su sombra de contacto y una sombra alargada del sol, mucho más barata.
+- Sin sombras en objetos pequeños (postes, neumáticos, rocas, público, patas de carteles).
+- Menos llamadas de dibujo (de ~170 a ~95): piezas de cada coche fusionadas por material (las ruedas siguen girando), todas las farolas en una sola malla por material y los raíles, ranuras y goma de todos los carriles fusionados.
+- Resolución interna limitada a 1,5x (alto), 1,25x (medio) y 1x (bajo), y antialiasing 2x en alto.
+- Desenfoque tilt-shift más barato: dos pasadas gaussianas a media resolución en lugar de 20 muestras por píxel a resolución completa.
+- Cámara y marcadores sin crear objetos nuevos en cada fotograma (menos parones del recolector de basura).
+- Se precompilan todos los materiales al cargar, incluidos los del desenfoque, y la sombra de cada coche.
+
 ## [6.2.0] - 2026-12-15
 ### Online (nueva pantalla 🌍)
 - **Cuenta online** con el nombre de tu piloto, sin correo ni contraseña:
