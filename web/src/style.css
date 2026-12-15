@@ -338,3 +338,12 @@ select,input#nm,textarea,.search{background:#fff;color:var(--chalk);border-color
 #trigger{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 #tRail{margin:0 16% 0 3%}
 body.lefty #tRail{margin:0 3% 0 16%}
+
+/* botón de boxes (carreras con repostaje o reparaciones), encima del gatillo a la derecha */
+#btnPit{position:absolute;right:10px;top:-62px;display:none;flex-direction:column;align-items:center;justify-content:center;width:118px;height:54px;border-radius:14px;border:2px solid #f5a623;background:rgba(40,28,0,.85);color:#fff3d6;font-size:15px;font-style:italic;touch-action:none}
+#btnPit span{font-size:9.5px;font-style:normal;opacity:.9;margin-top:2px}
+#btnPit.hint{animation:pitPulse 1s infinite}
+#btnPit.armed{background:#ffb300;color:#2b1d00;border-color:#fff;box-shadow:0 0 16px #ffca28}
+#btnPit.doing{background:#2e7d32;color:#fff;border-color:#a5d6a7}
+@keyframes pitPulse{50%{box-shadow:0 0 18px #ffb300;border-color:#fff}}
+body.lefty #btnPit{right:auto;left:10px}

@@ -2,6 +2,16 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.3.1] - 2026-12-15
+### Boxes
+- **Nuevo botón 🔧 BOXES** encima del gatillo, en las carreras con repostaje o reparaciones:
+  - Al tocarlo, el coche frena solo y se para en la zona PIT, justo después de la meta.
+  - Reposta y se repara él solo, y cuando termina avisa con «¡Listo! Acelera para salir».
+  - Muestra la distancia a la entrada y parpadea cuando te queda poco combustible o el coche está tocado.
+  - Se cancela volviendo a tocarlo.
+- **Zona PIT visible en 3D** (franjas amarillas, líneas de entrada y salida y carteles «PIT») y también en 2D en las carreras con reparaciones.
+- **Textos actualizados**: los avisos y la ficha del campeonato explican el botón.
+
 ## [5.3.0] - 2026-12-14
 ### Correcciones
 - **Coches en la parrilla desde el principio**: todos los coches se crean y se preparan antes de la salida, y el semáforo no empieza hasta que la escena ya se ha dibujado. Así no aparecen con retraso.

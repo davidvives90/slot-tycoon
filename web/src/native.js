@@ -245,7 +245,7 @@ function nativeChamp() {
   var c = champById(cur.champ), tid = c.tracks[cur.race], tr = getTrack(tid), car = CARS[cur.car], o = S.owned[cur.car], q = cur.quali, cd = (cur.cond || [])[cur.race] || {};
   var notes = [];
   if (c.noMag) notes.push('Sin imán: el coche se cruza mucho más en las curvas.');
-  if (c.tank) notes.push('Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes (zona PIT tras la meta). Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.');
+  if (c.tank) notes.push('Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes: en carrera pulsa 🔧 BOXES y el coche entra solo en la zona PIT, justo después de la meta. Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.');
   var sp = cur.sponsor;
   return {
     active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,

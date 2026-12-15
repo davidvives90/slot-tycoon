@@ -593,7 +593,7 @@ SCREENS.champ = function scrChamp(root) {
     '<div class="card"><div class="grow"><div class="meta">Carrera ' + (cur.race + 1) + ' de ' + c.tracks.length + '</div><div class="cn big">' + esc(tr.name) + '</div>' + (tr.def.real ? '<div class="meta">🌍 ' + esc(tr.def.country) + ' · ' + tr.def.km + ' km reales</div>' : '') +
     (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : cd.dusk ? '🌇 Atardecer' : '🌤 Mañana') + '</div>'; })() +
     '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : c.laps + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
-    (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes (zona PIT tras la meta). Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
+    (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes: en carrera pulsa 🔧 BOXES y el coche entra solo en la zona PIT, justo después de la meta. Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
     banter(cur) +
     (roundFmt(cur) !== 'normal' ? '<div class="card"><div class="grow"><div class="cn">' + FORMATS[roundFmt(cur)].label + '</div><div class="meta">' + FORMATS[roundFmt(cur)].desc + '</div></div></div>' : '') +
     (cur.event ? '<div class="card col ev"><div class="cn">' + esc(cur.event.title) + '</div><div class="meta">' + esc(cur.event.text) + '</div><div class="row"><button class="btn small" id="evA">' + esc(cur.event.a) + '</button><button class="btn small ghost" id="evB">' + esc(cur.event.b) + '</button></div><div class="tiny">' + esc(cur.event.ad) + '</div></div>' : '') +
@@ -1111,6 +1111,7 @@ function setupRaceCanvas() {
   g = cv.getContext('2d');
   TRACK_HALF = R.track.half;
   $('btnLane').style.display = R.track.changers.length ? 'flex' : 'none';
+  $('btnPit').style.display = pitAvailable() ? 'flex' : 'none';
   var pitch = S.cam === 'tv' ? 33 : 54;
   var cam0 = makeCamera(R.track, CW, CH, pitch);
   var carPx = cam0.px(R.track.cx[0], R.track.cy[0], 0) * 0.14 * CAR_VIS;
@@ -1124,12 +1125,12 @@ function setupRaceCanvas() {
   LDPR = Math.min(DPR, 3000 / Math.max(LW, LH));
   // v5.0: maqueta en 3D (Three.js) si el móvil tiene WebGL; si no, el dibujo 2D de siempre
   R.is3d = false;
-  if (use3D()) { try { R.is3d = !!setup3D(R.track, CW, CH, DPR, { night: !!R.night, dusk: !!R.dusk, rain: !!R.rain }); } catch (e) { console.warn('3D', e); dispose3D(); R.is3d = false; } }
+  if (use3D()) { try { R.is3d = !!setup3D(R.track, CW, CH, DPR, { night: !!R.night, dusk: !!R.dusk, rain: !!R.rain, pit: pitAvailable() }); } catch (e) { console.warn('3D', e); dispose3D(); R.is3d = false; } }
   if (R.is3d) { try { preload3D(R.racers, R.ghost); } catch (e) { console.warn('preload', e); } }
   else dispose3D();
   if (R.is3d) { layer = null; R.upper = null; }
   else {
-    layer = renderTrackLayer(R.track, cam, LW, LH, LDPR, { pit: !!R.tank, rain: !!R.rain });
+    layer = renderTrackLayer(R.track, cam, LW, LH, LDPR, { pit: !!R.tank || pitAvailable(), rain: !!R.rain });
     R.upper = R.track.hasUpper ? renderTrackLayer(R.track, cam, LW, LH, LDPR, { pass: 'upper' }) : null;
   }
   R.skid = new SkidLayer(LW, LH, LDPR);
@@ -1142,6 +1143,23 @@ function setupRaceCanvas() {
   $('btnCam').textContent = S.cam === 'tv' ? '🎥TV' : S.cam === 'pano' ? '🎥Pan' : '🎥Seg';
 }
 
+// boxes: con el botón BOXES armado, el coche frena solo hasta pararse en la zona PIT (tras la meta),
+// espera a repostar/reparar y avisa para salir. El gatillo nunca puede superar la velocidad de entrada.
+function pitNeedsDone(r) {
+  var L = R.track.lanes[r.lane], left = R.laps - r.lap - r.s / L.len;
+  return (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && (!r.repairable || (r.dmg < 0.02 && r.wearAdd < 0.06));
+}
+function pitPilot(r) {
+  var tr = R.track, pi = r.idx, n = tr.lanes[r.lane].n, inZone = pi >= tr.pit[0] && pi <= tr.pit[1];
+  if (r.pitting) {
+    if (pitNeedsDone(r)) { r.wantPit = false; flash('✅ ¡Listo! Acelera para salir', false, 'g'); sfx('go'); vibrate(40); return; }
+    r.throttle = 0; return;
+  }
+  if (inZone && r.v < 0.04 && pitNeedsDone(r)) { r.wantPit = false; return; } // nada que hacer en el box
+  var d = ((tr.pit[0] + 6 - pi + n) % n) * SIM_DS, tgt = inZone ? 0 : Math.min(r.st.vmax, Math.max(0.12, r.st.kBrake * 0.8 * d));
+  if (r.v > tgt + 0.01) r.throttle = 0; else r.throttle = Math.min(r.throttle, Math.max(tgt, 0.12) / r.st.vmax);
+}
+function pitAvailable() { return R && R.mode === 'race' && R.player && (R.player.fuelOn || R.player.repairable); }
 var lastFrame = 0, FPS = { n: 0, t0: 0, v: 0 };
 // contador de FPS (Ajustes → Contador de FPS)
 function fpsTick(ts) {
@@ -1342,6 +1360,7 @@ function stepAll(h, silent) {
         for (var q = 0; q < ah; q += 3) mn = Math.min(mn, pf[(r.idx + q) % Lp.n]);
         if (r.v > mn * 1.02) r.throttle = 0;
       }
+      if (r.wantPit) pitPilot(r);
       if (R.sc > 0 && r.v > r.st.vmax * 0.62) { R.scOver = (R.scOver || 0) + h; if (R.scOver > 0.7) { R.scOver = 0; r.pen += 1; if (!silent) { flash('⚠ Penalización +1 s (coche de seguridad)', true); sfx('cut'); } } }
     }
     if (R.sc > 0 && !r.isPlayer && !r.finished) r.followCap = Math.min(r.followCap == null ? 9 : r.followCap, r.st.vmax * 0.55);
@@ -1549,8 +1568,13 @@ function draw(dt) {
     var left = R.laps - p.lap - p.s / R.track.lanes[p.lane].len, need = p.fuel < left - 0.05;
     $('fuelFill').style.width = Math.max(0, p.fuel / R.tank * 100) + '%';
     $('fuelFill').style.background = p.fuel < 1 ? '#ff3d00' : p.fuel < 2 ? '#ffc400' : '#00e676';
-    $('fuelTxt').textContent = p.pitting ? 'REPOSTANDO ' + p.fuel.toFixed(1) + ' v.' : p.empty ? '¡SIN COMBUSTIBLE!' : p.fuel.toFixed(1) + ' v.' + (need && p.fuel < 1.6 ? ' · ENTRA A BOXES' : '');
+    $('fuelTxt').textContent = p.pitting ? 'REPOSTANDO ' + p.fuel.toFixed(1) + ' v.' : p.empty ? '¡SIN COMBUSTIBLE!' : p.fuel.toFixed(1) + ' v.' + (need && p.fuel < 1.6 && !p.wantPit ? ' · PULSA BOXES' : '');
     $('fuelBox').className = (need && p.fuel < 1.6) || p.empty ? 'warn' : p.pitting ? 'pit' : '';
+  }
+  if (pitAvailable()) {
+    var bp = $('btnPit'), pn = R.track.lanes[p.lane].n, pd = ((R.track.pit[0] - p.idx + pn) % pn) * SIM_DS;
+    bp.className = p.pitting ? 'doing' : p.wantPit ? 'armed' : (R.tank && p.fuel < 1.6 && p.fuel < R.laps - p.lap - 0.05) || p.dmg > 0.3 || p.wearAdd > 0.45 ? 'hint' : '';
+    $('pitTxt').textContent = p.pitting ? (p.wantPit ? 'En el box…' : 'Acelera') : p.wantPit ? 'Entrada en ' + pd.toFixed(1) + ' m' : 'Tocar para entrar';
   }
   if (R.track.changers.length) {
     var bl = $('btnLane'); bl.className = p.wantChange ? 'armed' : p.changing ? 'doing' : '';
@@ -1789,6 +1813,7 @@ function boot() {
     else if (R.mode === 'practice') { R = null; show('practice'); }
     else { R = null; show('home'); }
   };
+  $('btnPit').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (pitAvailable() && !R.player.finished) { R.player.wantPit = !R.player.wantPit; sfx('click'); vibrate(20); if (R.player.wantPit) flash('🔧 Entrarás en boxes tras la meta', false, 'y'); } });
   $('btnLane').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R && R.player) { R.player.wantChange = !R.player.wantChange; sfx('click'); vibrate(20); } });
   $('btnCam').onclick = function () { S.cam = S.cam === 'follow' ? 'tv' : S.cam === 'tv' ? 'pano' : 'follow'; save(); if (R) setupRaceCanvas(); };
   $('btnSkip').onclick = function () { if (R && R.phase === 'replay') skipReplay(); };
@@ -1808,7 +1833,7 @@ function hudCarState(p) {
   if (R.mode !== 'race' && R.mode !== 'practice') { el.textContent = ''; return; }
   var tyre = Math.max(0, Math.round((1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd)) * 100)), dm = Math.round(p.dmg * 100);
   el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">NEUM ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
-  if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: para en boxes para repararlo', true); }
+  if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: pulsa BOXES para repararlo', true); }
   if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
 }
 

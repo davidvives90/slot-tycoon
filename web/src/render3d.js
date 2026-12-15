@@ -1177,6 +1177,24 @@ function setup3D(track, W, H, dpr, opts) {
     scene.add(mesh3(laneRibbon(track, L, -0.0028, -0.0064, 0.0042), railMat, false, true));
     scene.add(mesh3(laneRibbon(track, L, 0.0028, -0.0028, 0.0043), slotMat, false, false));
   });
+  // zona de boxes: franjas amarillas en la pista, líneas de entrada/salida y cartel PIT
+  if (opts.pit) {
+    var pitC = mkCanvas(256, 256), pg2 = pitC.getContext('2d');
+    pg2.strokeStyle = 'rgba(255,196,0,0.85)'; pg2.lineWidth = 22; for (var ps = -256; ps < 512; ps += 64) { pg2.beginPath(); pg2.moveTo(ps, 0); pg2.lineTo(ps + 256, 256); pg2.stroke(); }
+    var pitT = new THREE.CanvasTexture(pitC); pitT.wrapS = pitT.wrapT = THREE.RepeatWrapping; pitT.colorSpace = THREE.SRGBColorSpace;
+    var inPit = function (i) { return i >= track.pit[0] && i <= track.pit[1]; };
+    var pz = mesh3(trackRibbon(track, TRACK_HALF - 0.02, -TRACK_HALF + 0.02, 1, 0.00365, inPit, 0.12), new THREE.MeshStandardMaterial({ map: pitT, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), false, true); pz.renderOrder = 3; scene.add(pz);
+    [track.pit[0], track.pit[1]].forEach(function (pe) { scene.add(mesh3(trackRibbon(track, TRACK_HALF - 0.01, -TRACK_HALF + 0.01, 1, 0.0039, function (i) { return i >= pe && i <= pe + 1; }, 1), new THREE.MeshStandardMaterial({ color: '#ffc400', roughness: 0.6 }), false, true)); });
+    var signC = mkCanvas(256, 128), sgx = signC.getContext('2d'); sgx.fillStyle = '#ffc400'; sgx.fillRect(0, 0, 256, 128); sgx.fillStyle = '#111'; sgx.font = '900 92px sans-serif'; sgx.textAlign = 'center'; sgx.textBaseline = 'middle'; sgx.fillText('PIT', 128, 68);
+    var signT = new THREE.CanvasTexture(signC); signT.colorSpace = THREE.SRGBColorSpace;
+    var sMat = new THREE.MeshStandardMaterial({ map: signT, roughness: 0.5 }), poleM2 = new THREE.MeshStandardMaterial({ color: '#4a5058', metalness: 0.6, roughness: 0.4 });
+    [1, -1].forEach(function (sd) {
+      var pidx = track.pit[0], ep = edgePoint(track, pidx, sd * (TRACK_HALF + 0.07)), sg = new THREE.Group();
+      var board = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.04, 0.08), [poleM2, poleM2, poleM2, poleM2, sMat, sMat]); board.position.y = 0.075; board.rotation.y = Math.PI / 2; board.castShadow = true; sg.add(board);
+      var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.06, 6), poleM2); pole.position.y = 0.03; pole.castShadow = true; sg.add(pole);
+      sg.position.set(ep[0], track.cz[pidx] || 0, -ep[1]); sg.rotation.y = track.ch[pidx]; scene.add(sg);
+    });
+  }
   // meta a cuadros y marcas de salida de cada carril
   var chk = mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 4, 0.0045, function (i) { return i < 4; }, 0.04), new THREE.MeshStandardMaterial({ map: T.checker, roughness: 0.6 }), false, true);
   scene.add(chk);
