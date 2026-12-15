@@ -2,6 +2,16 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.5.0] - 2026-12-15
+### Carrera
+- **Aviso flotante de vueltas**: al cruzar la meta aparece «Quedan N vueltas», y «¡ÚLTIMA VUELTA!» en rojo, con pulso, sonido y vibración. Solo en carreras por vueltas.
+- **Nueva disposición de mandos (Vertical, la predeterminada)**:
+  - El gatillo es vertical y ocupa un cuarto de la altura de la pantalla, en la esquina inferior derecha (izquierda en modo zurdo). Se acelera hacia arriba.
+  - La velocidad, el gatillo, la carga en curva y el neumático van en dos tarjetas encima del gatillo.
+  - El botón BOXES y el combustible van en la esquina contraria, para pulsarlos con la otra mano sin soltar el gatillo.
+  - La pista ocupa ahora toda la pantalla bajo el marcador.
+- **Ajustes → Mandos en carrera**: Vertical u Horizontal (la barra clásica).
+
 ## [5.4.0] - 2026-12-15
 ### Cámaras
 - **El coche va más abajo en pantalla y se ve la pista por delante**:

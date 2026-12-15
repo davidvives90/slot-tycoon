@@ -196,7 +196,7 @@ input#nm{width:100%;background:#0C1828;color:#fff;border:1px solid #34557C;borde
 textarea{width:100%;height:110px;background:#0C1828;color:#cfe;border:1px solid #34557C;border-radius:8px;font-size:11px;font-family:monospace;margin:6px 0}
 .gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ph{background:#172A44;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px}.ph img{width:100%;border-radius:6px}
 #photoFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:70;transition:opacity .25s}#photoFlash.on{opacity:.8;transition:none}
-body.lefty #tRail{transform:scaleX(-1)}body.lefty #btnLane{right:auto;left:10px}
+body.lefty #race:not(.vtrig) #tRail{transform:scaleX(-1)}body.lefty #btnLane{right:auto;left:10px}
 
 /* ---- v3.3: buscador, selector, favoritos, colores por clase ---- */
 .search{width:100%;box-sizing:border-box;background:#0A1626;border:1px solid #2B4A6E;color:#fff;border-radius:12px;padding:11px 13px;font-size:15px;margin:8px 0 2px;outline:none}
@@ -343,17 +343,58 @@ select,input#nm,textarea,.search{background:#fff;color:var(--chalk);border-color
 #fps.ok{color:#8ef0a4}#fps.mid{color:#ffd76a}#fps.bad{color:#ff8a80}
 /* gatillo más corto: el 100 % se alcanza sin llegar al borde de la pantalla (fundas) */
 #trigger{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-#tRail{margin:0 16% 0 3%}
-body.lefty #tRail{margin:0 3% 0 16%}
+#race:not(.vtrig) #tRail{margin:0 16% 0 3%}
+body.lefty #race:not(.vtrig) #tRail{margin:0 3% 0 16%}
 
 /* botón de boxes (carreras con repostaje o reparaciones), encima del gatillo a la derecha */
-#btnPit{position:absolute;right:10px;top:-62px;display:none;flex-direction:column;align-items:center;justify-content:center;width:118px;height:54px;border-radius:14px;border:2px solid #f5a623;background:rgba(40,28,0,.85);color:#fff3d6;font-size:15px;font-style:italic;touch-action:none}
+#btnPit{position:absolute;right:10px;bottom:calc(160px + env(safe-area-inset-bottom));z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;width:118px;height:54px;border-radius:14px;border:2px solid #f5a623;background:rgba(40,28,0,.85);color:#fff3d6;font-size:15px;font-style:italic;touch-action:none}
 #btnPit span{font-size:9.5px;font-style:normal;opacity:.9;margin-top:2px}
 #btnPit.hint{animation:pitPulse 1s infinite}
 #btnPit.armed{background:#ffb300;color:#2b1d00;border-color:#fff;box-shadow:0 0 16px #ffca28}
 #btnPit.doing{background:#2e7d32;color:#fff;border-color:#a5d6a7}
 @keyframes pitPulse{50%{box-shadow:0 0 18px #ffb300;border-color:#fff}}
 body.lefty #btnPit{right:auto;left:10px}
+
+/* aviso flotante de vueltas */
+#lapAnn{position:absolute;top:30%;left:50%;z-index:6;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;white-space:nowrap;
+  font:900 26px var(--disp,system-ui);font-style:italic;letter-spacing:.5px;color:#0C1828;background:rgba(255,255,255,.94);border-left:6px solid #E3141B;border-radius:12px;padding:8px 20px;box-shadow:0 8px 24px rgba(12,24,40,.3);transition:opacity .25s,transform .25s}
+#lapAnn.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#lapAnn.last{background:#E3141B;color:#fff;border-left-color:#FFC629;font-size:30px;animation:lapPulse .6s 3}
+@keyframes lapPulse{50%{transform:translate(-50%,0) scale(1.08)}}
+.thint .v{display:none}
+/* ---- mandos verticales: gatillo en un cuarto de pantalla, en la esquina de la mano que acelera ---- */
+#race.vtrig #trigger{left:auto;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:86px;height:25vh;min-height:170px;max-height:260px;padding:0;background:none;border:0;box-shadow:none}
+body.lefty #race.vtrig #trigger{right:auto;left:10px}
+#race.vtrig #tRail{position:absolute;left:12px;right:12px;top:0;bottom:30px;height:auto;margin:0;border-radius:30px;transform:none;background:rgba(232,238,245,.9);backdrop-filter:blur(4px)}
+#race.vtrig #tFill{left:0;right:0;top:auto;bottom:0;width:auto;height:0;border-radius:30px;background:linear-gradient(0deg,#1f6f3a,#FFC629 60%,#E3141B)}
+#race.vtrig #tKnob{left:-8px;right:-8px;top:auto;width:auto;height:40px;margin:0 0 -20px 0}
+#race.vtrig .ticks{flex-direction:column}
+#race.vtrig .ticks i{width:60%;height:2px;margin:auto}
+#race.vtrig .thint{position:absolute;left:-14px;right:-14px;bottom:0;text-align:center;font-size:9.5px;line-height:1.15;color:#fff;text-shadow:0 1px 3px #000}
+#race.vtrig .thint .h{display:none}#race.vtrig .thint .v{display:inline}
+/* datos (velocidad, gatillo, carga en curva) encima del gatillo */
+#race.vtrig .tlabel,#race.vtrig .glabel{position:absolute;right:-4px;width:132px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;background:rgba(255,255,255,.9);border-radius:10px;padding:5px 9px;box-shadow:0 4px 12px rgba(12,24,40,.18);font-size:9.5px}
+body.lefty #race.vtrig .tlabel,body.lefty #race.vtrig .glabel{right:auto;left:-4px;align-items:flex-start}
+#race.vtrig .tlabel{bottom:calc(100% + 54px)}
+#race.vtrig .tlabel .spd{order:-1;font-size:11px}#race.vtrig .tlabel .spd b{font-size:26px}
+#race.vtrig .glabel{bottom:calc(100% + 8px)}
+#race.vtrig .glabel .gbar{width:100%}
+/* BOXES en la esquina contraria, para pulsarlo con la otra mano sin soltar el gatillo */
+#race.vtrig #btnPit{right:auto;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));width:128px;height:66px;font-size:17px}
+body.lefty #race.vtrig #btnPit{left:auto;right:12px}
+body.lefty #btnPit{right:auto;left:10px}
+#race.vtrig #fuelBox{bottom:calc(94px + env(safe-area-inset-bottom));left:12px}
+body.lefty #race.vtrig #fuelBox{left:auto;right:12px}
+#race.vtrig #fps{bottom:calc(130px + env(safe-area-inset-bottom))}
+body.lefty #race.vtrig #fps{left:auto;right:8px}
+#race.vtrig #assist{bottom:calc(25vh + 40px)}
+#race.vtrig #replayBar{bottom:calc(12px + env(safe-area-inset-bottom))}
+#race.vtrig #tut{bottom:calc(25vh + 150px)}
+#race.vtrig .ticks{inset:22px 0}
+#race.vtrig .tlabel,#race.vtrig .glabel{pointer-events:none}
+#race.vtrig .tlabel .sbar{display:none}
+#race.vtrig .glabel .gbar{flex:none;height:6px;min-width:100px}
+#race.vtrig #tRail{bottom:40px}
 </style>
 </head>
 <body>
@@ -377,15 +418,16 @@ body.lefty #btnPit{right:auto;left:10px}
   <div id="assist"></div>
   <div id="trapTag"></div>
   <div id="fps" style="display:none"></div>
+  <div id="lapAnn"></div>
   <div id="tut"></div>
   <div id="replayBar"><span>● REPETICIÓN</span><button class="btn small ghost" id="btnPhoto">📸</button><button class="btn small" id="btnSkip">Saltar ›</button></div>
   <div id="photoFlash"></div>
+  <button id="btnPit"><b>🔧 BOXES</b><span id="pitTxt"></span></button>
   <div id="trigger">
     <div class="glabel">CARGA EN CURVA <div class="gbar"><i id="gload"></i></div><span id="hCar"></span></div>
     <div class="tlabel"><span>GATILLO <b id="tVal">0%</b></span><span class="spd"><b id="hSpd">0</b> km/h <span class="sbar"><i id="spdFill"></i></span></span></div>
     <div id="tRail"><div id="tFill"></div><div id="tKnob"></div><div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="thint">desliza → acelera · suelta = freno</div>
-    <button id="btnPit"><b>🔧 BOXES</b><span id="pitTxt"></span></button>
+    <div class="thint"><span class="h">desliza → acelera · suelta = freno</span><span class="v">↑ acelera<br>suelta = freno</span></div>
     <button id="btnLane"><b>⇄ CAMBIO</b><span id="laneTxt"></span></button>
   </div>
   <div id="pauseMenu" class="modal" style="display:none"><div class="mbox"><p><b>Pausa</b></p><div class="row"><button class="btn ghost" id="btnPhoto2">📸 Foto</button><button class="btn danger ghost" id="btnQuit">Abandonar carrera</button><button class="btn" id="btnResume">Seguir</button></div></div></div>
@@ -4327,7 +4369,7 @@ function champById(id) { return CHAMPS.filter(function (c) { return c.id === id;
 
 function newState() {
   return { physV: 2, money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
-    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false };
+    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false, ctl: 'vert' };
 }
 function migrate() {
   var d = newState();
@@ -5007,6 +5049,7 @@ SCREENS.settings = function scrSettings(root) {
     '<div class="card col"><div class="cn">Calibrar gatillo</div><div class="meta">Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.</div>' +
     '<div class="rng"><span>Inicio ' + Math.round(S.trigMin * 100) + ' %</span><input type="range" min="0" max="0.3" step="0.01" id="tmin" value="' + S.trigMin + '"></div><div class="rng"><span>Máximo ' + Math.round(S.trigMax * 100) + ' %</span><input type="range" min="0.6" max="1" step="0.01" id="tmax" value="' + S.trigMax + '"></div></div>' +
     '<div class="card"><div class="grow"><div class="cn">Efecto maqueta</div><div class="meta">Desenfoca arriba y abajo como una foto de una maqueta. Desactívalo si el móvil va justo.</div></div><button class="btn small" data-tg="tilt">' + (S.tilt !== false ? 'Sí' : 'No') + '</button></div>' +
+    '<div class="card col"><div class="cn">Mandos en carrera</div><div class="meta">Vertical: gatillo en la esquina inferior (derecha, o izquierda en modo zurdo) y BOXES en la otra mano. Horizontal: la barra clásica.</div>' + opt('ctl', [['vert', 'Vertical'], ['horiz', 'Horizontal']]) + '</div>' +
     (webglOK() ? '<div class="card col"><div class="cn">Calidad gráfica</div><div class="meta">Bajo: menos resolución, texturas a la mitad y menos decorado. Alto: todo el detalle.</div>' + opt('gfxQ', [['low', 'Bajo'], ['med', 'Medio'], ['high', 'Alto']]) + '</div>' : '') +
     '<div class="card"><div class="grow"><div class="cn">Contador de FPS</div><div class="meta">Fotogramas por segundo en una esquina durante la carrera.</div></div><button class="btn small" data-tg="fps">' + (S.fps ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card col"><div class="cn">Repetición del final</div><div class="meta">Siempre se puede saltar con «Saltar».</div>' + opt('replayMode', [['always', 'Siempre'], ['close', 'Solo finales ajustados'], ['never', 'Nunca']]) + '</div>' +
@@ -5402,7 +5445,8 @@ function setupRaceCanvas() {
   cv = $('cv');
   var area = $('race');
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  CW = area.clientWidth; CH = area.clientHeight - $('trigger').offsetHeight - $('hud').offsetHeight;
+  applyCtlLayout();
+  CW = area.clientWidth; CH = area.clientHeight - (vertTrig() ? 0 : $('trigger').offsetHeight) - $('hud').offsetHeight;
   cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.style.top = $('hud').offsetHeight + 'px';
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
   g = cv.getContext('2d');
@@ -5723,6 +5767,13 @@ function stepAll(h, silent) {
   });
 }
 
+// aviso flotante de vueltas restantes (y de última vuelta)
+function lapAnnounce(txt, cls) {
+  var el = $('lapAnn'); if (!el) return;
+  el.textContent = txt; el.className = ''; void el.offsetWidth; el.className = 'show ' + (cls || '');
+  if (cls === 'last') { sfx('record'); vibrate([40, 60, 40]); }
+  clearTimeout(lapAnnounce.t); lapAnnounce.t = setTimeout(function () { el.className = ''; }, 2200);
+}
 function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
@@ -5730,6 +5781,11 @@ function onPlayerLap(lt) {
   if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; save(); }
   if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
   else { flash('Vuelta ' + fmtT(lt), false, p.lapCol); sfx('lap'); }
+  if (R.mode === 'race' && !R.timed && R.laps > 1 && !p.finished) {
+    var rem = R.laps - p.lap;
+    if (rem === 1) lapAnnounce('¡ÚLTIMA VUELTA!', 'last');
+    else if (rem > 1) lapAnnounce('Quedan ' + rem + ' vueltas', '');
+  }
   if (R.mode === 'practice' || R.mode === 'tutorial') {
     var gk = tid + '_' + p.lane + (R.noMag ? '_nm' : ''), gh = S.ghosts[gk];
     if (R.mode === 'practice' && p.lap >= 2 && R.ghostRec.length > 10 && p.offsLap === p.offs && (!gh || lt < gh.t)) {
@@ -5909,17 +5965,20 @@ function ghostDelta() {
   return null;
 }
 
+// disposición de mandos: 'vert' (gatillo vertical en una esquina, BOXES en la otra) o 'horiz' (barra clásica)
+function vertTrig() { return S.ctl !== 'horiz'; }
+function applyCtlLayout() { var rc = $('race'); rc.classList.toggle('vtrig', vertTrig()); }
 function updateTrigger() {
-  var t = input.thr;
-  $('tFill').style.width = (t * 100) + '%';
-  $('tKnob').style.left = (t * 100) + '%';
+  var t = input.thr, vt = vertTrig();
+  $('tFill').style.width = vt ? '' : (t * 100) + '%'; $('tFill').style.height = vt ? (t * 100) + '%' : '';
+  $('tKnob').style.left = vt ? '' : (t * 100) + '%'; $('tKnob').style.bottom = vt ? (t * 100) + '%' : '';
   $('tVal').textContent = Math.round(curveThr(t) * 100) + '%';
 }
 function bindTrigger() {
   var tr = $('trigger'), rail = $('tRail');
   function setFrom(e) {
     var r = rail.getBoundingClientRect();
-    var fx = (e.clientX - r.left) / r.width; if (S.lefty) fx = 1 - fx;
+    var fx = vertTrig() ? (r.bottom - e.clientY) / r.height : (e.clientX - r.left) / r.width; if (S.lefty && !vertTrig()) fx = 1 - fx;
     input.thr = Math.max(0, Math.min(1, fx));
     updateTrigger();
   }
@@ -7053,7 +7112,7 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
+      ctl: S.ctl || 'vert', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
   },
   backup: function () { NATIVE.openBackup(); return true; },
   galleryExport: function (i) { var p = loadPhotos()[i]; return p ? !!NATIVE.savePhoto(p.d, p.n || 'Slot Racing') : false; },

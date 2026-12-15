@@ -30,7 +30,7 @@ function champById(id) { return CHAMPS.filter(function (c) { return c.id === id;
 
 function newState() {
   return { physV: 2, money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
-    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false };
+    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false, ctl: 'vert' };
 }
 function migrate() {
   var d = newState();
@@ -710,6 +710,7 @@ SCREENS.settings = function scrSettings(root) {
     '<div class="card col"><div class="cn">Calibrar gatillo</div><div class="meta">Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.</div>' +
     '<div class="rng"><span>Inicio ' + Math.round(S.trigMin * 100) + ' %</span><input type="range" min="0" max="0.3" step="0.01" id="tmin" value="' + S.trigMin + '"></div><div class="rng"><span>Máximo ' + Math.round(S.trigMax * 100) + ' %</span><input type="range" min="0.6" max="1" step="0.01" id="tmax" value="' + S.trigMax + '"></div></div>' +
     '<div class="card"><div class="grow"><div class="cn">Efecto maqueta</div><div class="meta">Desenfoca arriba y abajo como una foto de una maqueta. Desactívalo si el móvil va justo.</div></div><button class="btn small" data-tg="tilt">' + (S.tilt !== false ? 'Sí' : 'No') + '</button></div>' +
+    '<div class="card col"><div class="cn">Mandos en carrera</div><div class="meta">Vertical: gatillo en la esquina inferior (derecha, o izquierda en modo zurdo) y BOXES en la otra mano. Horizontal: la barra clásica.</div>' + opt('ctl', [['vert', 'Vertical'], ['horiz', 'Horizontal']]) + '</div>' +
     (webglOK() ? '<div class="card col"><div class="cn">Calidad gráfica</div><div class="meta">Bajo: menos resolución, texturas a la mitad y menos decorado. Alto: todo el detalle.</div>' + opt('gfxQ', [['low', 'Bajo'], ['med', 'Medio'], ['high', 'Alto']]) + '</div>' : '') +
     '<div class="card"><div class="grow"><div class="cn">Contador de FPS</div><div class="meta">Fotogramas por segundo en una esquina durante la carrera.</div></div><button class="btn small" data-tg="fps">' + (S.fps ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card col"><div class="cn">Repetición del final</div><div class="meta">Siempre se puede saltar con «Saltar».</div>' + opt('replayMode', [['always', 'Siempre'], ['close', 'Solo finales ajustados'], ['never', 'Nunca']]) + '</div>' +
@@ -1105,7 +1106,8 @@ function setupRaceCanvas() {
   cv = $('cv');
   var area = $('race');
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  CW = area.clientWidth; CH = area.clientHeight - $('trigger').offsetHeight - $('hud').offsetHeight;
+  applyCtlLayout();
+  CW = area.clientWidth; CH = area.clientHeight - (vertTrig() ? 0 : $('trigger').offsetHeight) - $('hud').offsetHeight;
   cv.style.width = CW + 'px'; cv.style.height = CH + 'px'; cv.style.top = $('hud').offsetHeight + 'px';
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
   g = cv.getContext('2d');
@@ -1426,6 +1428,13 @@ function stepAll(h, silent) {
   });
 }
 
+// aviso flotante de vueltas restantes (y de última vuelta)
+function lapAnnounce(txt, cls) {
+  var el = $('lapAnn'); if (!el) return;
+  el.textContent = txt; el.className = ''; void el.offsetWidth; el.className = 'show ' + (cls || '');
+  if (cls === 'last') { sfx('record'); vibrate([40, 60, 40]); }
+  clearTimeout(lapAnnounce.t); lapAnnounce.t = setTimeout(function () { el.className = ''; }, 2200);
+}
 function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
@@ -1433,6 +1442,11 @@ function onPlayerLap(lt) {
   if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; save(); }
   if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
   else { flash('Vuelta ' + fmtT(lt), false, p.lapCol); sfx('lap'); }
+  if (R.mode === 'race' && !R.timed && R.laps > 1 && !p.finished) {
+    var rem = R.laps - p.lap;
+    if (rem === 1) lapAnnounce('¡ÚLTIMA VUELTA!', 'last');
+    else if (rem > 1) lapAnnounce('Quedan ' + rem + ' vueltas', '');
+  }
   if (R.mode === 'practice' || R.mode === 'tutorial') {
     var gk = tid + '_' + p.lane + (R.noMag ? '_nm' : ''), gh = S.ghosts[gk];
     if (R.mode === 'practice' && p.lap >= 2 && R.ghostRec.length > 10 && p.offsLap === p.offs && (!gh || lt < gh.t)) {
@@ -1612,17 +1626,20 @@ function ghostDelta() {
   return null;
 }
 
+// disposición de mandos: 'vert' (gatillo vertical en una esquina, BOXES en la otra) o 'horiz' (barra clásica)
+function vertTrig() { return S.ctl !== 'horiz'; }
+function applyCtlLayout() { var rc = $('race'); rc.classList.toggle('vtrig', vertTrig()); }
 function updateTrigger() {
-  var t = input.thr;
-  $('tFill').style.width = (t * 100) + '%';
-  $('tKnob').style.left = (t * 100) + '%';
+  var t = input.thr, vt = vertTrig();
+  $('tFill').style.width = vt ? '' : (t * 100) + '%'; $('tFill').style.height = vt ? (t * 100) + '%' : '';
+  $('tKnob').style.left = vt ? '' : (t * 100) + '%'; $('tKnob').style.bottom = vt ? (t * 100) + '%' : '';
   $('tVal').textContent = Math.round(curveThr(t) * 100) + '%';
 }
 function bindTrigger() {
   var tr = $('trigger'), rail = $('tRail');
   function setFrom(e) {
     var r = rail.getBoundingClientRect();
-    var fx = (e.clientX - r.left) / r.width; if (S.lefty) fx = 1 - fx;
+    var fx = vertTrig() ? (r.bottom - e.clientY) / r.height : (e.clientX - r.left) / r.width; if (S.lefty && !vertTrig()) fx = 1 - fx;
     input.thr = Math.max(0, Math.min(1, fx));
     updateTrigger();
   }
