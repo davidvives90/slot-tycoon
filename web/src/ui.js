@@ -30,7 +30,7 @@ function champById(id) { return CHAMPS.filter(function (c) { return c.id === id;
 
 function newState() {
   return { physV: 2, money: 1500, owned: {}, active: null, results: {}, current: null, records: {}, sound: true, vibe: true, trig: 'lin', assist: false, cam: 'follow',
-    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false, ctl: 'vert' };
+    races: 0, earned: 0, ghosts: {}, customs: [], userTracks: [], season: 1, team: { driver: null, mech: 0, eng: 0 }, market: null, ach: {}, daily: {}, trigMin: 0.03, trigMax: 1, lefty: false, stats: { wins: 0, poles: 0 }, h2h: {}, tutorialDone: false, tutorialAsked: false, tilt: true, replayMode: 'close', gfxQ: 'high', fps: false, ctl: 'vert', proStart: false };
 }
 function migrate() {
   var d = newState();
@@ -712,6 +712,7 @@ SCREENS.settings = function scrSettings(root) {
     '<div class="card col"><div class="cn">Calibrar gatillo</div><div class="meta">Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.</div>' +
     '<div class="rng"><span>Inicio ' + Math.round(S.trigMin * 100) + ' %</span><input type="range" min="0" max="0.3" step="0.01" id="tmin" value="' + S.trigMin + '"></div><div class="rng"><span>Máximo ' + Math.round(S.trigMax * 100) + ' %</span><input type="range" min="0.6" max="1" step="0.01" id="tmax" value="' + S.trigMax + '"></div></div>' +
     '<div class="card"><div class="grow"><div class="cn">Efecto maqueta</div><div class="meta">Desenfoca arriba y abajo como una foto de una maqueta. Desactívalo si el móvil va justo.</div></div><button class="btn small" data-tg="tilt">' + (S.tilt !== false ? 'Sí' : 'No') + '</button></div>' +
+    '<div class="card"><div class="grow"><div class="cn">Salida pro</div><div class="meta">El semáforo acaba en verde. Si aprietas el gatillo en rojo, salida en falso: +3 s en carrera.</div></div><button class="btn small" data-tg="proStart">' + (S.proStart ? 'Sí' : 'No') + '</button></div>' +
     '<div class="card col"><div class="cn">Mandos en carrera</div><div class="meta">Vertical: gatillo en la esquina inferior (derecha, o izquierda en modo zurdo) y BOXES en la otra mano. Horizontal: la barra clásica.</div>' + opt('ctl', [['vert', 'Vertical'], ['horiz', 'Horizontal']]) + '</div>' +
     (webglOK() ? '<div class="card col"><div class="cn">Calidad gráfica</div><div class="meta">Bajo: menos resolución, texturas a la mitad y menos decorado. Alto: todo el detalle.</div>' + opt('gfxQ', [['low', 'Bajo'], ['med', 'Medio'], ['high', 'Alto']]) + '</div>' : '') +
     '<div class="card"><div class="grow"><div class="cn">Contador de FPS</div><div class="meta">Fotogramas por segundo en una esquina durante la carrera.</div></div><button class="btn small" data-tg="fps">' + (S.fps ? 'Sí' : 'No') + '</button></div>' +
@@ -1198,13 +1199,21 @@ function update(dt) {
       var want = i < n ? 'on' : '';
       if (L[i].className !== want) { L[i].className = want; if (want) sfx('light'); }
     }
+    // salida pro: si aprietas el gatillo con el semáforo en rojo, salida en falso (+3 s en carrera)
+    if (S.proStart && R.mode !== 'tutorial' && !R.jumped && R.lightT > 0.5 && curveThr(input.thr) > 0.12) {
+      R.jumped = true; vibrate(200); sfx('cut');
+      if (R.mode === 'race') { R.player.pen = (R.player.pen || 0) + 3; flash('🚫 ¡SALIDA EN FALSO! +3 s', true); } else flash('🚫 ¡Salida en falso! Espera al verde', true);
+    }
     if (R.lightT > 3.5 + R.goDelay) {
-      R.phase = 'race'; R.t = 0; $('hudLights').className = 'lights'; sfx('go');
+      R.phase = 'race'; R.t = 0; sfx('go');
+      if (S.proStart) { for (var gi = 0; gi < 5; gi++) L[gi].className = 'go'; R.goAt = performance.now(); R.reactDone = false; setTimeout(function () { if (R) $('hudLights').className = 'lights'; }, 900); }
+      else $('hudLights').className = 'lights';
       R.racers.forEach(function (r) { r.lapStart = 0; });
     }
     audioMotor(0, curveThr(input.thr) * 0.6, 0, 0, R.mode === 'race' ? 0.05 : 0);
     return;
   }
+  if (S.proStart && R.goAt && !R.reactDone && curveThr(input.thr) > 0.12) { R.reactDone = true; if (!R.jumped) flash('⏱ Reacción ' + ((performance.now() - R.goAt) / 1000).toFixed(2) + ' s', false, 'g'); }
   var P0 = R.player; // habilidad «Salidas»: más empuje los primeros segundos
   if (P0 && P0.startBoost) { if (P0.kAcc0 == null) P0.kAcc0 = P0.st.kAcc; P0.st.kAcc = P0.kAcc0 * (R.t < 2.5 ? 1 + P0.startBoost : 1); }
   var sub = 4, h = dt / sub;
@@ -1464,7 +1473,7 @@ function onPlayerLap(lt) {
     p.offsLap = p.offs;
     if (R.mode === 'practice') {
       var o = S.owned[S.active], f = setupFor(S.active, tid).tyre === 'B' ? 1.7 : setupFor(S.active, tid).tyre === 'D' ? 0.55 : 1;
-      o.wear.tyre = Math.min(1, o.wear.tyre + 0.006 * f); o.wear.braid = Math.min(1, o.wear.braid + 0.005); save();
+      // en entrenamiento no se gastan componentes (v6.0.1)
     }
   }
 }
@@ -1668,7 +1677,7 @@ function finishSession() {
   }
   if (R.mode === 'quali') {
     var best = R.player.bestLap;
-    var o = S.current.champ === 'quick' ? { wear: {} } : S.owned[S.current.car]; o.wear.tyre = Math.min(1, (o.wear.tyre || 0) + 0.01); o.wear.braid = Math.min(1, (o.wear.braid || 0) + 0.008);
+    // la clasificación no gasta componentes (v6.0.1)
     R = null; finishQuali(best); return;
   }
   if (R.mode === 'daily') { finishDaily(); return; }

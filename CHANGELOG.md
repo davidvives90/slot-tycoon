@@ -2,6 +2,14 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.0.1] - 2026-12-15
+### Carrera
+- **Salida pro** (Ajustes):
+  - El semáforo acaba en verde.
+  - Si aprietas el gatillo con la luz roja, es salida en falso: +3 s en carrera y aviso en entrenamiento o clasificación.
+  - Al salir verás tu tiempo de reacción.
+- **Entrenamiento y clasificación ya no gastan componentes**: neumáticos, trencillas y daños solo se gastan en carrera.
+
 ## [6.0.0] - 2026-12-15
 ### Carrera profesional
 - **Tu piloto** (nueva pantalla 🧑‍🚀 Piloto):

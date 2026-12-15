@@ -388,3 +388,5 @@ body.lefty #race.vtrig #fps{left:auto;right:8px}
 #race.vtrig .tlabel .sbar{display:none}
 #race.vtrig .glabel .gbar{flex:none;height:6px;min-width:100px}
 #race.vtrig #tRail{bottom:40px}
+
+.lights i.go{background:radial-gradient(#b9ffc0,#00c853);box-shadow:0 0 16px #00e676}
