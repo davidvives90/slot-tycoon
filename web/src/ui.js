@@ -1218,6 +1218,8 @@ function update(dt) {
       if (S.proStart) { for (var gi = 0; gi < 5; gi++) L[gi].className = 'go'; R.goAt = performance.now(); R.reactDone = false; setTimeout(function () { if (R) $('hudLights').className = 'lights'; }, 900); }
       else $('hudLights').className = 'lights';
       R.racers.forEach(function (r) { r.lapStart = 0; });
+      // salida pro: cada rival reacciona al verde entre 0,2 y 0,6 s (los más hábiles, algo antes)
+      if (S.proStart) R.racers.forEach(function (r) { if (r.isPlayer || r.remote) return; var sk = Math.max(0, Math.min(1, ((r.skill || 0.9) - 0.82) / 0.2)); r.react = 0.2 + 0.4 * Math.min(1, Math.max(0, Math.random() * 0.75 + (1 - sk) * 0.25)); });
     }
     audioMotor(0, curveThr(input.thr) * 0.6, 0, 0, R.mode === 'race' ? 0.05 : 0);
     return;

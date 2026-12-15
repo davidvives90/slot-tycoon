@@ -306,6 +306,7 @@ function stepRacer(r, track, dt, t, rnd) {
     else if (r.v < tgt - 0.08) thr = 1;
     else thr = tgt / st.vmax;
     if (r.pitting && r.pitPlan) thr = 0;
+    if (r.react && typeof R !== 'undefined' && R && R.t < r.react) thr = 0; // salida pro: la IA tarda en reaccionar al verde
     r.throttle = thr;
   }
   // combustible: sin gasolina el coche se arrastra

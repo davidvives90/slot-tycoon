@@ -2,6 +2,11 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.3.1] - 2026-12-15
+
+### Salida pro
+- Los rivales ya no arrancan en el mismo instante del verde: cada uno tarda entre 0,2 y 0,6 s en reaccionar (los pilotos más hábiles suelen reaccionar algo antes). Una buena reacción tuya ya se traduce en ganar posiciones en la salida.
+
 ## [6.3.0] - 2026-12-15
 
 ### Jugabilidad
