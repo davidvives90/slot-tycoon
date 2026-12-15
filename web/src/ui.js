@@ -390,7 +390,7 @@ SCREENS.shop = function scrShop(root) {
   root.innerHTML = topbar('Taller', 'home') +
     '<div class="card active-car">' + carIcon(car) + '<div class="grow"><div class="cn">' + esc(car.name) + '</div>' +
     '<div class="meta">Puntos de potencial: <b>' + used + ' / ' + car.pot + '</b></div><div class="potbar"><i style="width:' + (used / car.pot * 100) + '%"></i></div>' + bars(st) +
-    '<div class="meta tiny">V. punta ' + (st.vmax * 3.6 * 32).toFixed(0) + ' km/h a escala 1:32</div></div></div>' +
+    '<div class="meta tiny">V. punta ' + kmhOf(st.vmax, car.cls) + ' km/h</div></div></div>' +
     '<button class="btn ghost" id="toSetup" style="width:100%">⚙️ Puesta a punto por circuito</button>' +
     '<h3>Mantenimiento</h3><div id="maint"></div>' +
     '<h3>Mejoras</h3><div id="list"></div><p class="hint">Cada coche tiene un potencial distinto: es el máximo de niveles de mejora que admite entre todas las piezas.</p>';
@@ -1371,7 +1371,7 @@ function stepAll(h, silent) {
     if (!r.off && r.lane === pl0 && !r.finished) {
       var ti = trapIdx(R.track.lanes[r.lane]);
       if ((r._lapped && (pi0 < ti || r.idx >= ti)) || (!r._lapped && pi0 < ti && r.idx >= ti)) {
-        var tk = kmhOf(r.v); r.trapV = tk; r.trapBest = Math.max(r.trapBest || 0, tk); r.trapLap = Math.max(r.trapLap || 0, tk);
+        var tk = kmhOf(r.v, r.car.cls); r.trapV = tk; r.trapBest = Math.max(r.trapBest || 0, tk); r.trapLap = Math.max(r.trapLap || 0, tk);
         if (r.isPlayer && !silent) showTrap(tk);
       }
     }
@@ -1580,7 +1580,7 @@ function draw(dt) {
     var bl = $('btnLane'); bl.className = p.wantChange ? 'armed' : p.changing ? 'doing' : '';
     $('laneTxt').textContent = p.changing ? 'Cambiando…' : p.wantChange ? 'Cambio en ' + nextChangerDist(p).toFixed(1) + ' m' : 'Carril ' + (tr0Lane(p) === 0 ? 'interior' : 'exterior');
   }
-  var kmh = Math.round(p.v * 3.6 * 32);
+  var kmh = kmhOf(p.v, p.car.cls);
   $('hSpd').textContent = kmh;
   $('spdFill').style.width = Math.min(100, p.v / p.st.vmax * 100) + '%';
   // medidor de carga lateral
@@ -1848,7 +1848,7 @@ function showTrap(kmh) {
 function laneKey(p) { return p.lane + (R.noMag ? '_nm' : ''); }
 function saveLaneRecord(tid, p, lt) {
   S.laneRec = S.laneRec || {}; var tr = S.laneRec[tid] || (S.laneRec[tid] = {}), k = laneKey(p), L = R.track.lanes[p.lane];
-  var avg = Math.round(L.len / lt * 3.6 * 32), top = p.trapLap || 0; p.trapLap = 0;
+  var avg = kmhOf(L.len / lt, p.car.cls), top = p.trapLap || 0; p.trapLap = 0;
   var cur = tr[k];
   if (!cur || lt < cur.t) tr[k] = { t: lt, avg: avg, top: Math.max(top, cur ? cur.top || 0 : 0), car: p.car.id, d: Date.now() };
   else if (top > (cur.top || 0)) cur.top = top;

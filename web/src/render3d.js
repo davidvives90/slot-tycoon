@@ -1282,12 +1282,19 @@ function camera3D(dt, followPose) {
   var c = G3.camera, mode = S.cam, el, dist, tgt;
   if (mode === 'pano') { el = 1.0; dist = G3.span / (2 * Math.tan(c.fov * Math.PI / 360)) * 1.05; tgt = G3.center.clone(); }
   else {
-    var fr = followPose.r, la = fr && fr.v ? fr.v * 0.3 : 0;
-    tgt = V3(followPose.x + Math.cos(followPose.yaw) * la, followPose.y + Math.sin(followPose.yaw) * la, followPose.z || 0);
     el = mode === 'tv' ? 0.82 : 0.95; dist = mode === 'tv' ? 3.9 : 2.75;
+    var A0 = G3.azRace, fr = followPose.r, vf = fr && fr.v ? Math.min(1, fr.v / Math.max(0.5, fr.st ? fr.st.vmax * 0.75 : 1)) : 0;
+    // mirada adelantada: hacia arriba de la pantalla cabe mucha pista, hacia los lados poca (pantalla vertical)
+    var dx = Math.cos(followPose.yaw), dz = -Math.sin(followPose.yaw), upx = -Math.sin(A0), upz = -Math.cos(A0), rx = Math.cos(A0), rz = -Math.sin(A0);
+    var cu = dx * upx + dz * upz, cr = dx * rx + dz * rz, sc = dist / 3.9 * vf;
+    var laW = new THREE.Vector3(upx * cu * 0.62 * sc + rx * cr * 0.2 * sc, 0, upz * cu * 0.62 * sc + rz * cr * 0.2 * sc);
+    if (!G3.la) G3.la = laW.clone();
+    G3.la.lerp(laW, Math.min(1, (dt || 0.016) * 1.6));
+    tgt = V3(followPose.x, followPose.y, followPose.z || 0).add(G3.la);
   }
   if (!G3.tgt) G3.tgt = tgt.clone();
-  var k = mode === 'pano' ? 1 : Math.min(1, dt * (mode === 'tv' ? 2.2 : 4));
+  // el coche se sigue casi pegado (sin el retraso que antes lo dejaba por delante del centro); lo suave es la mirada adelantada
+  var k = mode === 'pano' ? 1 : Math.min(1, dt * 12);
   G3.tgt.lerp(tgt, k);
   var A = mode === 'pano' ? G3.az : G3.azRace;
   var off = new THREE.Vector3(Math.sin(A) * Math.cos(el), Math.sin(el), Math.cos(A) * Math.cos(el)).multiplyScalar(dist);

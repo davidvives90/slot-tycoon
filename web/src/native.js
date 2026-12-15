@@ -132,7 +132,7 @@ function nativeShop() {
   var id = S.active, car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
   var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'], dmg: ['Chasis y carrocería', 'Los golpes y las salidas de pista dejan daños: menos punta, aceleración y agarre.'] };
   return {
-    carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: Math.round(st.vmax * 3.6 * 32), money: S.money,
+    carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: kmhOf(st.vmax, car.cls), money: S.money,
     maint: ['tyre', 'braid', 'dmg'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
     upgrades: UPGRADES.filter(function (u) { return u.id !== 'mot'; }).map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv), gain: lv >= UPG_MAX ? '' : statGain(car, o.up, function (u2) { u2[u.id] = lv + 1; }), now: lv ? statGain(car, o.up, function () { }, function (u2) { u2[u.id] = 0; }) : '' }; }),
     cvBase: car.cv, cv: cvEff(car, o.up), kgBase: car.kg, kg: kgEff(car, o.up), accPct: Math.round((st.kAcc / carStats(car, {}).kAcc - 1) * 100), gripPct: Math.round((st.grip / carStats(car, {}).grip - 1) * 100),
@@ -163,7 +163,7 @@ function nativeShopAction(a, key) {
     if (!have) { S.money -= price; o.spent += price; o.motors.push(key); sfx('buy'); checkAch('buy'); }
     if (stock) { delete o.up.motor; o.up.mot = 0; } else { o.up.motor = key; o.up.mot = t; }
     save();
-    var dk = Math.round((carStats(car, o.up).vmax - v0) * 3.6 * 32);
+    var dk = kmhOf(carStats(car, o.up).vmax, car.cls) - kmhOf(v0, car.cls);
     msg = 'Montado ' + m.brand + ' ' + m.name + ': ' + cv0 + ' → ' + cvEff(car, o.up) + ' CV' + (dk ? ', ' + (dk > 0 ? '+' : '−') + Math.abs(dk) + ' km/h de punta' : '');
   } else if (a === 'maint') {
     var mc = maintCost(car, key); if (S.money < mc) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
@@ -509,7 +509,7 @@ function cloneUp(up) { var u = {}; for (var k in up) u[k] = up[k]; return u; }
 function statGain(car, up, change, base) {
   var a = cloneUp(up), b = cloneUp(up); if (base) base(a); change(b);
   var s0 = carStats(car, a), s1 = carStats(car, b), out = [];
-  var dcv = cvEff(car, b) - cvEff(car, a), dkg = kgEff(car, b) - kgEff(car, a), dk = Math.round((s1.vmax - s0.vmax) * 3.6 * 32);
+  var dcv = cvEff(car, b) - cvEff(car, a), dkg = kgEff(car, b) - kgEff(car, a), dk = kmhOf(s1.vmax, car.cls) - kmhOf(s0.vmax, car.cls);
   var pct = function (x, y) { return Math.round((y / x - 1) * 100); };
   var sg = function (n) { return (n > 0 ? '+' : '−') + Math.abs(n); };
   if (dcv) out.push(sg(dcv) + ' CV');

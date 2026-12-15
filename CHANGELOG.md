@@ -2,6 +2,28 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [5.4.0] - 2026-12-15
+### Cámaras
+- **El coche va más abajo en pantalla y se ve la pista por delante**:
+  - Seguimiento y TV ya no se quedan rezagadas detrás del coche, que antes acababa por delante del centro de la pantalla.
+  - La cámara sigue al coche de cerca y mira por delante según la velocidad: hasta 0,6 unidades de pista hacia arriba de la pantalla y menos hacia los lados, porque la pantalla es vertical.
+  - Las curvas se ven venir con tiempo.
+
+### Velocidades y prototipos
+- **Velocidades a escala real por clase** (las de las pantallas son en reposo y sin mejoras):
+
+| Clase | De serie | Con todas las mejoras |
+|---|---|---|
+| Prototipos | 296–361 km/h | hasta unos 440 |
+| GT | 270–288 | hasta unos 350 |
+| Fórmula | 327–365 | hasta unos 450 |
+| Clásicos | 139–197 | — |
+| Karts | 92–131 | — |
+| Camiones | 122–132 | — |
+
+- **Prototipos más potentes y nerviosos**: un 8 % más de punta y aceleración con el mismo agarre. Además derrapan antes y se van más fácilmente si fuerzas en curva.
+- **Circuitos de prototipos recalibrados** para que las vueltas sigan rondando los 18,5 s.
+
 ## [5.3.1] - 2026-12-15
 ### Boxes
 - **Nuevo botón 🔧 BOXES** encima del gatillo, en las carreras con repostaje o reparaciones:

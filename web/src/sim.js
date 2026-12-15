@@ -166,13 +166,13 @@ function carStats(car, up, setup, wear, opt) {
   var mech = base * 0.55 * (1 + 0.073 * u('tyr') + 0.022 * u('cha')) * (nm ? 1 + 0.03 * u('tyr') : 1);
   var magn = base * 0.45 * (1 + 0.167 * u('mag')) * (1 + 0.09 * sm);
   return {
-    vmax: f * SPEED * STRAIGHT * (1.55 + 0.52 * lp) * pm.v * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg) * (1 - 0.05 * dw),
-    kAcc: f * 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * pm.a * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (1 - 0.08 * dw) * (nm ? 0.93 : 1),
+    vmax: f * (C.pw || 1) * SPEED * STRAIGHT * (1.55 + 0.52 * lp) * pm.v * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg) * (1 - 0.05 * dw),
+    kAcc: f * (C.pw || 1) * 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * pm.a * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (1 - 0.08 * dw) * (nm ? 0.93 : 1),
     kBrake: f * 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * pm.b * (nm ? 0.82 : (1 + 0.03 * sm)),
     grip: nm ? mech : mech + magn,
     noMag: nm,
-    driftGain: nm ? 2.5 : 3.5,               // cuánto se cruza por cada 1 % de exceso
-    slideMax: (nm ? 1.15 : 0.9) + 0.08 * u('gui'),  // ángulo máximo (rad) antes de salirse
+    driftGain: (nm ? 2.5 : 3.5) * (C.nerv || 1),               // cuánto se cruza por cada 1 % de exceso
+    slideMax: ((nm ? 1.15 : 0.9) + 0.08 * u('gui')) / Math.sqrt(C.nerv || 1),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
     braid: bw,
     tyreBase: tw,
@@ -419,7 +419,8 @@ function trapIdx(L) {
   L.trapI = (bestStart + Math.floor(best * 0.85)) % n;
   return L.trapI;
 }
-function kmhOf(v) { return Math.round(v * 3.6 * 32); }
+// km/h que se muestran: velocidad a escala 1:32 corregida por clase para que las cifras se parezcan a las reales
+function kmhOf(v, cls) { return Math.round(v * 3.6 * 32 * ((cls && CLASSES[cls] && CLASSES[cls].kmh) || 1)); }
 
 // Dónde poner los dos cruces de carril: en rectas, y repartiendo el giro total a partes iguales
 function findCrossings(ck, cz, feat, N) {
