@@ -633,7 +633,7 @@ function swanNeckGeo(x0, y0, x1, y1, th, w) {
 function carModel(car, opts) {
   opts = opts || {};
   var lv = LIVERY[car.id], key = lv[0], a = ARCH[key], cust = opts.custom && (opts.custom.c1 || opts.custom.c2 || opts.custom.num != null) ? opts.custom : null;
-  if (a.open && key !== 'roadster') return openWheelModel(car, cust ? [lv[0], lv[1], cust.c1 || lv[2], cust.c2 || lv[3], lv[4], lv[5]] : lv, a, key, opts.helmet);
+  if (a.open && key !== 'roadster') return openWheelModel(car, cust ? [lv[0], lv[1], cust.c1 || lv[2], cust.c2 || lv[3], lv[4], lv[5]] : lv, a, key, opts.helmet, opts.up);
   var P = carShape(key, a), L = P.L, W = P.W, Hr = P.Hr;
   var G = CAR_GEO[key];
   if (!G) {
@@ -753,12 +753,12 @@ function carModel(car, opts) {
   }
   // baca con rueda de repuesto (raid)
   if (a.vents === 'rack') { var rk = add(new THREE.BoxGeometry((P.x1 - P.x0) * L * 0.8, Hr * 0.03, B.gw(xm) * 1.6), black, true, xm * L, B.T(xm) + Hr * 0.04, 0); var sp2 = new THREE.CylinderGeometry(P.wr * 0.9, P.wr * 0.9, P.ww, 16); add(sp2, tyreMat, true, xm * L - L * 0.03, B.T(xm) + Hr * 0.06 + P.ww / 2, 0); }
-  grp.userData = { L: L, head: headMat, tail: tailMat, paint: paint, wheels: wheels, wr: P.wr, H: Hr, W: W };
-  return finishCar(grp, shd);
+  grp.userData = { L: L, head: headMat, tail: tailMat, paint: paint, wheels: wheels, wr: P.wr, H: Hr, W: W, shd: shd };
+  return finishCar(grp, shd, opts.up);
 }
 
 // ---------- monoplazas y karts ----------
-function openWheelModel(car, lv, a, key, helmetCols) {
+function openWheelModel(car, lv, a, key, helmetCols, upg) {
   var L = a.L * CAR3D, W = a.W * CAR3D, kart = key === 'kart', Hr = a.h * 2.3 * CAR3D;
   var c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111', grp = new THREE.Group();
   var paint = new THREE.MeshPhysicalMaterial({ color: c1, metalness: 0.15, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
@@ -849,11 +849,23 @@ function openWheelModel(car, lv, a, key, helmetCols) {
     [1, -1].forEach(function (sd) { add(new THREE.BoxGeometry(L * 0.34, Hr * 0.16, W * 0.12), paint2, true, -L * 0.02, Hr * 0.16, sd * W * 0.34); });
   }
   var headMat = new THREE.MeshStandardMaterial({ color: '#222', emissive: '#000', emissiveIntensity: 0 }), tailMat = headMat;
-  grp.userData = { L: L, head: headMat, tail: tailMat, paint: paint, wheels: wheels, wr: L * 0.07, H: Hr, W: W };
-  return finishCar(grp, shd);
+  grp.userData = { L: L, head: headMat, tail: tailMat, paint: paint, paint2: paint2, wheels: wheels, wr: L * 0.07, H: Hr, W: W, shd: shd };
+  return finishCar(grp, shd, upg);
 }
 // remate común: piezas fusionadas por material, sin proyectar sombras dinámicas (las pone la sombra de contacto y la del sol)
-function finishCar(grp, shd) {
+function finishCar(grp, shd, up) {
+  up = up || {};
+  var ud = grp.userData, L = ud.L, W = ud.W;
+  // mejoras que se ven: escape deportivo (motor), llantas doradas (neumáticos), rebajado (chasis)
+  if ((up.mot || 0) >= 2) {
+    var chrome = new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 1, roughness: 0.18 }), er = W * (up.mot >= 4 ? 0.05 : 0.038);
+    [1, -1].forEach(function (sd) {
+      var ex = new THREE.Mesh(new THREE.CylinderGeometry(er, er * 0.9, L * 0.06, 14, 1, true), chrome); ex.rotation.z = Math.PI / 2; ex.position.set(-L * 0.5, (ud.wr || L * 0.07) * 0.8, sd * W * 0.24); grp.add(ex);
+      if (up.mot >= 4) { var hot = new THREE.Mesh(new THREE.CircleGeometry(er * 0.82, 14), new THREE.MeshBasicMaterial({ color: '#5fb8ff' })); hot.rotation.y = -Math.PI / 2; hot.position.set(-L * 0.5 - L * 0.031, ex.position.y, ex.position.z); grp.add(hot); }
+    });
+  }
+  if ((up.tyr || 0) >= 3 && ud.wheels) ud.wheels.forEach(function (w) { var rf = w.children[1]; if (rf && rf.material) { rf.material = rf.material.clone(); rf.material.color.set('#ffd25a'); rf.material.metalness = 0.85; } });
+  if (up.cha) grp.children.forEach(function (o) { if (o !== shd && (!ud.wheels || ud.wheels.indexOf(o) < 0)) o.position.y -= L * 0.0016 * up.cha; });
   grp.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
   var wl = grp.userData.wheels || [];
   mergeStatic(grp, function (m) { return m === shd || wl.indexOf(m) >= 0 || m.material.transparent; });
@@ -1302,6 +1314,8 @@ function setup3D(track, W, H, dpr, opts) {
   postScene.add(quad);
   G3 = { renderer: renderer, scene: scene, camera: camera, rt: rt, rtA: rtA, rtB: rtB, blurH: blurH, blurV: blurV, quad: quad, post: post, postScene: postScene, postCam: postCam, cars: {}, ghost: null, lights: lightsM,
     tufts: env.tufts, tuftsOn: !!(env.tufts && env.tufts.visible), hemi: hemi, asph: asphalt, lampPL: lampPL, az: az, azRace: azRace, center: new THREE.Vector3(cx, 0, -cy), span: span, W: W, H: H, tgt: null, tod: tod, canvas: canvas, sun: sun, envRT: envRT, pm: pm };
+  // v6.4: chispas, humo y marcas de goma; charcos si llueve
+  try { G3.fx = fxInit(scene); if (opts.rain) G3.puddles = fxPuddles(scene, track); } catch (e) { console.warn('fx', e); }
   return G3;
 }
 function dispose3D() {
@@ -1317,7 +1331,8 @@ function car3D(r) {
   var key = r === 'ghost' ? 'ghost' : r.ent != null ? 'e' + r.ent : 'p';
   var o = G3.cars[key];
   if (!o) {
-    o = r === 'ghost' ? carModel(CARS[R.ghost.car]) : carModel(r.car, { custom: r.custom, helmet: r.isPlayer && S.pilot ? S.pilot.helmet : null });
+    o = r === 'ghost' ? carModel(CARS[R.ghost.car]) : carModel(r.car, { custom: r.custom, helmet: r.isPlayer && S.pilot ? S.pilot.helmet : null, up: r.up });
+    if (r !== 'ghost') fxPrepCar(o);
     if (r === 'ghost') o.traverse(function (q) { if (q.material) { q.material = Array.isArray(q.material) ? q.material.map(function (mm) { mm = mm.clone(); mm.transparent = true; mm.opacity = 0.35; return mm; }) : q.material.clone(); if (!Array.isArray(q.material)) { q.material.transparent = true; q.material.opacity = 0.35; } q.castShadow = false; } });
     G3.scene.add(o); G3.cars[key] = o;
   }
@@ -1357,6 +1372,7 @@ function camera3D(dt, followPose) {
   var A = mode === 'pano' ? G3.az : G3.azRace;
   var off = _cO.set(Math.sin(A) * Math.cos(el), Math.sin(el), Math.cos(A) * Math.cos(el)).multiplyScalar(dist);
   c.position.copy(G3.tgt).add(off); c.lookAt(G3.tgt);
+  if (G3.shakeA > 0.01 && mode !== 'pano') { var sa = G3.shakeA * dist * 0.012; c.position.x += (Math.random() - 0.5) * sa; c.position.y += (Math.random() - 0.5) * sa; c.position.z += (Math.random() - 0.5) * sa; G3.shakeA *= Math.max(0, 1 - (dt || 0.016) * 5); }
   G3.scene.fog.near = dist * 1.15; G3.scene.fog.far = dist * 4 + G3.span;
   // el foco del tilt-shift sigue la altura en pantalla del coche
   if (mode === 'pano') G3.post.uniforms.amount.value = 0;
@@ -1376,6 +1392,7 @@ function drawScene3D(dt, poses, followPose) {
     // las ruedas giran con la velocidad
     var ud = o.userData, sp = ps.r && ps.r.v ? ps.r.v : 0;
     sunShadow(o, ps.lift);
+    if (G3.fx) fxCar(o, ps, dt);
     if (ud.wheels && dt) ud.wheels.forEach(function (w) { w.rotation.z -= sp * dt / ud.wr; });
   });
   if (poses.ghost) { var gp = poses.ghost, go = car3D('ghost'); go.visible = true; go.position.set(gp.x, (gp.z || 0) + 0.0045, -gp.y); go.rotation.set(0, gp.yaw, 0); seen.ghost = 1; }
@@ -1383,15 +1400,12 @@ function drawScene3D(dt, poses, followPose) {
   // semáforo de salida
   var on = R.phase === 'lights' ? Math.min(5, Math.floor(R.lightT / 0.7)) : 0;
   G3.lights.forEach(function (m, i) { m.emissiveIntensity = i < on ? 3 : 0; });
+  if (G3.fx) fxFrame(dt);
+  // las chispas de golpes y salidas (las del 2D) salen en 3D
+  if (R.sparks && !R.sparks._3d) { R.sparks._3d = true; R.sparks.add = function (x, y, n) { var L0 = R.track, z = 0; fxBurst(x, (z || 0) + 0.006, -y, n); }; }
   camera3D(dt, followPose);
   adaptQuality(dt);
-  var r = G3.renderer;
-  r.setRenderTarget(G3.rt); r.render(G3.scene, G3.camera);
-  if (G3.post.uniforms.amount.value > 0.01) {
-    G3.quad.material = G3.blurH; r.setRenderTarget(G3.rtA); r.render(G3.postScene, G3.postCam);
-    G3.quad.material = G3.blurV; r.setRenderTarget(G3.rtB); r.render(G3.postScene, G3.postCam);
-  }
-  G3.quad.material = G3.post; r.setRenderTarget(null); r.render(G3.postScene, G3.postCam);
+  renderPost3D(G3.scene, G3.camera);
 }
 // proyección de un punto del mundo a píxeles del lienzo 2D superpuesto
 function project3D(x, y, z) {

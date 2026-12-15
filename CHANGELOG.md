@@ -2,6 +2,31 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.4.0] - 2026-12-15
+
+### Sensaciones en pista
+- Chispas de la trencilla bajo la guía (más con el corte de corriente o al apurar en curva) y lluvia de chispas en los golpes.
+- Humo de neumáticos y marcas de goma en el asfalto al derrapar; agua levantada con lluvia y tierra al salirse.
+- Daños visibles: arañazos y abolladuras en la pintura, el barniz pierde brillo, humo del motor y carrocería floja si el coche está muy tocado.
+- La cámara tiembla en los golpes y el móvil vibra cada vez más fuerte cuanto más se va la cola.
+- Sonido de motor propio de cada categoría (karts, camiones, clásicos, turismos, rally, GT, prototipos y fórmula); el motor y el piñón mejorados suenan más bravos.
+- Charcos en la pista con lluvia que reflejan el cielo y los focos.
+
+### Podio
+- Al terminar una carrera, podio en 3D con los tres primeros coches, confeti y, si has subido, tu piloto con su casco (y el trofeo si has ganado).
+
+### Creador de circuitos
+- El plano dibuja las ranuras, las trencillas y las juntas de cada pieza.
+- Circuitos de la comunidad: publica tus circuitos con un código, busca por nombre o código y descarga los más jugados o los nuevos. Cada circuito compartido tiene su ranking mundial y sus sombras.
+
+### Garaje
+- Nueva vitrina 3D (botón «Vitrina»): el coche gira en una plataforma, se puede girar con el dedo y la decoración se cambia viéndola sobre el modelo.
+- Las mejoras se ven: escape deportivo (motor 2+) o de competición (motor 4+), llantas doradas (neumáticos 3+) y coche rebajado (chasis).
+
+### Evento semanal (Online)
+- Cada semana un circuito, una categoría y un coche de serie iguales para todos, con carril y condiciones fijos. Gana la vuelta más rápida.
+- Premios al acabar la semana según tu puesto (de 300 € a 6000 € y XP), que se cobran al abrir Online.
+
 ## [6.3.1] - 2026-12-15
 
 ### Salida pro

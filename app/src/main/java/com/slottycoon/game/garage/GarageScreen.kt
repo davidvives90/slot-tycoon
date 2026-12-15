@@ -113,7 +113,7 @@ private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (
                     Button(onClick = { actions.onUse(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text("Usar", fontSize = 12.sp) }
                 }
                 OutlinedButton(onClick = { actions.onWorkshop(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text("Taller", fontSize = 12.sp) }
-                OutlinedButton(onClick = { actions.onPaint(car.id) }, contentPadding = pad, modifier = Modifier.weight(1.2f)) { Text("Pintar", fontSize = 12.sp) }
+                OutlinedButton(onClick = { actions.onPaint(car.id) }, contentPadding = pad, modifier = Modifier.weight(1.2f)) { Text("Vitrina", fontSize = 12.sp) }
                 OutlinedButton(
                     onClick = { actions.onSell(item) }, contentPadding = pad, modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD93025)),

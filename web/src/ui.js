@@ -132,7 +132,7 @@ function audioInit() {
     // público
     var gC = gainNode(0), cl = ctx.createBiquadFilter(); cl.type = 'lowpass'; cl.frequency.value = 700; cl.connect(gC);
     var n2 = ctx.createBufferSource(); n2.buffer = noiseBuf(ctx, true); n2.loop = true; n2.connect(cl); n2.start();
-    AU = { ctx: ctx, master: master, gM: gM, bp: bp, o1: o1, o2: o2, lfo: lfo, gW: gW, o3: o3, gR: gR, o4: o4, gS: gS, sq: sq, gC: gC, white: noiseBuf(ctx, false) };
+    AU = { ctx: ctx, master: master, gM: gM, bp: bp, o1: o1, o2: o2, lfo: lfo, lfoG: lfoG, gW: gW, o3: o3, gR: gR, o4: o4, gS: gS, sq: sq, gC: gC, white: noiseBuf(ctx, false) };
   } catch (e) { AU = null; }
 }
 // régimen del motor con marchas: sube de vueltas en cada marcha y cae al cambiar
@@ -154,19 +154,39 @@ function repairSponsor(cur) {
   if (!isFinite(S.money)) S.money = 0;
   save();
 }
+// voces de motor por categoría: tono base, recorrido, forma de onda, petardeo y brillo; el motor y el piñón mejorados suenan más bravos
+var VOICES = {
+  KART: { base: 62, range: 250, w1: 'square', w2: 'square', o2: 2, lfo: 0.18, q: 1.6, bp: 600, bpT: 1700, vol: 0.85 },
+  CAM: { base: 20, range: 72, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.62, q: 3, bp: 170, bpT: 700, vol: 1.15 },
+  RAID: { base: 26, range: 105, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.5, q: 2.6, bp: 220, bpT: 1000, vol: 1.05 },
+  CLA: { base: 28, range: 118, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.48, q: 2.4, bp: 240, bpT: 1100, vol: 1 },
+  TUR: { base: 34, range: 150, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.38, q: 2.2, bp: 260, bpT: 1500, vol: 1 },
+  RAL: { base: 38, range: 170, w1: 'sawtooth', w2: 'sawtooth', o2: 0.5, lfo: 0.42, q: 2.8, bp: 300, bpT: 1700, vol: 1.05 },
+  GT: { base: 25, range: 150, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.55, q: 2.4, bp: 220, bpT: 1500, vol: 1.15 },
+  PRO: { base: 44, range: 230, w1: 'sawtooth', w2: 'sawtooth', o2: 1, lfo: 0.22, q: 2, bp: 380, bpT: 2100, vol: 1.05 },
+  F: { base: 58, range: 330, w1: 'sawtooth', w2: 'triangle', o2: 2, lfo: 0.1, q: 1.8, bp: 500, bpT: 2600, vol: 1 }
+};
+var VOICE = { id: 'TUR0', base: 34, range: 150, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.38, q: 2.2, bp: 260, bpT: 1500, vol: 1, wh: 1, whF: 1 };
+function setEngineVoice(cls, up) {
+  var b = VOICES[cls] || VOICES.TUR, m = (up && up.mot) || 0, tr = (up && up.tra) || 0, v = {};
+  for (var k in b) v[k] = b[k];
+  v.range = b.range * (1 + m * 0.05); v.vol = b.vol * (1 + m * 0.05); v.bpT = b.bpT * (1 + m * 0.08); v.wh = 1 + tr * 0.8; v.whF = 1 + tr * 0.12;
+  v.id = cls + m + '_' + tr; VOICE = v;
+}
 function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
   if (!AU) return;
   // valores no numéricos (p. ej. al empezar sin velocidad máxima calculada) romperían el audio
   speedFrac = isFinite(speedFrac) ? speedFrac : 0; thr = isFinite(thr) ? thr : 0; slide = isFinite(slide) ? slide : 0; rivalFrac = isFinite(rivalFrac) ? rivalFrac : 0;
   var t = AU.ctx.currentTime, on = S.sound ? 1 : 0;
-  var rpm = engineRpm(speedFrac, thr), jit = 1 + (Math.random() - 0.5) * 0.012;
-  var f = (34 + rpm * 150) * jit;            // frecuencia de explosiones
-  AU.o1.frequency.setTargetAtTime(f, t, 0.025); AU.o2.frequency.setTargetAtTime(f * 0.5, t, 0.025);
+  var V = VOICE, rpm = engineRpm(speedFrac, thr), jit = 1 + (Math.random() - 0.5) * 0.012;
+  if (AU.vid !== V.id) { AU.vid = V.id; AU.o1.type = V.w1; AU.o2.type = V.w2; AU.lfoG.gain.value = V.lfo; AU.bp.Q.value = V.q; }
+  var f = (V.base + rpm * V.range) * jit;     // frecuencia de explosiones (cada categoría suena distinta)
+  AU.o1.frequency.setTargetAtTime(f, t, 0.025); AU.o2.frequency.setTargetAtTime(f * V.o2, t, 0.025);
   AU.lfo.frequency.setTargetAtTime(f * 0.5, t, 0.025);
-  AU.bp.frequency.setTargetAtTime(260 + thr * 1500 + rpm * 700, t, 0.05);
-  AU.gM.gain.setTargetAtTime(on * (0.035 + 0.11 * thr + 0.05 * rpm), t, 0.04);
-  AU.o3.frequency.setTargetAtTime(300 + speedFrac * 900, t, 0.04);
-  AU.gW.gain.setTargetAtTime(on * 0.004 * speedFrac, t, 0.05);
+  AU.bp.frequency.setTargetAtTime(V.bp + thr * V.bpT + rpm * 700, t, 0.05);
+  AU.gM.gain.setTargetAtTime(on * V.vol * (0.035 + 0.11 * thr + 0.05 * rpm), t, 0.04);
+  AU.o3.frequency.setTargetAtTime(300 + speedFrac * 900 * V.whF, t, 0.04);
+  AU.gW.gain.setTargetAtTime(on * 0.004 * speedFrac * V.wh, t, 0.05);
   AU.o4.frequency.setTargetAtTime(40 + rivalFrac * 120, t, 0.12);
   AU.gR.gain.setTargetAtTime(on * 0.03 * Math.min(1, rivalFrac * 1.5), t, 0.1);
   AU.gS.gain.setTargetAtTime(on * Math.min(0.16, slide * 0.35), t, 0.03);
@@ -191,7 +211,7 @@ function sfx(name) {
   else if (name === 'go') { tone(1040, 0.5, 'square', 0.08); }
   else if (name === 'lap') { tone(1320, 0.07, 'sine', 0.05); tone(1760, 0.09, 'sine', 0.05, 0.08); }
   else if (name === 'record') { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.07, i * 0.1); }); }
-  else if (name === 'crash') { noiseHit(0.35, 900, 0.35); tone(70, 0.3, 'sine', 0.2); }
+  else if (name === 'crash') { noiseHit(0.35, 900, 0.35); tone(70, 0.3, 'sine', 0.2); if (typeof G3 !== 'undefined' && G3 && R && R.is3d) fxShake(1); }
   else if (name === 'click') tone(1800, 0.025, 'square', 0.025);
   else if (name === 'buy') { tone(880, 0.08, 'triangle', 0.05); tone(1320, 0.12, 'triangle', 0.05, 0.07); }
   else if (name === 'cheer') { if (AU && S.sound) { var t = AU.ctx.currentTime; AU.gC.gain.cancelScheduledValues(t); AU.gC.gain.setValueAtTime(0.25, t); AU.gC.gain.setTargetAtTime(0.04, t + 1.2, 0.6); } }
@@ -252,6 +272,7 @@ window.onAndroidBack = function () {
   if (screen === 'race') {
     if (!R) return;
     if (R.phase === 'replay') { skipReplay(); return; }
+    if (R.phase === 'podium') { podiumEnd(); return; }
     if (R.paused) resumeRace(); else pauseRace();
     return;
   }
@@ -331,7 +352,9 @@ SCREENS.dealer = function scrDealer(root) {
 };
 
 var PALETTE = ['#c8102e', '#e53935', '#ff7a00', '#f5c400', '#9ccc00', '#2e7d32', '#00a19b', '#69b3e7', '#1e57b8', '#1b2a52', '#5a2a82', '#d81b60', '#f2f2f2', '#9aa1aa', '#3b3b3b', '#111111'];
-function customize(id, done) {
+// v6.4: con 3D, «Pintar» abre la vitrina giratoria; si no, el editor plano de siempre
+function customize(id, done) { if (webglOK()) { try { showroom3D(id, done); return; } catch (e) { console.warn('vitrina', e); } } customize2D(id, done); }
+function customize2D(id, done) {
   var o = S.owned[id], cu = o.custom ? JSON.parse(JSON.stringify(o.custom)) : { num: LIVERY[id][5], c1: null, c2: null };
   var m = modal('<p><b>Personalizar ' + esc(CARS[id].name) + '</b></p><canvas id="cuPrev" style="width:220px;height:110px"></canvas>' +
     '<div class="cu-row"><span>Dorsal</span><button class="btn small ghost" id="nm">−</button><b id="nv"></b><button class="btn small ghost" id="np">+</button></div>' +
@@ -840,7 +863,17 @@ function drawBuilder(cvs) {
   path(HW * 2 * sc, '#3a3d44');
   var FC = { changer: '#00e5ff', bridge: '#5c9ded', merge: '#ffd54a', hump: '#ff7043', slip: '#e3f2fd', skid: '#ffcc80', bank: '#90caf9' };
   for (var f in FC) path(HW * 1.2 * sc, FC[f], f);
-  path(1.2, 'rgba(255,255,255,0.5)');
+  // ranuras y trencillas de cada carril, como en una pista de verdad
+  var OFS = BT.digital ? DIG_OFFS : LANE_OFFS;
+  OFS.forEach(function (o) {
+    g2.beginPath();
+    for (var i = 0; i < tp.pts.length; i++) { var q = tp.pts[i], a = P(q[0] - Math.sin(q[2]) * o, q[1] + Math.cos(q[2]) * o); if (i) g2.lineTo(a[0], a[1]); else g2.moveTo(a[0], a[1]); }
+    g2.strokeStyle = '#c3c8ce'; g2.lineWidth = Math.max(1, 0.012 * sc); g2.stroke(); g2.strokeStyle = '#15171b'; g2.lineWidth = Math.max(0.6, 0.005 * sc); g2.stroke();
+  });
+  // juntas entre piezas
+  var acc = [];
+  BT.groups.forEach(function (gp) { gp.forEach(function (sg) { acc.push(sg); }); var e2 = tracePath(acc), nx = -Math.sin(e2.h) * HW, ny = Math.cos(e2.h) * HW, j1 = P(e2.x + nx, e2.y + ny), j2 = P(e2.x - nx, e2.y - ny);
+    g2.strokeStyle = 'rgba(255,255,255,0.35)'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(j1[0], j1[1]); g2.lineTo(j2[0], j2[1]); g2.stroke(); });
   // salida
   var s0 = P(0, 0); g2.fillStyle = '#fff'; g2.fillRect(s0[0] - 2, s0[1] - HW * sc, 4, HW * 2 * sc);
   // final + hueco
@@ -863,7 +896,9 @@ SCREENS.builder = function scrBuilder(root) {
     '<h3>Curvas</h3>' + mods + '<div class="pgrid" id="pc"></div><h3>Rectas y piezas especiales</h3><div class="pgrid" id="ps"></div>' +
     '<div class="card col"><div class="cn">Nombre</div><input id="nm" maxlength="28" value="' + esc(BT.name) + '"></div>' +
     '<div class="row"><button class="btn" id="save">💾 Guardar circuito</button></div><div id="bmsg" class="hint"></div>' +
-    '<h3>Mis circuitos</h3><div id="mine"></div>';
+    '<h3>Mis circuitos</h3><div id="mine"></div>' +
+    '<h3>🌍 Circuitos de la comunidad</h3><div class="chips"><button class="chip' + (BCOM.sort === 'top' ? ' on' : '') + '" data-cs="top">Más jugados</button><button class="chip' + (BCOM.sort === 'new' ? ' on' : '') + '" data-cs="new">Nuevos</button></div>' +
+    '<div class="row"><input id="cq" placeholder="Nombre o código (p. ej. K7QX2D)" value="' + esc(BCOM.q || '') + '" style="flex:1"><button class="btn small" id="cgo">Buscar</button></div><div id="com"><p class="hint">Cargando…</p></div>';
   bindNav(root);
   var cvs = root.querySelector('#bcv');
   function refresh() {
@@ -916,7 +951,9 @@ SCREENS.builder = function scrBuilder(root) {
   S.userTracks.forEach(function (t, ti) {
     var tr = getTrack(t.id);
     var d = el('<div class="card"><div class="grow"><div class="cn">' + (t.digital ? '<span class="badge cupdig">DIGITAL</span> ' : '') + esc(t.name) + '</div><div class="meta">Cuerda ' + tr.len.toFixed(1) + ' m' + (t.digital ? ' · ' + tr.changers.length + ' cambios' : '') + (S.records[t.id] ? ' · Récord ' + fmtT(S.records[t.id]) : '') + '</div>' +
-      '<div class="row"><button class="btn small" data-a="try">Probar</button><button class="btn small ghost" data-a="edit">Editar copia</button><button class="btn small danger" data-a="del">🗑</button></div></div>' + miniMap(tr, 100, 64) + '</div>');
+      (t.shared ? '<div class="meta tiny">🌍 Código <b>' + esc(t.shared) + '</b>' + (t.author ? ' · de ' + esc(t.author) : '') + '</div>' : '') +
+      '<div class="row"><button class="btn small" data-a="try">Probar</button><button class="btn small ghost" data-a="edit">Editar copia</button>' + (t.shared ? '' : '<button class="btn small ghost" data-a="pub">🌍 Publicar</button>') + '<button class="btn small danger" data-a="del">🗑</button></div></div>' + miniMap(tr, 100, 64) + '</div>');
+    var pb = d.querySelector('[data-a=pub]'); if (pb) pb.onclick = function () { pb.disabled = true; netTrackPublish(t).then(function (code) { sfx('buy'); infoBox('<b>¡Publicado!</b><br>Código del circuito: <b style="font-size:22px">' + code + '</b><br>Cualquiera puede buscarlo en «Circuitos de la comunidad» y correr en él, con su ranking y sus sombras.', 'Genial'); rerender(scrBuilder, root); }, function (e) { pb.disabled = false; toast(e.message || 'Sin conexión'); }); };
     d.querySelector('[data-a=try]').onclick = function () { if (S.active == null) { toast('Necesitas un coche'); return; } SCREENS.practice.tid = t.id; show('practice'); };
     d.querySelector('[data-a=edit]').onclick = function () { BT = { name: t.name + ' (2)', groups: t.segs.map(function (sg) { return [sg.slice()]; }), dir: 1, bank: false, slip: false, digital: !!t.digital }; rerender(scrBuilder, root); root.scrollTop = 0; };
     d.querySelector('[data-a=del]').onclick = function () {
@@ -926,8 +963,33 @@ SCREENS.builder = function scrBuilder(root) {
     };
     mine.appendChild(d);
   });
+  // comunidad: lista de circuitos publicados por otros jugadores
+  var com = root.querySelector('#com');
+  root.querySelectorAll('[data-cs]').forEach(function (b) { b.onclick = function () { BCOM.sort = b.getAttribute('data-cs'); BCOM.q = root.querySelector('#cq').value; rerender(scrBuilder, root); }; });
+  root.querySelector('#cgo').onclick = function () { BCOM.q = root.querySelector('#cq').value.trim(); loadCom(); };
+  function loadCom() {
+    com.innerHTML = '<p class="hint">Cargando…</p>';
+    netTrackList(BCOM.sort, BCOM.q).then(function (rows) {
+      if (!root.isConnected) return;
+      com.innerHTML = rows && rows.length ? '' : '<p class="hint">No hay circuitos' + (BCOM.q ? ' con «' + esc(BCOM.q) + '»' : ' todavía') + '. ¡Publica el tuyo!</p>';
+      (rows || []).forEach(function (row) {
+        var mineT = trackDef(row.track_id), tr2 = null;
+        try { tr2 = buildTrack({ id: 'prev_' + row.code, segs: row.def.segs, digital: !!row.def.digital }); } catch (e) { return; }
+        var d = el('<div class="card"><div class="grow"><div class="cn">' + (row.def.digital ? '<span class="badge cupdig">DIGITAL</span> ' : '') + esc(row.name) + '</div><div class="meta">de ' + esc(row.author) + ' · ' + (row.len ? row.len.toFixed(1) + ' m' : '') + ' · ▶ ' + row.plays + ' · código <b>' + esc(row.code) + '</b></div>' +
+          '<div class="row"><button class="btn small" data-a="get">' + (mineT ? 'Correr' : '⬇ Descargar y correr') + '</button></div></div>' + miniMap(tr2, 100, 64) + '</div>');
+        d.querySelector('[data-a=get]').onclick = function () {
+          var go = function (def) { if (S.active == null) { toast('Necesitas un coche'); rerender(scrBuilder, root); return; } SCREENS.practice.tid = def.id; show('practice'); };
+          if (mineT) { go(mineT); return; }
+          try { var def = netTrackImport(row); netRpc('sr_track_get', { p_code: row.code }).catch(function () { }); toast('Guardado en «Mis circuitos»'); go(def); } catch (e) { toast(e.message); }
+        };
+        com.appendChild(d);
+      });
+    }, function () { if (root.isConnected) com.innerHTML = '<p class="hint">Sin conexión: no se pueden cargar los circuitos de la comunidad.</p>'; });
+  }
+  loadCom();
   refresh();
 };
+var BCOM = { sort: 'top', q: '' };
 
 // ---------- creador de campeonatos a medida ----------
 var DIFFS = {
@@ -1048,7 +1110,8 @@ function startSession(mode, opt) {
     laps = 3;
   } else if (mode === 'practice') {
     track = getTrack(opt.tid); var o2 = S.owned[S.active]; nm = !!opt.noMag;
-    entrants.push({ name: 'Tú', car: CARS[S.active], up: o2.up, setup: setupFor(S.active, opt.tid), wear: o2.wear, isPlayer: true, custom: o2.custom, lane: opt.lane });
+    if (opt.event) entrants.push({ name: 'Tú', car: CARS[opt.event.car], up: {}, isPlayer: true, lane: opt.lane }); // evento semanal: todos con el mismo coche de serie
+    else entrants.push({ name: 'Tú', car: CARS[S.active], up: o2.up, setup: setupFor(S.active, opt.tid), wear: o2.wear, isPlayer: true, custom: o2.custom, lane: opt.lane });
     laps = 9999;
   } else if (mode === 'online') { // carrera en directo: tu coche + los de los demás jugadores (sus posiciones llegan por la red)
     track = getTrack(opt.tid); var o3 = S.owned[S.active];
@@ -1088,6 +1151,8 @@ function startSession(mode, opt) {
   // mejor rival antes de la carrera (para el patrocinador)
   if (mode === 'race') { var bi = 1; for (var i = 2; i < cur.pts.length; i++) if (cur.pts[i] > cur.pts[bi]) bi = i; R.bestRival = bi; }
   if (mode === 'tutorial') { var gk = track.def.id + '_' + p.lane + (nm ? '_nm' : ''); if (S.ghosts[gk]) R.ghost = S.ghosts[gk]; }
+  if (opt.event) R.event = opt.event;
+  setEngineVoice(p.car.cls, p.up);
   if (mode === 'online') { R.at = opt.at; R.goDelay = 0; }
   if (mode === 'tutorial') { R.phase = 'race'; R.t = 0; }
   if (R.timed) racers.forEach(function (r) { var est = 0, L = track.lanes[r.lane]; for (var q = 0; q < L.n; q++) est += (L.s[q + 1] - L.s[q]) / Math.max(0.2, (r.profile || R.prof)[q]); r.raceLaps = Math.ceil(R.timed / est) + 1; });
@@ -1189,6 +1254,7 @@ function frame(ts) {
   var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
   lastFrame = ts;
   if (R.phase === 'replay') { replayStep(dt); if (!R) return; requestAnimationFrame(frame); return; }
+  if (R.phase === 'podium') { podiumStep(dt); if (R) requestAnimationFrame(frame); return; }
   if (!R.paused) { update(dt); if (R && R.player.aiDrive && (R.ff || 1) > 1) for (var ffk = 1; ffk < R.ff && R; ffk++) update(dt); }
   if (!R) return;
   draw(dt);
@@ -1231,6 +1297,12 @@ function update(dt) {
   if (P0 && P0.startBoost) { if (P0.kAcc0 == null) P0.kAcc0 = P0.st.kAcc; P0.st.kAcc = P0.kAcc0 * (R.t < 2.5 ? 1 + P0.startBoost : 1); }
   var sub = 4, h = dt / sub;
   for (var k = 0; k < sub; k++) stepAll(h, false);
+  // vibración que crece cuando la cola se va (pulsos más largos y seguidos cuanto más derrapas)
+  if (S.vibe && !P0.off && P0.st) {
+    var vsf = Math.abs(P0.slide || 0) / (P0.st.slideMax || 0.9);
+    R.vibT = (R.vibT || 0) - dt;
+    if (vsf > 0.3 && R.vibT <= 0) { vibrate(Math.round(8 + vsf * 28)); R.vibT = 0.32 - Math.min(0.22, vsf * 0.25); }
+  }
   // grabación para repetición y fantasma
   if (R.mode === 'race') {
     R.buf.push(R.racers.map(function (r) { var ps = carPose(r, R.track); return { x: ps.x, y: ps.y, yaw: ps.yaw, z: ps.z, slide: r.slide, off: !!r.off }; }));
@@ -1469,7 +1541,8 @@ function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
-  if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
+  if (R.event && p.offsLap === p.offs) { S.evBest = S.evBest || {}; var ek = R.event.id; if (!S.evBest[ek] || lt < S.evBest[ek]) { S.evBest[ek] = lt; save(); } }
+  if (R.mode !== 'tutorial' && !R.event && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
   if (raceLike()) { // en carrera solo se avisa de la vuelta rápida; los récords se cuentan al terminar
     if (rec) { R.recordLap = lt; R.postRec = lt; }
     sfx('lap');
@@ -1708,7 +1781,7 @@ function bindTrigger() {
   function rel(e) { if (e.pointerId === input.id) { input.id = null; input.thr = 0; updateTrigger(); } }
   tr.addEventListener('pointerup', rel); tr.addEventListener('pointercancel', rel);
 }
-function pauseRace() { if (!R || R.phase === 'replay') return; R.paused = true; audioSilence(); $('pauseMenu').style.display = 'flex'; }
+function pauseRace() { if (!R || R.phase === 'replay' || R.phase === 'podium') return; R.paused = true; audioSilence(); $('pauseMenu').style.display = 'flex'; }
 function resumeRace() { if (!R) return; R.paused = false; lastFrame = 0; $('pauseMenu').style.display = 'none'; }
 
 // ---------- final de sesión ----------
@@ -1836,10 +1909,11 @@ function endRace(abandon) {
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
   var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas, notes: notes };
-  R = null;
   save(); netAutoSync();
-  if (!c.friendly) checkAch('race', achRace);
-  show('result', last);
+  var toResults = function () { R = null; if (!c.friendly) checkAch('race', achRace); show('result', last); };
+  // v6.4: podio en 3D con los tres primeros antes de los resultados
+  if (!abandon && R.is3d && G3 && S.podium !== false) { try { podium3D(pos, toResults); return; } catch (e) { console.warn('podio', e); } }
+  toResults();
 }
 
 SCREENS.result = function (root, last) {
@@ -1901,7 +1975,7 @@ function boot() {
     if (!R) return;
     if (R.mode === 'race') endRace(true);
     else if (R.mode === 'quali') { R = null; show('champ'); }
-    else if (R.mode === 'practice') { R = null; show('practice'); }
+    else if (R.mode === 'practice') { var wasEv = !!R.event; R = null; show(wasEv ? 'online' : 'practice'); }
     else if (R.mode === 'online') { R = null; show('online'); }
     else { R = null; show('home'); }
   };

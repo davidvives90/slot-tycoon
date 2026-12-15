@@ -84,6 +84,37 @@ fun OnlineRoute() {
                     }
                 }
             }
+            // ---- evento semanal ----
+            val ev = d.jGet("ev")
+            if (ev != null) {
+                item { SectionTitle("Evento semanal") }
+                item {
+                    PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("🏁 " + ev.jStr("title"), style = MaterialTheme.typography.titleMedium)
+                            Text("${ev.jStr("car")} de serie (${ev.jStr("cls")}) · carril ${ev.jStr("lane")} · ${ev.jStr("cond")}", fontSize = 13.sp)
+                            Text("Todos con el mismo coche y sin mejoras: gana la vuelta más rápida. Quedan ${ev.jStr("left")}.", fontSize = 12.sp, color = Pit.Fog)
+                            Text("Premios al acabar la semana: " + ev.jStr("prizes"), fontSize = 12.sp, color = Pit.Fog)
+                            if (ev.jStr("best").isNotEmpty()) Text("Tu mejor vuelta: " + ev.jStr("best"), fontWeight = FontWeight.Bold)
+                            if (ev.jStr("last").isNotEmpty()) Text("🏆 " + ev.jStr("last"), fontSize = 13.sp, color = Pit.Gold, fontWeight = FontWeight.SemiBold)
+                            if (!d.jBool("on")) Text("Crea tu cuenta para entrar en la clasificación y llevarte el premio.", fontSize = 12.sp, color = Pit.Red)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { act("evRun") }) { Text("▶ Correr el evento") }
+                                OutlinedButton(onClick = { act("evRank") }) { Text("Actualizar") }
+                            }
+                            val top = ev.jArr("top")
+                            if (top.isEmpty()) Text("Aún no hay tiempos esta semana. ¡Sé el primero!", fontSize = 12.sp, color = Pit.Fog)
+                            top.forEach { t ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${t.jInt("pos")}", fontWeight = FontWeight.Black, color = if (t.jInt("pos") <= 3) Pit.Gold else Pit.Fog, modifier = Modifier.width(28.dp))
+                                    Text(t.jStr("name"), Modifier.weight(1f), fontWeight = if (t.jBool("me")) FontWeight.Bold else FontWeight.Normal, color = if (t.jBool("me")) Pit.Red else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(t.jStr("time"), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // ---- rankings ----
             item { SectionTitle("Rankings mundiales") }
             item {
