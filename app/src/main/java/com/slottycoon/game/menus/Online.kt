@@ -1,0 +1,220 @@
+package com.slottycoon.game.menus
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.slottycoon.game.engine.*
+import com.slottycoon.game.ui.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Online: cuenta y guardado en la nube, rankings mundiales con sombras y carreras en directo. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OnlineRoute() {
+    val engine = rememberEngine()
+    val scope = rememberCoroutineScope()
+    val rpc = rememberRpc { call("online") }
+    val snackbar = remember { SnackbarHostState() }
+    val clip = LocalClipboardManager.current
+    var restoreDlg by remember { mutableStateOf(false) }
+    var trackDlg by remember { mutableStateOf(false) }
+    var joinDlg by remember { mutableStateOf(false) }
+    var track by remember { mutableStateOf("") }
+    var trackName by remember { mutableStateOf("") }
+    var lane by remember { mutableIntStateOf(-1) }
+    var laps by remember { mutableIntStateOf(5) }
+    var open by remember { mutableStateOf<Long?>(null) }
+    var showMine by remember { mutableStateOf(false) }
+    fun act(a: String, vararg args: Any?) = scope.launch {
+        val msg = engine.call("onlineAction", a, *args).jText
+        rpc.reload()
+        if (msg.isNotEmpty()) snackbar.showSnackbar(msg)
+    }
+    // las peticiones a internet son asíncronas: mientras hay algo en marcha (o una sala abierta), se refresca solo
+    val d0 = rpc.data
+    LaunchedEffect(d0) {
+        if (d0 != null && (d0.jBool("busy") || d0.jGet("room") != null)) { delay(if (d0.jBool("busy")) 400 else 1000); rpc.reload() }
+    }
+    GameScreenScaffold("Online", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+        val d = rpc.data ?: return@GameScreenScaffold
+        if (track.isEmpty()) d.jArr("tracks").firstOrNull()?.let { track = it.jStr("id"); trackName = it.jStr("name") }
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // ---- cuenta y nube ----
+            item {
+                PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.6f), accentWidth = 2.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!d.jBool("on")) {
+                            Text("Juega online", style = MaterialTheme.typography.titleMedium)
+                            Text("Crea tu cuenta para guardar la partida en la nube, aparecer en los rankings mundiales, compartir tus sombras y correr en directo. Se usa el nombre de tu piloto.", fontSize = 13.sp, color = Pit.Fog)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { act("register", null) }, enabled = !d.jBool("busy")) { Text("Crear cuenta") }
+                                OutlinedButton(onClick = { restoreDlg = true }) { Text("Tengo un código") }
+                            }
+                        } else {
+                            Text("🌍 " + d.jStr("name"), style = MaterialTheme.typography.titleMedium)
+                            Text(if (d.jStr("saved").isNotEmpty()) "Última copia en la nube: ${d.jStr("saved")}" else "Aún no has guardado en la nube", fontSize = 13.sp, color = Pit.Fog)
+                            Text("La partida se sube sola después de cada carrera (como mucho cada 2 minutos).", fontSize = 12.sp, color = Pit.Fog)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { act("upload") }, enabled = !d.jBool("busy")) { Text("☁ Guardar ahora") }
+                                OutlinedButton(onClick = { clip.setText(AnnotatedString(d.jStr("code"))); scope.launch { snackbar.showSnackbar("Código copiado. Guárdalo en un lugar seguro.") } }) { Text("Copiar código") }
+                            }
+                            Text("Con el código de recuperación puedes seguir tu partida en otro móvil. No lo compartas.", fontSize = 12.sp, color = Pit.Fog)
+                            TextButton(onClick = { restoreDlg = true }) { Text("Recuperar partida con un código") }
+                        }
+                        if (d.jStr("msg").isNotEmpty() || d.jBool("busy")) Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (d.jBool("busy")) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text(d.jStr("msg"), fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            }
+            // ---- rankings ----
+            item { SectionTitle("Rankings mundiales") }
+            item {
+                SettingCard("Circuito y carril", "Mejor vuelta de cada jugador, con su coche, reglajes y mejoras.") {
+                    OutlinedButton(onClick = { trackDlg = true }, Modifier.fillMaxWidth()) { Text(trackName.ifEmpty { "Elegir circuito" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    val lanes = listOf("-1" to "Todos") + d.jArr("lanes").mapIndexed { i, l -> i.toString() to l.jText }
+                    ChoiceChips(lanes, lane.toString()) { lane = it.toInt() }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { act("ranking", track, lane, null) }, enabled = d.jBool("on") || true) { Text("Ver ranking") }
+                        if (d.jBool("on")) OutlinedButton(onClick = { showMine = true; act("mine") }) { Text("Mis puestos") }
+                    }
+                }
+            }
+            val rows = d.jArr("rank")
+            if (rows.isNotEmpty()) {
+                item { Text(d.jStr("rankTrackName") + if (d.jInt("rankLane") >= 0) " · carril " + d.jArr("lanes").getOrNull(d.jInt("rankLane"))?.jText.orEmpty() else "", fontWeight = FontWeight.SemiBold) }
+                items(rows, key = { "rk" + it.jStr("lapId") }) { r ->
+                    val id = r.jDbl("lapId").toLong()
+                    PitCard(Modifier.fillMaxWidth().clickable { open = if (open == id) null else id }, accent = if (r.jBool("me")) Pit.Red else if (r.jInt("pos") <= 3) Pit.Gold else Color(0xFFD3DDE8)) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${r.jInt("pos")}", fontWeight = FontWeight.Black, fontSize = 16.sp, color = if (r.jInt("pos") <= 3) Pit.Gold else Pit.Fog, modifier = Modifier.width(30.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(r.jStr("name") + " · nivel ${r.jInt("lvl")}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${r.jStr("car")} · ${r.jStr("cls")} · ${r.jStr("lane")}", fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text(r.jStr("time"), fontWeight = FontWeight.Black, fontSize = 15.sp)
+                            }
+                            if (open == id) {
+                                Text("Reglajes: " + r.jStr("setup"), fontSize = 12.sp)
+                                Text("Mejoras: " + r.jStr("up"), fontSize = 12.sp)
+                                if (r.jBool("ghost")) Button(onClick = { act("ghost", id, d.jStr("rankTrack"), r.jInt("laneId")) }) { Text("👻 Correr contra su sombra") }
+                                else Text("Esta vuelta no tiene sombra (se hizo fuera de entrenamiento).", fontSize = 12.sp, color = Pit.Fog)
+                            }
+                        }
+                    }
+                }
+            } else item { Text("Elige un circuito y pulsa «Ver ranking». Tus vueltas se suben solas al mejorar tu marca con cada coche y carril; las de entrenamiento llevan su sombra.", fontSize = 12.sp, color = Pit.Fog) }
+            val mine = d.jArr("mine")
+            if (showMine && mine.isNotEmpty()) {
+                item { SectionTitle("Mis puestos") }
+                item {
+                    PitCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            mine.forEach { m ->
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(m.jStr("track"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                        Text(m.jStr("lane") + " · " + m.jStr("car") + " · " + m.jStr("time"), fontSize = 11.sp, color = Pit.Fog)
+                                    }
+                                    Text("${m.jInt("pos")}º de ${m.jInt("total")}", fontWeight = FontWeight.Bold, color = if (m.jInt("pos") == 1) Pit.Gold else Pit.Ink)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // ---- carreras en directo ----
+            item { SectionTitle("Carrera en directo") }
+            val room = d.jGet("room")
+            if (room == null) item {
+                SettingCard("Sala privada (2 a 4 jugadores)", "Cada uno corre con su coche activo (${d.jStr("activeCar").ifEmpty { "ninguno" }}). Crea una sala en el circuito elegido arriba y pasa el código.") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Vueltas: $laps", Modifier.weight(1f))
+                        OutlinedButton(onClick = { if (laps > 2) laps-- }) { Text("−") }
+                        Spacer(Modifier.width(6.dp))
+                        OutlinedButton(onClick = { if (laps < 20) laps++ }) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { act("roomCreate", track.replace(Regex("_nm$"), ""), laps) }) { Text("Crear sala") }
+                        OutlinedButton(onClick = { joinDlg = true }) { Text("Unirme con código") }
+                    }
+                }
+            } else item {
+                PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Sala " + room.jStr("code"), fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 30.sp)
+                        if (room.jStr("track").isNotEmpty()) Text(room.jStr("track") + " · ${room.jInt("laps")} vueltas", fontSize = 13.sp)
+                        room.jArr("players").forEach { p -> Text("🏎️ " + p.jStr("name") + " · " + p.jStr("car") + if (p.jStr("lane").isNotEmpty()) " · " + p.jStr("lane") else "", fontSize = 13.sp) }
+                        Text(if (room.jBool("host")) "Cuando estéis todos, pulsa Empezar: todos salís a la vez con semáforo." else "Esperando a que quien creó la sala dé la salida…", fontSize = 12.sp, color = Pit.Fog)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (room.jBool("host")) Button(onClick = { act("roomStart") }) { Text("Empezar") }
+                            OutlinedButton(onClick = { act("roomLeave") }) { Text("Salir de la sala") }
+                        }
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+    if (restoreDlg) {
+        var code by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { restoreDlg = false },
+            title = { Text("Recuperar partida") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pega tu código de recuperación (empieza por SR1-). La partida de este móvil se sustituirá por la de la nube.", fontSize = 13.sp)
+                    OutlinedTextField(code, { code = it.trim() }, singleLine = true, label = { Text("Código") })
+                }
+            },
+            confirmButton = { Button(onClick = { restoreDlg = false; act("restore", code) }, enabled = code.startsWith("SR1-")) { Text("Recuperar") } },
+            dismissButton = { TextButton(onClick = { restoreDlg = false }) { Text("Cancelar") } },
+        )
+    }
+    if (joinDlg) {
+        var code by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { joinDlg = false },
+            title = { Text("Unirme a una sala") },
+            text = { OutlinedTextField(code, { code = it.uppercase().filter { c -> c.isLetter() }.take(4) }, singleLine = true, label = { Text("Código de 4 letras") }) },
+            confirmButton = { Button(onClick = { joinDlg = false; act("roomJoin", code) }, enabled = code.length == 4) { Text("Entrar") } },
+            dismissButton = { TextButton(onClick = { joinDlg = false }) { Text("Cancelar") } },
+        )
+    }
+    if (trackDlg) {
+        val list = rpc.data?.jArr("tracks").orEmpty()
+        AlertDialog(
+            onDismissRequest = { trackDlg = false },
+            title = { Text("Circuito") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(list, key = { it.jStr("id") }) { t ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { track = t.jStr("id"); trackName = t.jStr("name"); trackDlg = false }.padding(vertical = 9.dp, horizontal = 6.dp)) {
+                            Text(t.jStr("name"), Modifier.weight(1f), fontSize = 14.sp)
+                            if (t.jStr("mine").isNotEmpty()) Text(t.jStr("mine"), fontSize = 12.sp, color = Pit.Gold)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { trackDlg = false }) { Text("Cerrar") } },
+        )
+    }
+}

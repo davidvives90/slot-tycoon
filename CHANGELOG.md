@@ -2,6 +2,32 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.2.0] - 2026-12-15
+### Online (nueva pantalla 🌍)
+- **Cuenta online** con el nombre de tu piloto, sin correo ni contraseña:
+  - Un código de recuperación privado (SR1-…) te deja seguir la partida en otro móvil.
+- **Guardado en la nube**:
+  - La partida se sube sola tras cada carrera (como mucho cada 2 minutos) y también con «Guardar ahora».
+  - Se recupera con el código.
+- **Rankings mundiales** por circuito y carril, con filtro de clase. De cada jugador se guarda su mejor vuelta con:
+  - coche, clase y carril
+  - reglajes (neumático, imán, desarrollo) y mejoras
+  - fecha y nivel del piloto
+- **Tus vueltas se suben solas** cuando mejoras tu marca con un coche y un carril, en entrenamiento, clasificación, carrera y reto diario.
+  - Las de entrenamiento llevan su sombra.
+  - Al subir, el juego te dice tu puesto mundial.
+- **Mis puestos**: tu posición en cada circuito y carril.
+- **Sombras en entrenamiento**: un botón alterna entre:
+  - tu mejor sombra con este coche
+  - tu mejor sombra total
+  - la sombra del récord mundial del circuito y carril
+  - sin sombra
+- **Desde el ranking** puedes correr contra la sombra de cualquier jugador.
+- **Carreras en directo** de 2 a 4 jugadores:
+  - Sala privada con código de 4 letras y salida sincronizada con semáforo.
+  - Cada uno corre con su coche y ve los de los demás en tiempo real.
+- **Servidor**: Supabase. La app pide permiso de Internet por primera vez; sin conexión, el juego funciona igual.
+
 ## [6.1.0] - 2026-12-15
 ### Resistencia (nueva copa 🌙)
 - **Tres carreras de «24 horas» reducidas**: Turismos (5 min reales), GT (7 min) y Prototipos (8 min).

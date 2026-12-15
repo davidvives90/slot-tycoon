@@ -300,7 +300,7 @@ nativeChampAction = function (a, id) {
 };
 
 // ===== Todo nativo (v4.4): API única para las pantallas Compose =====
-['home', 'practice', 'quick', 'settings', 'team', 'ach', 'gallery', 'daily', 'sponsor', 'quali', 'final', 'custom', 'setup', 'pilot'].forEach(function (k) { NATIVE_SCREENS[k] = 1; });
+['home', 'practice', 'quick', 'settings', 'team', 'ach', 'gallery', 'daily', 'sponsor', 'quali', 'final', 'custom', 'setup', 'pilot', 'online'].forEach(function (k) { NATIVE_SCREENS[k] = 1; });
 window.NATIVE_ON = false; // lo pone la app: true mientras hay una pantalla nativa encima
 if (NATIVE) {
   // mensajes del juego: si hay pantalla nativa encima, los muestra la app
@@ -322,7 +322,7 @@ var NATIVE_API = {
   home: function () {
     var cur = S.current && champById(S.current.champ);
     return { money: S.money, car: carBrief(S.active), season: S.season || 1, titles: CHAMPS.filter(function (c) { return S.results[c.id] === 1; }).length, totalChamps: CHAMPS.length,
-      races: S.races || 0, earned: S.earned || 0, pilotLvl: pilot().lvl, pilotPts: pilot().pts, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
+      races: S.races || 0, earned: S.earned || 0, online: netOn(), pilotLvl: pilot().lvl, pilotPts: pilot().pts, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
       notice: S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
       canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null };
   },
@@ -401,6 +401,8 @@ var NATIVE_API = {
     return '';
   },
   pilot: function () { return nativePilot(); },
+  online: function () { return nativeOnline(); },
+  onlineAction: function (a, x, y, z) { return nativeOnlineAction(a, x, y, z); },
   pilotAction: function (a, x, y) { return nativePilotAction(a, x, y); },
   ach: function () { return ACH.map(function (a) { return { id: a.id, name: a.name, desc: a.desc, reward: a.r, got: !!S.ach[a.id] }; }); },
   gallery: function () { return loadPhotos().map(function (p, i) { return { i: i, d: p.d, n: p.n, t: p.t }; }); },

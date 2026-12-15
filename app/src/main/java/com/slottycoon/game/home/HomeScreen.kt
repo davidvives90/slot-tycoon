@@ -108,6 +108,7 @@ fun HomeRoute() {
             Tile("🏪", "Concesionario", "") { go("dealer") },
             Tile("📅", "Reto del día", if (d.jBool("dailyDone")) "Hecho ✓" else "") { go("daily") },
             Tile("🧑‍🚀", "Piloto", if (d.jInt("pilotPts") > 0) "${d.jInt("pilotPts")} punto(s) por repartir" else "Nivel ${d.jInt("pilotLvl")}") { go("pilot") },
+            Tile("🌍", "Online", if (d.jBool("online")) "Rankings y salas" else "Crea tu cuenta") { go("online") },
             Tile("🤝", "Equipo", "") { go("team") },
             Tile("🏆", "Logros", "") { go("ach") },
             Tile("📸", "Fotos", "") { go("gallery") },

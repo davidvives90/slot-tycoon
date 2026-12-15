@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Online: rankings, sombras, guardado en la nube y carreras en directo (v6.2) -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Solo para guardar fotos en la galería en Android 9 o anterior -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

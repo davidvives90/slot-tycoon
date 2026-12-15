@@ -400,3 +400,6 @@ body.lefty #race.vtrig #pitPanel{left:auto;right:12px}
 #btnFF{position:absolute;z-index:5;display:none;align-items:center;justify-content:center;right:136px;bottom:calc(160px + env(safe-area-inset-bottom));width:70px;height:54px;border-radius:14px;border:2px solid #fff;background:rgba(12,24,40,.82);color:#fff;font:800 16px system-ui,sans-serif}
 #race.vtrig #btnFF{right:auto;left:150px;bottom:calc(22px + env(safe-area-inset-bottom))}
 body.lefty #race.vtrig #btnFF{left:auto;right:150px}
+
+/* selector de sombra en entrenamiento */
+#btnGhost{position:absolute;left:8px;top:calc(var(--hudH,150px) + 8px);z-index:5;max-width:62%;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.7);background:rgba(12,24,40,.72);color:#fff;font:700 12px system-ui,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
