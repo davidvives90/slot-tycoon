@@ -351,8 +351,13 @@ fun PilotRoute() {
                         LinearProgressIndicator(progress = { (d.jDbl("xp") / d.jDbl("xpNext").coerceAtLeast(1.0)).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Gold)
                         Text("Reputación: abre contratos con equipos mejores", fontSize = 12.sp, color = Pit.Fog)
                         LinearProgressIndicator(progress = { (d.jDbl("rep") / 100.0).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Red)
-                        val st = d.jGet("stats")
-                        Text("${st.jInt("races")} carreras · ${st.jInt("wins")} victorias · ${st.jInt("podiums")} podios · ${st.jInt("titles")} títulos", fontSize = 13.sp)
+                        val f = d.jGet("extra").jGet("ficha")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Carreras" to "races", "Victorias" to "wins", "Podios" to "podiums", "Títulos" to "titles", "Poles" to "poles", "V. rápidas" to "fl", "24 horas" to "endWins", "Relevos" to "relays").forEach { (l, k) ->
+                                Column { Text("${f.jInt(k)}", fontWeight = FontWeight.Black, fontSize = 18.sp); Text(l, fontSize = 11.sp, color = Pit.Fog) }
+                            }
+                        }
+                        if (f.jStr("classes").isNotEmpty()) Text("Campeón en: " + f.jStr("classes"), fontSize = 12.sp, color = Pit.Fog)
                     }
                 }
             }
@@ -436,6 +441,57 @@ fun PilotRoute() {
                                     Text("Carreras " + n.jStr("races"), fontSize = 12.sp)
                                     Text("Campeonatos " + n.jStr("champs"), fontSize = 11.sp, color = Pit.Fog)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+            // hitos
+            val ex = d.jGet("extra")
+            val hitos = ex.jArr("hitos")
+            item { SectionTitle("Hitos · ${hitos.count { it.jBool("done") }}/${hitos.size}") }
+            items(hitos, key = { "h" + it.jStr("name") }) { h ->
+                PitCard(Modifier.fillMaxWidth(), accent = if (h.jBool("done")) Color(0xFF12A150) else Color(0xFFD3DDE8)) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text((if (h.jBool("done")) "🏅 " else "") + h.jStr("name"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(h.jStr("reward"), fontSize = 12.sp, color = Pit.Gold)
+                        }
+                        Text(h.jStr("desc") + " · ${h.jInt("cur")}/${h.jInt("goal")}", fontSize = 12.sp, color = Pit.Fog)
+                        if (!h.jBool("done")) LinearProgressIndicator(progress = { (h.jDbl("cur") / h.jDbl("goal").coerceAtLeast(1.0)).toFloat() }, Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)), color = Pit.Gold)
+                    }
+                }
+            }
+            // palmarés
+            val pal = ex.jArr("palmares")
+            item { SectionTitle("Palmarés") }
+            if (pal.isEmpty()) item { Text("Aún sin podios en campeonatos. ¡A por el primero!", fontSize = 13.sp, color = Pit.Fog) }
+            else item {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        pal.forEach { x ->
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Text(x.jStr("text"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(x.jStr("sub"), fontSize = 11.sp, color = Pit.Fog)
+                            }
+                        }
+                    }
+                }
+            }
+            // récords
+            val recs = ex.jArr("records")
+            item { SectionTitle("Récords por circuito") }
+            if (recs.isEmpty()) item { Text("Marca tu primera vuelta para tener un récord.", fontSize = 13.sp, color = Pit.Fog) }
+            else item {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        recs.forEach { x ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(x.jStr("track"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text(listOf(x.jStr("car"), x.jStr("lane")).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 11.sp, color = Pit.Fog)
+                                }
+                                Text(x.jStr("time"), fontWeight = FontWeight.Black, fontSize = 15.sp)
                             }
                         }
                     }

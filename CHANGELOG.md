@@ -2,6 +2,26 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.1.0] - 2026-12-15
+### Resistencia (nueva copa 🌙)
+- **Tres carreras de «24 horas» reducidas**: Turismos (5 min reales), GT (7 min) y Prototipos (8 min).
+- **Reloj de carrera**: empieza a las 15:00, se pone el sol, llega la noche y vuelve a amanecer. La luz 3D cambia sola (cielo, sol, sombras, farolas y faros).
+- **Lluvia variable**: uno o dos chaparrones por carrera. El asfalto brilla mojado y el agarre baja.
+- **Neumáticos**:
+  - Los de seco pierden un 22 % de agarre con lluvia.
+  - Los de lluvia van algo peor en seco y se gastan mucho más.
+  - Se eligen en boxes con el panel que aparece al pulsar BOXES. Los rivales también cambian según el tiempo.
+- **Relevos**:
+  - Cada turno al volante tiene un máximo (un 36 % de la carrera). Si te pasas: +5 s cada 20 s.
+  - En boxes marca «Relevo» y tu compañero de equipo (o un piloto reserva) conduce tu coche. Puedes acelerar el tiempo ×2 o ×4.
+  - Para volver al volante pulsa 🔁 VOLANTE: entra en boxes y te devuelve el coche.
+
+### Piloto
+- **Ficha ampliada**: poles, vueltas rápidas, 24 horas ganadas, relevos y las categorías en las que eres campeón.
+- **22 hitos con recompensa**: carreras, victorias, podios, títulos, poles, vueltas rápidas, 24 horas, relevos, némesis, récords, nivel y reputación.
+- **Palmarés** con todos tus podios de campeonato.
+- **Récords por circuito**: cada uno con el coche y el carril con los que se hizo.
+
 ## [6.0.1] - 2026-12-15
 ### Carrera
 - **Salida pro** (Ajustes):

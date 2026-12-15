@@ -114,7 +114,8 @@ function careerChampEnd(c, myPos, cur) {
   var tier = CLASS_ORDER.indexOf(champCls(c)) / (CLASS_ORDER.length - 1);
   var rg = myPos === 1 ? 10 + 6 * tier : myPos <= 3 ? 5 + 3 * tier : myPos <= n / 2 ? 2 : 0;
   if (rg) { addRep(Math.round(rg)); notes.push('⭐ +' + Math.round(rg) + ' de reputación (ahora ' + p.rep + ')'); }
-  if (myPos === 1) p.titles++;
+  if (myPos === 1) { p.titles++; p.clsWins = p.clsWins || {}; p.clsWins[champCls(c)] = 1; }
+  if (myPos <= 3) { p.pal = p.pal || []; p.pal.unshift({ n: c.name, s: S.season || 1, pos: myPos, car: CARS[cur.car].name, cls: CLASSES[champCls(c)].name }); }
   var xp = myPos === 1 ? 200 : myPos <= 3 ? 110 : 50, ups = addXP(xp);
   notes.push('📈 +' + xp + ' XP de campeonato' + (ups ? ' · ¡Nivel ' + p.lvl + '! +' + ups + ' punto' + (ups > 1 ? 's' : '') + ' de habilidad' : ''));
   var k = S.career.contract;
@@ -130,6 +131,7 @@ function careerChampEnd(c, myPos, cur) {
     if (myPos < nemPos) { rec.w++; addXP(60); notes.push('⚔️ Has quedado por delante de tu némesis ' + nm.name + ' (' + rec.w + '–' + rec.l + ' en campeonatos): +60 XP'); }
     else { rec.l++; notes.push('⚔️ ' + nm.name + ' te ha ganado este campeonato (' + rec.w + '–' + rec.l + ')'); }
   }
+  notes = notes.concat(checkHitos());
   save();
   return notes;
 }
@@ -173,7 +175,7 @@ function nativePilot() {
     contract: k ? { team: t.name, c1: t.c1, c2: t.c2, cls: CLASSES[k.cls].name, car: CARS[k.car].name, salary: k.salary, bonus: k.bonus, goal: k.goal, done: k.done, races: k.races, earned: k.earned, inUse: !!(S.current && S.current.car === k.car) } : null,
     offers: teamOffers(),
     nemeses: CLASS_ORDER.map(function (cls) { var nm = NEMESES[cls], h = h2hOf(nm.name), rc = S.nemesis[cls] || { w: 0, l: 0 }; return { cls: CLASSES[cls].name, name: nm.name, style: TRAITS[nm.trait].label, races: h.w + '–' + h.l, champs: rc.w + '–' + rc.l }; }),
-    money: S.money
+    money: S.money, extra: pilotExtra()
   };
 }
 function nativePilotAction(a, x, y) {
@@ -198,3 +200,55 @@ SCREENS.pilot = function scrPilot(root) {
   root.querySelectorAll('[data-sk]').forEach(function (b) { b.onclick = function () { nativePilotAction('skill', b.dataset.sk); rerender(scrPilot, root); }; });
   root.querySelectorAll('[data-sign]').forEach(function (b) { b.onclick = function () { toast(nativePilotAction('sign', b.dataset.sign)); rerender(scrPilot, root); }; });
 };
+
+// ---------- hitos del piloto: retos con recompensa ----------
+function nemWins() { var n = 0; for (var k in (S.nemesis || {})) n += S.nemesis[k].w; return n; }
+var HITOS = [
+  { id: 'r10', name: 'Primeros pasos', desc: 'Corre 10 carreras', goal: 10, val: function (p) { return p.races; }, xp: 100 },
+  { id: 'r50', name: 'Habitual del circuito', desc: 'Corre 50 carreras', goal: 50, val: function (p) { return p.races; }, xp: 300 },
+  { id: 'r150', name: 'Piloto de oficio', desc: 'Corre 150 carreras', goal: 150, val: function (p) { return p.races; }, xp: 800 },
+  { id: 'w1', name: 'Primera victoria', desc: 'Gana una carrera', goal: 1, val: function (p) { return p.wins; }, xp: 80 },
+  { id: 'w10', name: 'Ganador', desc: 'Gana 10 carreras', goal: 10, val: function (p) { return p.wins; }, xp: 300 },
+  { id: 'w50', name: 'Leyenda', desc: 'Gana 50 carreras', goal: 50, val: function (p) { return p.wins; }, xp: 900 },
+  { id: 'p10', name: 'Habitual del podio', desc: 'Sube 10 veces al podio', goal: 10, val: function (p) { return p.podiums; }, xp: 150 },
+  { id: 'p50', name: 'Coleccionista de trofeos', desc: 'Sube 50 veces al podio', goal: 50, val: function (p) { return p.podiums; }, xp: 500 },
+  { id: 't1', name: 'Campeón', desc: 'Gana un campeonato', goal: 1, val: function (p) { return p.titles; }, xp: 200 },
+  { id: 't5', name: 'Pentacampeón', desc: 'Gana 5 campeonatos', goal: 5, val: function (p) { return p.titles; }, xp: 600 },
+  { id: 't15', name: 'Dinastía', desc: 'Gana 15 campeonatos', goal: 15, val: function (p) { return p.titles; }, xp: 1500 },
+  { id: 'cls3', name: 'Todoterreno', desc: 'Gana campeonatos de 3 categorías', goal: 3, val: function (p) { return Object.keys(p.clsWins || {}).length; }, xp: 300 },
+  { id: 'cls9', name: 'Maestro de todas las clases', desc: 'Gana campeonatos de las 9 categorías', goal: 9, val: function (p) { return Object.keys(p.clsWins || {}).length; }, xp: 1500 },
+  { id: 'pole5', name: 'Rey del sábado', desc: 'Consigue 5 poles', goal: 5, val: function (p) { return p.poles || 0; }, xp: 150 },
+  { id: 'pole25', name: 'Especialista en clasificación', desc: 'Consigue 25 poles', goal: 25, val: function (p) { return p.poles || 0; }, xp: 500 },
+  { id: 'fl10', name: 'Cronómetro', desc: 'Haz 10 vueltas rápidas en carrera', goal: 10, val: function (p) { return p.fl || 0; }, xp: 200 },
+  { id: 'end1', name: 'Rey de la noche', desc: 'Gana una carrera de 24 horas', goal: 1, val: function (p) { return p.endWins || 0; }, xp: 400 },
+  { id: 'rel10', name: 'Trabajo en equipo', desc: 'Haz 10 relevos', goal: 10, val: function (p) { return p.relays || 0; }, xp: 200 },
+  { id: 'nem5', name: 'Azote de némesis', desc: 'Queda por delante de tus némesis en 5 campeonatos', goal: 5, val: function () { return nemWins(); }, xp: 400 },
+  { id: 'rec10', name: 'Cazarrécords', desc: 'Ten récord de vuelta en 10 circuitos', goal: 10, val: function () { return Object.keys(S.records || {}).length; }, xp: 200 },
+  { id: 'lvl10', name: 'Piloto curtido', desc: 'Llega al nivel 10 (premio: 8.000 €)', goal: 10, val: function (p) { return p.lvl; }, money: 8000 },
+  { id: 'rep100', name: 'Estrella', desc: 'Llega a 100 de reputación (premio: 25.000 €)', goal: 100, val: function (p) { return p.rep; }, money: 25000 }
+];
+function checkHitos() {
+  var p = pilot(), notes = []; p.hitos = p.hitos || {};
+  for (var pass = 0; pass < 3; pass++) HITOS.forEach(function (h) {
+    if (p.hitos[h.id] || h.val(p) < h.goal) return;
+    p.hitos[h.id] = Date.now();
+    if (h.xp) addXP(h.xp); if (h.money) { S.money += h.money; S.earned += h.money; }
+    notes.push('🏅 Hito: ' + h.name + (h.xp ? ' (+' + h.xp + ' XP)' : ' (+' + fmt(h.money) + ')'));
+  });
+  if (notes.length) save();
+  return notes;
+}
+function pilotExtra() {
+  var p = pilot(), rec = [];
+  for (var tid in (S.records || {})) {
+    var info = (S.recInfo || {})[tid], t = (typeof getTrack === 'function') ? TRACKS.filter(function (x) { return x.id === tid.split('@')[0]; })[0] : null;
+    rec.push({ track: (t ? t.name : tid) + (tid.indexOf('@') > 0 ? ' ×' + tid.split('@')[1] : ''), time: fmtT(S.records[tid]), car: info ? CARS[info.car].name : '', lane: info && LANE_NAMES[info.lane] ? LANE_NAMES[info.lane] : '' });
+  }
+  rec.sort(function (a, b) { return a.track < b.track ? -1 : 1; });
+  return {
+    ficha: { races: p.races, wins: p.wins, podiums: p.podiums, titles: p.titles, poles: p.poles || 0, fl: p.fl || 0, endWins: p.endWins || 0, relays: p.relays || 0, classes: Object.keys(p.clsWins || {}).map(function (k) { return CLASSES[k].name; }).join(', ') },
+    hitos: HITOS.map(function (h) { var v = h.val(p); return { name: h.name, desc: h.desc, cur: Math.min(v, h.goal), goal: h.goal, done: !!(p.hitos || {})[h.id], reward: h.xp ? '+' + h.xp + ' XP' : '+' + fmt(h.money) }; }),
+    palmares: (p.pal || []).slice(0, 40).map(function (x) { return { text: (x.pos === 1 ? '🥇 ' : x.pos === 2 ? '🥈 ' : '🥉 ') + x.n, sub: 'Temporada ' + x.s + ' · ' + x.car + ' · ' + x.cls }; }),
+    records: rec
+  };
+}

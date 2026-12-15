@@ -390,3 +390,13 @@ body.lefty #race.vtrig #fps{left:auto;right:8px}
 #race.vtrig #tRail{bottom:40px}
 
 .lights i.go{background:radial-gradient(#b9ffc0,#00c853);box-shadow:0 0 16px #00e676}
+
+/* resistencia: panel de neumático/relevo encima de BOXES y avance rápido mientras conduce el compañero */
+#pitPanel{position:absolute;z-index:5;display:none;flex-direction:column;gap:6px;right:10px;bottom:calc(222px + env(safe-area-inset-bottom))}
+#pitPanel button{min-width:118px;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:rgba(12,24,40,.82);color:#fff;font:700 13px system-ui,sans-serif;text-align:left}
+#pitPanel button.on{background:#ffb300;color:#2b1d00;border-color:#fff}
+#race.vtrig #pitPanel{right:auto;left:12px;bottom:calc(126px + env(safe-area-inset-bottom))}
+body.lefty #race.vtrig #pitPanel{left:auto;right:12px}
+#btnFF{position:absolute;z-index:5;display:none;align-items:center;justify-content:center;right:136px;bottom:calc(160px + env(safe-area-inset-bottom));width:70px;height:54px;border-radius:14px;border:2px solid #fff;background:rgba(12,24,40,.82);color:#fff;font:800 16px system-ui,sans-serif}
+#race.vtrig #btnFF{right:auto;left:150px;bottom:calc(22px + env(safe-area-inset-bottom))}
+body.lefty #race.vtrig #btnFF{left:auto;right:150px}

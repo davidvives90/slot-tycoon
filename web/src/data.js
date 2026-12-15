@@ -339,6 +339,10 @@ var CHAMPS = [
   { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan@1.48', 'safari@1.54', 'nieve@1.85', 'salto@1.62'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
   { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.42', 'trioval@2.72', 'autodromo@2.75', 'monza@2.17', 'pasillo@2.15'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
   { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.48'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
+  // ----- Resistencia (v6.1): «24 horas» reducidas con noche, lluvia variable, neumáticos y relevos -----
+  { id: 'end_tur', cup: 'end', endur: true, name: '12 Horas de Turismos (5 min)', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['autodromo@1.67'], laps: 999, timed: 300, tank: 5, lvl: 0.55, skill: 0.94, prize: 6000, bonus: 9000 },
+  { id: 'end_gt', cup: 'end', endur: true, name: '24 Horas GT (7 min)', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['autodromo@2.75'], laps: 999, timed: 420, tank: 5, lvl: 0.7, skill: 0.96, prize: 30000, bonus: 45000 },
+  { id: 'end_pro', cup: 'end', endur: true, name: '24 Horas de Prototipos (8 min)', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['monza@2.98'], laps: 999, timed: 480, tank: 6, lvl: 0.75, skill: 0.97, prize: 60000, bonus: 90000 },
   // ----- Digital (Advance): 8 coches, 2 carriles, cambios de carril -----
   { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin', 'd_sierra@0.75', 'd_ciudad@0.65', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
   { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra@1.23', 'd_costa@1.40', 'd_gran@1.29', 'd_ciudad@1.14'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },

@@ -1218,7 +1218,8 @@ function setup3D(track, W, H, dpr, opts) {
   var env = buildEnvironment(scene, track, T, rnd, bb, m);
   if (tod === 'night' && env.tufts) env.tufts.visible = false; // de noche las matas solo serían manchas oscuras
   // farolas encendidas de noche
-  if (tod === 'night') env.lamps.slice(0, 6).forEach(function (l) { var pl = new THREE.PointLight('#ffe6b0', 0.6, 1.6, 2); pl.position.set(l.position.x, 0.27, l.position.z); scene.add(pl); });
+  var lampPL = [];
+  if (tod === 'night' || opts.dyn) env.lamps.slice(0, 6).forEach(function (l) { var pl = new THREE.PointLight('#ffe6b0', tod === 'night' ? 0.6 : 0, 1.6, 2); pl.position.set(l.position.x, 0.27, l.position.z); scene.add(pl); lampPL.push(pl); });
   // cámara: teleobjetivo, alta e inclinada (aspecto de maqueta)
   var camera = new THREE.PerspectiveCamera(24, W / H, 0.03, 60);
   var longX = (bb[2] - bb[0]) > (bb[3] - bb[1]);
@@ -1250,7 +1251,7 @@ function setup3D(track, W, H, dpr, opts) {
   var postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
   G3 = { renderer: renderer, scene: scene, camera: camera, rt: rt, post: post, postScene: postScene, postCam: postCam, cars: {}, ghost: null, lights: lightsM,
-    tufts: env.tufts, az: az, azRace: azRace, center: new THREE.Vector3(cx, 0, -cy), span: span, W: W, H: H, tgt: null, tod: tod, canvas: canvas, sun: sun, envRT: envRT, pm: pm };
+    tufts: env.tufts, tuftsOn: !!(env.tufts && env.tufts.visible), hemi: hemi, asph: asphalt, lampPL: lampPL, az: az, azRace: azRace, center: new THREE.Vector3(cx, 0, -cy), span: span, W: W, H: H, tgt: null, tod: tod, canvas: canvas, sun: sun, envRT: envRT, pm: pm };
   return G3;
 }
 function dispose3D() {

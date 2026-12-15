@@ -397,6 +397,16 @@ body.lefty #race.vtrig #fps{left:auto;right:8px}
 #race.vtrig #tRail{bottom:40px}
 
 .lights i.go{background:radial-gradient(#b9ffc0,#00c853);box-shadow:0 0 16px #00e676}
+
+/* resistencia: panel de neumático/relevo encima de BOXES y avance rápido mientras conduce el compañero */
+#pitPanel{position:absolute;z-index:5;display:none;flex-direction:column;gap:6px;right:10px;bottom:calc(222px + env(safe-area-inset-bottom))}
+#pitPanel button{min-width:118px;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:rgba(12,24,40,.82);color:#fff;font:700 13px system-ui,sans-serif;text-align:left}
+#pitPanel button.on{background:#ffb300;color:#2b1d00;border-color:#fff}
+#race.vtrig #pitPanel{right:auto;left:12px;bottom:calc(126px + env(safe-area-inset-bottom))}
+body.lefty #race.vtrig #pitPanel{left:auto;right:12px}
+#btnFF{position:absolute;z-index:5;display:none;align-items:center;justify-content:center;right:136px;bottom:calc(160px + env(safe-area-inset-bottom));width:70px;height:54px;border-radius:14px;border:2px solid #fff;background:rgba(12,24,40,.82);color:#fff;font:800 16px system-ui,sans-serif}
+#race.vtrig #btnFF{right:auto;left:150px;bottom:calc(22px + env(safe-area-inset-bottom))}
+body.lefty #race.vtrig #btnFF{left:auto;right:150px}
 </style>
 </head>
 <body>
@@ -424,6 +434,8 @@ body.lefty #race.vtrig #fps{left:auto;right:8px}
   <div id="tut"></div>
   <div id="replayBar"><span>● REPETICIÓN</span><button class="btn small ghost" id="btnPhoto">📸</button><button class="btn small" id="btnSkip">Saltar ›</button></div>
   <div id="photoFlash"></div>
+  <div id="pitPanel"><button data-ty="S">☀ Seco</button><button data-ty="W">🌧 Lluvia</button><button data-sw>🔁 Relevo</button></div>
+  <button id="btnFF">⏩ x1</button>
   <button id="btnPit"><b>🔧 BOXES</b><span id="pitTxt"></span></button>
   <div id="trigger">
     <div class="glabel">CARGA EN CURVA <div class="gbar"><i id="gload"></i></div><span id="hCar"></span></div>
@@ -777,6 +789,10 @@ var CHAMPS = [
   { id: 'ral_sm', cup: 'ral', name: 'Rally Sin Imán', cls: 'RAL', noMag: true, req: 'wrc', fee: 5000, tracks: ['tobogan@1.48', 'safari@1.54', 'nieve@1.85', 'salto@1.62'], laps: 6, lvl: 0.75, skill: 0.96, prize: 6500, bonus: 22000 },
   { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.42', 'trioval@2.72', 'autodromo@2.75', 'monza@2.17', 'pasillo@2.15'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
   { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.48'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
+  // ----- Resistencia (v6.1): «24 horas» reducidas con noche, lluvia variable, neumáticos y relevos -----
+  { id: 'end_tur', cup: 'end', endur: true, name: '12 Horas de Turismos (5 min)', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['autodromo@1.67'], laps: 999, timed: 300, tank: 5, lvl: 0.55, skill: 0.94, prize: 6000, bonus: 9000 },
+  { id: 'end_gt', cup: 'end', endur: true, name: '24 Horas GT (7 min)', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['autodromo@2.75'], laps: 999, timed: 420, tank: 5, lvl: 0.7, skill: 0.96, prize: 30000, bonus: 45000 },
+  { id: 'end_pro', cup: 'end', endur: true, name: '24 Horas de Prototipos (8 min)', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['monza@2.98'], laps: 999, timed: 480, tank: 6, lvl: 0.75, skill: 0.97, prize: 60000, bonus: 90000 },
   // ----- Digital (Advance): 8 coches, 2 carriles, cambios de carril -----
   { id: 'dig_cla', cup: 'dig', digital: true, name: 'Digital Clásicos', cls: 'CLA', req: 'ini', fee: 300, tracks: ['d_serpentin', 'd_sierra@0.75', 'd_ciudad@0.65', 'd_ocho'], laps: 7, lvl: 0.4, skill: 0.92, prize: 900, bonus: 3200 },
   { id: 'dig_tur', cup: 'dig', digital: true, name: 'Digital Turismos', cls: 'TUR', req: 'tcr', fee: 1100, tracks: ['d_sierra@1.23', 'd_costa@1.40', 'd_gran@1.29', 'd_ciudad@1.14'], laps: 8, lvl: 0.55, skill: 0.94, prize: 2800, bonus: 9500 },
@@ -1231,7 +1247,7 @@ function stepRacer(r, track, dt, t, rnd) {
   }
   var st = r.st;
   var thr = r.throttle;
-  if (!r.isPlayer && r.profile) {
+  if ((!r.isPlayer || r.aiDrive) && r.profile) {
     var pi = r.idx, n = L.n;
     var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]) * Math.sqrt(racerGrip(r) / st.grip); // con neumático gastado o daños, va más despacio
     // la IA apura en las curvas: cuanto más rápido el coche y más nivel, más entra cruzada; si se pasa, se sale
@@ -1258,7 +1274,7 @@ function stepRacer(r, track, dt, t, rnd) {
         var pc = track.pit[0] + 6, d = ((pc - pi + n) % n) * SIM_DS;
         if (pi >= track.pit[0] && pi <= track.pit[1]) tgt = 0;
         else tgt = Math.min(tgt, Math.max(0.12, st.kBrake * 0.8 * d));
-        if (r.pitting && (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && r.dmg < 0.02 && r.wearAdd < 0.06) { r.pitPlan = false; }
+        if (r.pitting && (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && r.dmg < 0.02 && r.wearAdd < 0.06 && !(r.tyreWant && r.tyreWant !== r.tyreType) && !r.swapWant) { r.pitPlan = false; r.tyreWant = null; }
       }
     }
     if (r.followCap != null) tgt = Math.min(tgt, r.followCap);
@@ -1335,11 +1351,14 @@ function stepRacer(r, track, dt, t, rnd) {
   // boxes: parado dentro del box se reposta y, en carreras largas, se repara y se cambian neumáticos
   var inBox = !r.finished && r.idx >= track.pit[0] && r.idx <= track.pit[1] && r.v < 0.04;
   var needFuel = r.fuelOn && r.fuel < r.tank, needFix = r.repairable && (r.dmg > 0.01 || r.wearAdd > 0.05);
-  if (inBox && (needFuel || needFix)) {
+  var needTyre = !!(r.tyreWant && r.tyreWant !== r.tyreType), needSwap = !!r.swapWant;
+  if (inBox && (needFuel || needFix || needTyre || needSwap)) {
     if (!r.pitting) { r.pitting = true; r.stops++; ev = 'pit'; }
     var pf = r.pitF || 1; // mecánicos: boxes más rápidos
     if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * pf * dt);
     if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * pf * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * pf * dt); }
+    if (needTyre) { r.tyreT = (r.tyreT || 0) + dt * pf; if (r.tyreT > 1.4) { r.tyreType = r.tyreWant; r.tyreWant = null; r.tyreT = 0; r.wearAdd = 0; } }
+    if (needSwap) { r.swapT = (r.swapT || 0) + dt; if (r.swapT > 2.2) { r.swapWant = false; r.swapT = 0; r.swapDone = true; } }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';
   r._lapped = lapped;
@@ -3697,7 +3716,8 @@ function setup3D(track, W, H, dpr, opts) {
   var env = buildEnvironment(scene, track, T, rnd, bb, m);
   if (tod === 'night' && env.tufts) env.tufts.visible = false; // de noche las matas solo serían manchas oscuras
   // farolas encendidas de noche
-  if (tod === 'night') env.lamps.slice(0, 6).forEach(function (l) { var pl = new THREE.PointLight('#ffe6b0', 0.6, 1.6, 2); pl.position.set(l.position.x, 0.27, l.position.z); scene.add(pl); });
+  var lampPL = [];
+  if (tod === 'night' || opts.dyn) env.lamps.slice(0, 6).forEach(function (l) { var pl = new THREE.PointLight('#ffe6b0', tod === 'night' ? 0.6 : 0, 1.6, 2); pl.position.set(l.position.x, 0.27, l.position.z); scene.add(pl); lampPL.push(pl); });
   // cámara: teleobjetivo, alta e inclinada (aspecto de maqueta)
   var camera = new THREE.PerspectiveCamera(24, W / H, 0.03, 60);
   var longX = (bb[2] - bb[0]) > (bb[3] - bb[1]);
@@ -3729,7 +3749,7 @@ function setup3D(track, W, H, dpr, opts) {
   var postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
   G3 = { renderer: renderer, scene: scene, camera: camera, rt: rt, post: post, postScene: postScene, postCam: postCam, cars: {}, ghost: null, lights: lightsM,
-    tufts: env.tufts, az: az, azRace: azRace, center: new THREE.Vector3(cx, 0, -cy), span: span, W: W, H: H, tgt: null, tod: tod, canvas: canvas, sun: sun, envRT: envRT, pm: pm };
+    tufts: env.tufts, tuftsOn: !!(env.tufts && env.tufts.visible), hemi: hemi, asph: asphalt, lampPL: lampPL, az: az, azRace: azRace, center: new THREE.Vector3(cx, 0, -cy), span: span, W: W, H: H, tgt: null, tod: tod, canvas: canvas, sun: sun, envRT: envRT, pm: pm };
   return G3;
 }
 function dispose3D() {
@@ -4819,7 +4839,7 @@ SCREENS.champs = function scrChamps(root) {
     mine.appendChild(d);
   });
   var list = root.querySelector('#list');
-  var CUPS = [[null, 'Temporada oficial'], ['dig', '🔀 Digital · 8 coches con cambio de carril'], ['vel', '🏎️ Copas de velocidad'], ['ral', '🌨️ Copas de rally'], ['tec', '🧩 Copas técnicas'], ['real', '🌍 Circuitos del mundo · Digital, 8 coches']];
+  var CUPS = [[null, 'Temporada oficial'], ['end', '🌙 Resistencia · 24 horas con relevos'], ['dig', '🔀 Digital · 8 coches con cambio de carril'], ['vel', '🏎️ Copas de velocidad'], ['ral', '🌨️ Copas de rally'], ['tec', '🧩 Copas técnicas'], ['real', '🌍 Circuitos del mundo · Digital, 8 coches']];
   list.previousElementSibling.style.display = 'none';
   CUPS.forEach(function (cp) {
     list.appendChild(el('<h3>' + cp[1] + '</h3>'));
@@ -4974,14 +4994,14 @@ function finishQuali(playerTime) {
     var lanesD = times.map(function () { return 0; }); order.forEach(function (e, k) { lanesD[e] = k % 2; });
     cur.quali = { times: times, order: order, lanes: lanesD, picking: true, grid: true };
     if (order[0] !== 0 || times[0]) cur.pts[order[0]] += 1;
-    if (order[0] === 0 && times[0]) checkAch('pole');
+    if (order[0] === 0 && times[0]) { checkAch('pole'); pilot().poles = (pilot().poles || 0) + 1; }
     save(); show('quali'); return;
   }
   // estimación de cada carril para cada rival
   var laneEst = cur.rivals.map(function (r) { return [0, 1, 2, 3].map(function (l) { return simLapTime(CARS[r.car], r.up, tr, l, r.skill, 2, rnd, null, c.noMag); }); });
   cur.quali = { times: times, order: order, lanes: [null, null, null, null], laneEst: laneEst, picking: true };
   if (order[0] !== 0 || times[0]) cur.pts[order[0]] += 1; // pole
-  if (order[0] === 0 && times[0]) checkAch('pole');
+  if (order[0] === 0 && times[0]) { checkAch('pole'); pilot().poles = (pilot().poles || 0) + 1; }
   save();
   show('quali');
 }
@@ -5431,7 +5451,8 @@ function startSession(mode, opt) {
   if (R.timed) racers.forEach(function (r) { var est = 0, L = track.lanes[r.lane]; for (var q = 0; q < L.n; q++) est += (L.s[q + 1] - L.s[q]) / Math.max(0.2, (r.profile || R.prof)[q]); r.raceLaps = Math.ceil(R.timed / est) + 1; });
   show('race');
   if (mode === 'race' && cur) applyRaceMods(cur);
-  setupRaceCanvas();
+  if (mode === 'race' && c && c.endur && R.timed) initEndur(c);
+  setupRaceCanvas(); bindEndurPanel();
   input.thr = 0; updateTrigger();
   $('hudLights').className = R.phase === 'lights' ? 'lights on' : 'lights'; $('hudLights').querySelectorAll('i').forEach(function (x) { x.className = ''; });
   $('pauseMenu').style.display = 'none'; $('replayBar').style.display = 'none';
@@ -5475,7 +5496,7 @@ function setupRaceCanvas() {
   LDPR = Math.min(DPR, 3000 / Math.max(LW, LH));
   // v5.0: maqueta en 3D (Three.js) si el móvil tiene WebGL; si no, el dibujo 2D de siempre
   R.is3d = false;
-  if (use3D()) { try { R.is3d = !!setup3D(R.track, CW, CH, DPR, { night: !!R.night, dusk: !!R.dusk, rain: !!R.rain, pit: pitAvailable() }); } catch (e) { console.warn('3D', e); dispose3D(); R.is3d = false; } }
+  if (use3D()) { try { R.is3d = !!setup3D(R.track, CW, CH, DPR, { night: !!R.night, dusk: !!R.dusk, rain: !!R.rain, pit: pitAvailable(), dyn: !!R.endur }); } catch (e) { console.warn('3D', e); dispose3D(); R.is3d = false; } }
   if (R.is3d) { try { preload3D(R.racers, R.ghost); } catch (e) { console.warn('preload', e); } }
   else dispose3D();
   if (R.is3d) { layer = null; R.upper = null; }
@@ -5497,7 +5518,7 @@ function setupRaceCanvas() {
 // espera a repostar/reparar y avisa para salir. El gatillo nunca puede superar la velocidad de entrada.
 function pitNeedsDone(r) {
   var L = R.track.lanes[r.lane], left = R.laps - r.lap - r.s / L.len;
-  return (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && (!r.repairable || (r.dmg < 0.02 && r.wearAdd < 0.06));
+  return (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && (!r.repairable || (r.dmg < 0.02 && r.wearAdd < 0.06)) && !(r.tyreWant && r.tyreWant !== r.tyreType) && !r.swapWant;
 }
 function pitPilot(r) {
   var tr = R.track, pi = r.idx, n = tr.lanes[r.lane].n, inZone = pi >= tr.pit[0] && pi <= tr.pit[1];
@@ -5524,7 +5545,7 @@ function frame(ts) {
   var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
   lastFrame = ts;
   if (R.phase === 'replay') { replayStep(dt); if (!R) return; requestAnimationFrame(frame); return; }
-  if (!R.paused) update(dt);
+  if (!R.paused) { update(dt); if (R && R.player.aiDrive && (R.ff || 1) > 1) for (var ffk = 1; ffk < R.ff && R; ffk++) update(dt); }
   if (!R) return;
   draw(dt);
   R.frames = (R.frames || 0) + 1;
@@ -5557,6 +5578,7 @@ function update(dt) {
     audioMotor(0, curveThr(input.thr) * 0.6, 0, 0, R.mode === 'race' ? 0.05 : 0);
     return;
   }
+  if (R.endur) endurTick(dt);
   if (S.proStart && R.goAt && !R.reactDone && curveThr(input.thr) > 0.12) { R.reactDone = true; if (!R.jumped) flash('⏱ Reacción ' + ((performance.now() - R.goAt) / 1000).toFixed(2) + ' s', false, 'g'); }
   var P0 = R.player; // habilidad «Salidas»: más empuje los primeros segundos
   if (P0 && P0.startBoost) { if (P0.kAcc0 == null) P0.kAcc0 = P0.st.kAcc; P0.st.kAcc = P0.kAcc0 * (R.t < 2.5 ? 1 + P0.startBoost : 1); }
@@ -5713,7 +5735,7 @@ function stepAll(h, silent) {
   if (R.track.digital) traffic(n);
   R.racers.forEach(function (r) {
     if (r.finished) { r.throttle = 0.25; }
-    else if (r.isPlayer) {
+    else if (r.isPlayer && !r.aiDrive) {
       r.throttle = curveThr(input.thr);
       if (S.assist >= 3 && !r.off) { // frenada automática
         var pf = playerProf(r.lane), Lp = R.track.lanes[r.lane], mn = 99, ah = Math.round((0.1 + r.v * 0.2) / SIM_DS);
@@ -5797,7 +5819,7 @@ function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
-  if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; save(); }
+  if (R.mode !== 'tutorial' && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
   if (rec) { flash('¡RÉCORD! ' + fmtT(lt)); sfx('record'); R.recordLap = lt; }
   else { flash('Vuelta ' + fmtT(lt), false, p.lapCol); sfx('lap'); }
   if (R.mode === 'race' && !R.timed && R.laps > 1 && !p.finished) {
@@ -5909,7 +5931,8 @@ function draw(dt) {
   // HUD
   var p = R.player, pos = positions(), myPos = pos.indexOf(p) + 1;
   $('hPos').innerHTML = R.mode === 'race' ? myPos + '<small>/' + R.racers.length + '</small>' : R.mode === 'quali' ? 'Q' : '—';
-  if (R.timed) { var rem = Math.max(0, R.timed - R.t); $('hLap').innerHTML = R.flagOut ? '🏁' : Math.floor(rem / 60) + ':' + ('0' + Math.floor(rem % 60)).slice(-2); }
+  if (R.endur) $('hLap').innerHTML = endurClock();
+  else if (R.timed) { var rem = Math.max(0, R.timed - R.t); $('hLap').innerHTML = R.flagOut ? '🏁' : Math.floor(rem / 60) + ':' + ('0' + Math.floor(rem % 60)).slice(-2); }
   else $('hLap').innerHTML = R.laps > 99 ? (p.lap + 1) : Math.min(R.laps, p.lap + 1) + '<small>/' + R.laps + '</small>';
   var fl = $('flag');
   if (R.sc > 0) { fl.className = 'sc'; fl.textContent = '🚨 COCHE DE SEGURIDAD · máx. 55 % · sin cambios'; }
@@ -5941,13 +5964,16 @@ function draw(dt) {
     var left = R.laps - p.lap - p.s / R.track.lanes[p.lane].len, need = p.fuel < left - 0.05;
     $('fuelFill').style.width = Math.max(0, p.fuel / R.tank * 100) + '%';
     $('fuelFill').style.background = p.fuel < 1 ? '#ff3d00' : p.fuel < 2 ? '#ffc400' : '#00e676';
+    if (R.endur) { $('fuelTxt').textContent = (p.pitting ? (p.swapWant ? 'RELEVO… ' : 'EN BOXES ') : '') + p.fuel.toFixed(1) + ' v. · ' + endurInfo(); } else
     $('fuelTxt').textContent = p.pitting ? 'REPOSTANDO ' + p.fuel.toFixed(1) + ' v.' : p.empty ? '¡SIN COMBUSTIBLE!' : p.fuel.toFixed(1) + ' v.' + (need && p.fuel < 1.6 && !p.wantPit ? ' · PULSA BOXES' : '');
     $('fuelBox').className = (need && p.fuel < 1.6) || p.empty ? 'warn' : p.pitting ? 'pit' : '';
   }
   if (pitAvailable()) {
     var bp = $('btnPit'), pn = R.track.lanes[p.lane].n, pd = ((R.track.pit[0] - p.idx + pn) % pn) * SIM_DS;
     bp.className = p.pitting ? 'doing' : p.wantPit ? 'armed' : (R.tank && p.fuel < 1.6 && p.fuel < R.laps - p.lap - 0.05) || p.dmg > 0.3 || p.wearAdd > 0.45 ? 'hint' : '';
-    $('pitTxt').textContent = p.pitting ? (p.wantPit ? 'En el box…' : 'Acelera') : p.wantPit ? 'Entrada en ' + pd.toFixed(1) + ' m' : 'Tocar para entrar';
+    if (p.aiDrive) { bp.className = 'armed'; bp.querySelector('b').textContent = '🔁 VOLANTE'; } else bp.querySelector('b').textContent = '🔧 BOXES';
+    endurPanel(); $('btnFF').style.display = p.aiDrive ? 'flex' : 'none'; $('btnFF').textContent = '⏩ x' + (R.ff || 1);
+    $('pitTxt').textContent = p.aiDrive ? (p.swapWant ? 'Entrando a boxes…' : 'Tocar para volver') : p.pitting ? (p.wantPit ? 'En el box…' : 'Acelera') : p.wantPit ? 'Entrada en ' + pd.toFixed(1) + ' m' : 'Tocar para entrar';
   }
   if (R.track.changers.length) {
     var bl = $('btnLane'); bl.className = p.wantChange ? 'armed' : p.changing ? 'doing' : '';
@@ -6122,7 +6148,9 @@ function endRace(abandon) {
   if (sal) { S.money += sal; S.earned += sal; extras = (extras || []).concat([{ label: 'Sueldo de ' + teamById(S.career.contract.team).name, amount: sal }]); }
   if (!abandon && !c.friendly) {
     var pl = pilot(), gx = raceXP(myPos, pos.length, p, fastest === p, !!c.quick), ups = addXP(gx);
-    pl.races++; if (myPos === 1) pl.wins++; if (myPos <= 3) pl.podiums++;
+    pl.races++; if (myPos === 1) pl.wins++; if (myPos <= 3) pl.podiums++; if (fastest === p) pl.fl = (pl.fl || 0) + 1;
+    if (R.endur) { pl.relays = (pl.relays || 0) + R.endur.relays; if (myPos === 1) pl.endWins = (pl.endWins || 0) + 1; notes.push('🔁 Relevos: ' + R.endur.relays + ' · paradas: ' + p.stops); }
+    notes = notes.concat(checkHitos());
     notes.push('📈 +' + gx + ' XP' + (ups ? ' · ¡Nivel ' + pl.lvl + '! Tienes ' + pl.pts + ' punto' + (pl.pts > 1 ? 's' : '') + ' de habilidad' : ' · nivel ' + pl.lvl + ' (' + pl.xp + '/' + xpForLevel(pl.lvl) + ')'));
     R.racers.forEach(function (r) { if (r.isPlayer || !(cur.rivals[r.ent - 1] || {}).nemesis) return; notes.push(pos.indexOf(p) < pos.indexOf(r) ? '⚔️ Has ganado el duelo a tu némesis ' + r.name : '⚔️ Tu némesis ' + r.name + ' ha quedado por delante'); });
   }
@@ -6198,7 +6226,8 @@ function boot() {
     else if (R.mode === 'practice') { R = null; show('practice'); }
     else { R = null; show('home'); }
   };
-  $('btnPit').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (pitAvailable() && !R.player.finished) { R.player.wantPit = !R.player.wantPit; sfx('click'); vibrate(20); if (R.player.wantPit) flash('🔧 Entrarás en boxes tras la meta', false, 'y'); } });
+  $('btnPit').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R && R.endur && R.player.aiDrive) { endurBack(); return; } if (pitAvailable() && !R.player.finished) { R.player.wantPit = !R.player.wantPit; sfx('click'); vibrate(20); if (R.player.wantPit) flash('🔧 Entrarás en boxes tras la meta', false, 'y'); } });
+  $('btnFF').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R) R.ff = (R.ff || 1) >= 4 ? 1 : (R.ff || 1) * 2; });
   $('btnLane').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R && R.player) { R.player.wantChange = !R.player.wantChange; sfx('click'); vibrate(20); } });
   $('btnCam').onclick = function () { S.cam = S.cam === 'follow' ? 'tv' : S.cam === 'tv' ? 'pano' : 'follow'; save(); if (R) setupRaceCanvas(); };
   $('btnSkip').onclick = function () { if (R && R.phase === 'replay') skipReplay(); };
@@ -6882,7 +6911,8 @@ function careerChampEnd(c, myPos, cur) {
   var tier = CLASS_ORDER.indexOf(champCls(c)) / (CLASS_ORDER.length - 1);
   var rg = myPos === 1 ? 10 + 6 * tier : myPos <= 3 ? 5 + 3 * tier : myPos <= n / 2 ? 2 : 0;
   if (rg) { addRep(Math.round(rg)); notes.push('⭐ +' + Math.round(rg) + ' de reputación (ahora ' + p.rep + ')'); }
-  if (myPos === 1) p.titles++;
+  if (myPos === 1) { p.titles++; p.clsWins = p.clsWins || {}; p.clsWins[champCls(c)] = 1; }
+  if (myPos <= 3) { p.pal = p.pal || []; p.pal.unshift({ n: c.name, s: S.season || 1, pos: myPos, car: CARS[cur.car].name, cls: CLASSES[champCls(c)].name }); }
   var xp = myPos === 1 ? 200 : myPos <= 3 ? 110 : 50, ups = addXP(xp);
   notes.push('📈 +' + xp + ' XP de campeonato' + (ups ? ' · ¡Nivel ' + p.lvl + '! +' + ups + ' punto' + (ups > 1 ? 's' : '') + ' de habilidad' : ''));
   var k = S.career.contract;
@@ -6898,6 +6928,7 @@ function careerChampEnd(c, myPos, cur) {
     if (myPos < nemPos) { rec.w++; addXP(60); notes.push('⚔️ Has quedado por delante de tu némesis ' + nm.name + ' (' + rec.w + '–' + rec.l + ' en campeonatos): +60 XP'); }
     else { rec.l++; notes.push('⚔️ ' + nm.name + ' te ha ganado este campeonato (' + rec.w + '–' + rec.l + ')'); }
   }
+  notes = notes.concat(checkHitos());
   save();
   return notes;
 }
@@ -6941,7 +6972,7 @@ function nativePilot() {
     contract: k ? { team: t.name, c1: t.c1, c2: t.c2, cls: CLASSES[k.cls].name, car: CARS[k.car].name, salary: k.salary, bonus: k.bonus, goal: k.goal, done: k.done, races: k.races, earned: k.earned, inUse: !!(S.current && S.current.car === k.car) } : null,
     offers: teamOffers(),
     nemeses: CLASS_ORDER.map(function (cls) { var nm = NEMESES[cls], h = h2hOf(nm.name), rc = S.nemesis[cls] || { w: 0, l: 0 }; return { cls: CLASSES[cls].name, name: nm.name, style: TRAITS[nm.trait].label, races: h.w + '–' + h.l, champs: rc.w + '–' + rc.l }; }),
-    money: S.money
+    money: S.money, extra: pilotExtra()
   };
 }
 function nativePilotAction(a, x, y) {
@@ -6966,6 +6997,202 @@ SCREENS.pilot = function scrPilot(root) {
   root.querySelectorAll('[data-sk]').forEach(function (b) { b.onclick = function () { nativePilotAction('skill', b.dataset.sk); rerender(scrPilot, root); }; });
   root.querySelectorAll('[data-sign]').forEach(function (b) { b.onclick = function () { toast(nativePilotAction('sign', b.dataset.sign)); rerender(scrPilot, root); }; });
 };
+
+// ---------- hitos del piloto: retos con recompensa ----------
+function nemWins() { var n = 0; for (var k in (S.nemesis || {})) n += S.nemesis[k].w; return n; }
+var HITOS = [
+  { id: 'r10', name: 'Primeros pasos', desc: 'Corre 10 carreras', goal: 10, val: function (p) { return p.races; }, xp: 100 },
+  { id: 'r50', name: 'Habitual del circuito', desc: 'Corre 50 carreras', goal: 50, val: function (p) { return p.races; }, xp: 300 },
+  { id: 'r150', name: 'Piloto de oficio', desc: 'Corre 150 carreras', goal: 150, val: function (p) { return p.races; }, xp: 800 },
+  { id: 'w1', name: 'Primera victoria', desc: 'Gana una carrera', goal: 1, val: function (p) { return p.wins; }, xp: 80 },
+  { id: 'w10', name: 'Ganador', desc: 'Gana 10 carreras', goal: 10, val: function (p) { return p.wins; }, xp: 300 },
+  { id: 'w50', name: 'Leyenda', desc: 'Gana 50 carreras', goal: 50, val: function (p) { return p.wins; }, xp: 900 },
+  { id: 'p10', name: 'Habitual del podio', desc: 'Sube 10 veces al podio', goal: 10, val: function (p) { return p.podiums; }, xp: 150 },
+  { id: 'p50', name: 'Coleccionista de trofeos', desc: 'Sube 50 veces al podio', goal: 50, val: function (p) { return p.podiums; }, xp: 500 },
+  { id: 't1', name: 'Campeón', desc: 'Gana un campeonato', goal: 1, val: function (p) { return p.titles; }, xp: 200 },
+  { id: 't5', name: 'Pentacampeón', desc: 'Gana 5 campeonatos', goal: 5, val: function (p) { return p.titles; }, xp: 600 },
+  { id: 't15', name: 'Dinastía', desc: 'Gana 15 campeonatos', goal: 15, val: function (p) { return p.titles; }, xp: 1500 },
+  { id: 'cls3', name: 'Todoterreno', desc: 'Gana campeonatos de 3 categorías', goal: 3, val: function (p) { return Object.keys(p.clsWins || {}).length; }, xp: 300 },
+  { id: 'cls9', name: 'Maestro de todas las clases', desc: 'Gana campeonatos de las 9 categorías', goal: 9, val: function (p) { return Object.keys(p.clsWins || {}).length; }, xp: 1500 },
+  { id: 'pole5', name: 'Rey del sábado', desc: 'Consigue 5 poles', goal: 5, val: function (p) { return p.poles || 0; }, xp: 150 },
+  { id: 'pole25', name: 'Especialista en clasificación', desc: 'Consigue 25 poles', goal: 25, val: function (p) { return p.poles || 0; }, xp: 500 },
+  { id: 'fl10', name: 'Cronómetro', desc: 'Haz 10 vueltas rápidas en carrera', goal: 10, val: function (p) { return p.fl || 0; }, xp: 200 },
+  { id: 'end1', name: 'Rey de la noche', desc: 'Gana una carrera de 24 horas', goal: 1, val: function (p) { return p.endWins || 0; }, xp: 400 },
+  { id: 'rel10', name: 'Trabajo en equipo', desc: 'Haz 10 relevos', goal: 10, val: function (p) { return p.relays || 0; }, xp: 200 },
+  { id: 'nem5', name: 'Azote de némesis', desc: 'Queda por delante de tus némesis en 5 campeonatos', goal: 5, val: function () { return nemWins(); }, xp: 400 },
+  { id: 'rec10', name: 'Cazarrécords', desc: 'Ten récord de vuelta en 10 circuitos', goal: 10, val: function () { return Object.keys(S.records || {}).length; }, xp: 200 },
+  { id: 'lvl10', name: 'Piloto curtido', desc: 'Llega al nivel 10 (premio: 8.000 €)', goal: 10, val: function (p) { return p.lvl; }, money: 8000 },
+  { id: 'rep100', name: 'Estrella', desc: 'Llega a 100 de reputación (premio: 25.000 €)', goal: 100, val: function (p) { return p.rep; }, money: 25000 }
+];
+function checkHitos() {
+  var p = pilot(), notes = []; p.hitos = p.hitos || {};
+  for (var pass = 0; pass < 3; pass++) HITOS.forEach(function (h) {
+    if (p.hitos[h.id] || h.val(p) < h.goal) return;
+    p.hitos[h.id] = Date.now();
+    if (h.xp) addXP(h.xp); if (h.money) { S.money += h.money; S.earned += h.money; }
+    notes.push('🏅 Hito: ' + h.name + (h.xp ? ' (+' + h.xp + ' XP)' : ' (+' + fmt(h.money) + ')'));
+  });
+  if (notes.length) save();
+  return notes;
+}
+function pilotExtra() {
+  var p = pilot(), rec = [];
+  for (var tid in (S.records || {})) {
+    var info = (S.recInfo || {})[tid], t = (typeof getTrack === 'function') ? TRACKS.filter(function (x) { return x.id === tid.split('@')[0]; })[0] : null;
+    rec.push({ track: (t ? t.name : tid) + (tid.indexOf('@') > 0 ? ' ×' + tid.split('@')[1] : ''), time: fmtT(S.records[tid]), car: info ? CARS[info.car].name : '', lane: info && LANE_NAMES[info.lane] ? LANE_NAMES[info.lane] : '' });
+  }
+  rec.sort(function (a, b) { return a.track < b.track ? -1 : 1; });
+  return {
+    ficha: { races: p.races, wins: p.wins, podiums: p.podiums, titles: p.titles, poles: p.poles || 0, fl: p.fl || 0, endWins: p.endWins || 0, relays: p.relays || 0, classes: Object.keys(p.clsWins || {}).map(function (k) { return CLASSES[k].name; }).join(', ') },
+    hitos: HITOS.map(function (h) { var v = h.val(p); return { name: h.name, desc: h.desc, cur: Math.min(v, h.goal), goal: h.goal, done: !!(p.hitos || {})[h.id], reward: h.xp ? '+' + h.xp + ' XP' : '+' + fmt(h.money) }; }),
+    palmares: (p.pal || []).slice(0, 40).map(function (x) { return { text: (x.pos === 1 ? '🥇 ' : x.pos === 2 ? '🥈 ' : '🥉 ') + x.n, sub: 'Temporada ' + x.s + ' · ' + x.car + ' · ' + x.cls }; }),
+    records: rec
+  };
+}
+
+// ===== RESISTENCIA (v6.1): «24 horas» reducidas con reloj, día/noche, lluvia variable, neumáticos y relevos =====
+// La carrera dura c.timed segundos reales que representan 24 h (empieza a las 15:00). El sol se pone, llega la noche,
+// amanece; la lluvia viene y se va; hay que elegir neumático en boxes y ceder el coche al compañero (relevo).
+
+function endurHour(t, T) { return (15 + 24 * t / T) % 24; }
+// noche (0..1) y atardecer/amanecer (0..1) según la hora
+function endurLight(h) {
+  var ramp = function (a, b, x) { return Math.max(0, Math.min(1, (x - a) / (b - a))); };
+  var night = h >= 19 ? ramp(20.3, 21.8, h) : h < 8 ? 1 - ramp(5.2, 6.6, h) : 0;
+  var dusk = h >= 18 && h < 22 ? Math.min(ramp(18.2, 19.6, h), 1 - ramp(21.2, 22, h)) : h >= 5 && h < 8.5 ? Math.min(ramp(5, 6.2, h), 1 - ramp(7.4, 8.5, h)) : 0;
+  return { night: night, dusk: dusk };
+}
+function initEndur(c) {
+  var T = R.timed, rnd = Math.random, wins = [], nW = 1 + (rnd() < 0.6 ? 1 : 0);
+  for (var i = 0; i < nW; i++) { var a = T * (0.18 + rnd() * 0.62), len = T * (0.1 + rnd() * 0.12); wins.push([a, a + len]); }
+  var mate = S.team && S.team.driver ? { name: S.team.driver.name, skill: S.team.driver.skill } : { name: 'Piloto reserva', skill: 0.93 };
+  R.endur = { T: T, wins: wins, wet: 0, stint: 0, stintMax: T * 0.36, over: 0, warned: false, tick: 0, mate: mate, relays: 0, lastRain: false };
+  R.night = false; R.dusk = false; R.rain = false;
+  R.racers.forEach(function (r) { r.grip0 = r.st.grip; r.tyreF0 = r.tyreF; r.tyreType = 'S'; r.profGrip = r.st.grip; });
+}
+// agarre según neumático y lluvia: el de seco pierde un 22 % con agua; el de lluvia va algo peor en seco y se gasta mucho
+function tyreGrip(type, wet, lluv) {
+  if (type === 'W') return 0.94 + 0.03 * wet;
+  return 1 - 0.22 * wet * (1 - 0.13 * (lluv || 0));
+}
+function wantTyre() { return R.endur.wet > 0.45 ? 'W' : 'S'; }
+function endurTick(dt) {
+  var E = R.endur; if (!E || R.phase !== 'race') return;
+  var t = R.t, p = R.player;
+  // tiempo y luz
+  var L = endurLight(endurHour(t, E.T)), wasN = R.night;
+  R.night = L.night > 0.5; R.dusk = !R.night && L.dusk > 0.4;
+  if (R.night && !wasN) flash('🌙 Cae la noche · enciende los faros');
+  if (!R.night && wasN) flash('🌅 Amanece');
+  // lluvia
+  var target = E.wins.some(function (w) { return t >= w[0] && t <= w[1]; }) ? 1 : 0;
+  E.wet += Math.max(-dt / 20, Math.min(dt / 14, target - E.wet));
+  R.rain = E.wet > 0.3;
+  if (R.rain && !E.lastRain) { flash('🌧 Empieza a llover · neumáticos de lluvia en boxes', true); vibrate(60); }
+  if (!R.rain && E.lastRain) flash('☀ Para de llover · la pista se va secando');
+  E.lastRain = R.rain;
+  if (R.is3d) setTOD3D(L.night, L.dusk, E.wet);
+  // agarre, perfiles de la IA y estrategia de neumáticos (dos veces por segundo)
+  E.tick += dt;
+  if (E.tick >= 0.5) {
+    E.tick = 0;
+    var lluv = pilot().sk.lluv || 0;
+    R.racers.forEach(function (r) {
+      var drv = r.isPlayer && !r.aiDrive;
+      r.st.grip = r.grip0 * tyreGrip(r.tyreType, E.wet, drv ? lluv : 0);
+      r.tyreF = r.tyreF0 * (r.tyreType === 'W' && E.wet < 0.25 ? 2.4 : 1);
+      if ((!r.isPlayer || r.aiDrive) && Math.abs(r.st.grip - r.profGrip) / r.st.grip > 0.015) {
+        r.profile = aiProfile(R.track.lanes[r.lane], r.st, r.skill); r.profGrip = r.st.grip; applyTrait(r, {});
+      }
+      if (!r.isPlayer && !r.finished) {
+        var w = wantTyre();
+        if (w !== r.tyreType) r.wrongT = (r.wrongT || 0) + 0.5; else r.wrongT = 0;
+        if (r.wrongT > 10 && !r.pitPlan) { r.tyreWant = w; r.pitPlan = true; }
+        if (r.pitPlan && !r.tyreWant) r.tyreWant = w;
+      }
+    });
+  }
+  // relevos: tiempo al volante y relevo terminado
+  if (p.swapDone) {
+    p.swapDone = false; E.relays++;
+    if (!p.aiDrive) {
+      p.aiDrive = true; p.skill0 = p.skill; p.skill = E.mate.skill; p.profile = aiProfile(R.track.lanes[p.lane], p.st, p.skill); p.profGrip = p.st.grip;
+      p.wantPit = false; input.thr = 0; updateTrigger();
+      flash('🔁 Relevo: conduce ' + E.mate.name, false, 'y');
+    } else {
+      p.aiDrive = false; p.skill = p.skill0; p.profile = null; R.ff = 1; E.stint = 0; E.warned = false; E.over = 0;
+      flash('🔁 ¡Vuelves al volante! Acelera', false, 'g'); sfx('go'); vibrate(60);
+    }
+  }
+  if (!p.aiDrive && !p.pitting && !p.finished) {
+    E.stint += dt;
+    if (!E.warned && E.stint > E.stintMax * 0.85) { E.warned = true; flash('⏱ Tu turno se acaba: entra en boxes y haz el relevo', true); }
+    if (E.stint > E.stintMax) {
+      E.over += dt;
+      if (E.over > 20) { E.over = 0; p.pen = (p.pen || 0) + 5; flash('⚠ Turno máximo superado: +5 s', true); sfx('cut'); }
+    }
+  }
+}
+// marcador: hora de carrera en lugar de vueltas
+function endurClock() {
+  var E = R.endur, h = endurHour(R.t, E.T), hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  return R.flagOut ? '🏁' : (R.night ? '🌙' : '🕒') + ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+}
+function endurInfo() {
+  var E = R.endur, p = R.player, s = Math.max(0, E.stintMax - E.stint);
+  if (p.aiDrive) return '🔁 ' + E.mate.name + ' al volante';
+  return 'Turno ' + Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2) + ' · ' + (p.tyreType === 'W' ? '🌧 lluvia' : '☀ seco');
+}
+// panel de boxes: neumático y relevo
+function endurPanel() {
+  var el = $('pitPanel'), p = R && R.player; if (!el) return;
+  var show = !!(R && R.endur && pitAvailable() && !p.aiDrive && !p.finished && (p.wantPit || p.pitting));
+  el.style.display = show ? 'flex' : 'none'; if (!show) return;
+  var tw = p.tyreWant || p.tyreType;
+  el.querySelector('[data-ty="S"]').className = tw === 'S' ? 'on' : '';
+  el.querySelector('[data-ty="W"]').className = tw === 'W' ? 'on' : '';
+  el.querySelector('[data-sw]').className = p.swapWant ? 'on' : '';
+  el.querySelector('[data-sw]').textContent = '🔁 Relevo: ' + R.endur.mate.name;
+}
+function bindEndurPanel() {
+  var el = $('pitPanel'); if (!el || el._b) return; el._b = true;
+  el.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('button'); if (!b || !R || !R.endur) return; e.preventDefault(); e.stopPropagation();
+    var p = R.player;
+    if (b.dataset.ty) { p.tyreWant = b.dataset.ty === p.tyreType && !p.tyreWant ? null : b.dataset.ty; if (p.tyreWant === p.tyreType) p.tyreWant = null; }
+    if (b.dataset.sw != null) p.swapWant = !p.swapWant;
+    sfx('click'); endurPanel();
+  });
+}
+// botón BOXES mientras conduce el compañero: volver al volante
+function endurBack() {
+  var p = R.player; if (!p.aiDrive) return false;
+  p.swapWant = true; p.pitPlan = true; flash('🔁 ' + R.endur.mate.name + ' entrará en boxes para el relevo', false, 'y'); return true;
+}
+
+// ---------- luz cambiante en 3D ----------
+var TOD_SET = {
+  day: { sky: '#f3dcb8', hs: '#ffe1b5', hg: '#4c5a2a', hi: 0.95, sc: '#ffe2b0', si: 2.5, el: 0.75, env: 0.55, exp: 1.3, warm: 0.05 },
+  dusk: { sky: '#f0c48e', hs: '#ffd2a0', hg: '#4c5a2a', hi: 0.75, sc: '#ffad5c', si: 2.6, el: 0.42, env: 0.5, exp: 1.3, warm: 0.1 },
+  night: { sky: '#121a2a', hs: '#3a4d78', hg: '#0b1220', hi: 0.35, sc: '#8fa7ff', si: 0.35, el: 0.9, env: 0.22, exp: 1.35, warm: -0.06 }
+};
+var _c1 = null, _c2 = null;
+function setTOD3D(nk, dk, wet) {
+  if (!G3 || !G3.hemi) return;
+  if (!_c1) { _c1 = new THREE.Color(); _c2 = new THREE.Color(); }
+  var D = TOD_SET.day, K = TOD_SET.dusk, N = TOD_SET.night;
+  var mixN = function (key) { var a = D[key] + (K[key] - D[key]) * dk; return a + (N[key] - a) * nk; };
+  var mixC = function (key, out) { _c1.set(D[key]).lerp(_c2.set(K[key]), dk); out.copy(_c1).lerp(_c2.set(N[key]), nk); return out; };
+  mixC('sky', G3.scene.background); G3.scene.fog.color.copy(G3.scene.background);
+  mixC('hs', G3.hemi.color); mixC('hg', G3.hemi.groundColor); G3.hemi.intensity = mixN('hi') * (1 - 0.2 * wet);
+  mixC('sc', G3.sun.color); G3.sun.intensity = mixN('si') * (1 - 0.45 * wet);
+  var el = mixN('el'); G3.sun.position.set(G3.center.x - G3.span * 0.9, G3.span * el, G3.center.z - G3.span * 0.25);
+  G3.scene.environmentIntensity = mixN('env');
+  G3.post.uniforms.exposure.value = mixN('exp'); G3.post.uniforms.warm.value = mixN('warm');
+  if (G3.lampPL) G3.lampPL.forEach(function (l) { l.intensity = 0.6 * nk; });
+  if (G3.asph) { G3.asph.roughness = 0.86 - 0.5 * wet; G3.asph.metalness = 0.15 * wet; }
+  if (G3.tufts) G3.tufts.visible = nk < 0.5 && G3.tuftsOn;
+}
 
 // ===== Puente con la app nativa (Kotlin). Si no hay app nativa (navegador), no hace nada. =====
 var NATIVE = typeof SlotNative !== 'undefined' ? SlotNative : null;
@@ -7162,7 +7389,7 @@ function nativeChampInfo(c, custom) {
 }
 function nativeChamps() {
   var cur = S.current && champById(S.current.champ);
-  var CUPS = [[null, 'Temporada oficial'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
+  var CUPS = [[null, 'Temporada oficial'], ['end', 'Resistencia · 24 horas con relevos'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
   var sections = [{ title: 'Mis campeonatos', custom: true, champs: S.customs.map(function (c) { return nativeChampInfo(c, true); }) }];
   CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
   return { money: S.money, season: S.season || 1, current: cur && !cur.quick ? { id: cur.id, name: cur.name, race: S.current.race, total: cur.tracks.length } : null, sections: sections };

@@ -269,7 +269,7 @@ function stepRacer(r, track, dt, t, rnd) {
   }
   var st = r.st;
   var thr = r.throttle;
-  if (!r.isPlayer && r.profile) {
+  if ((!r.isPlayer || r.aiDrive) && r.profile) {
     var pi = r.idx, n = L.n;
     var tgt = Math.min(r.profile[pi], r.profile[(pi + 6) % n]) * Math.sqrt(racerGrip(r) / st.grip); // con neumático gastado o daños, va más despacio
     // la IA apura en las curvas: cuanto más rápido el coche y más nivel, más entra cruzada; si se pasa, se sale
@@ -296,7 +296,7 @@ function stepRacer(r, track, dt, t, rnd) {
         var pc = track.pit[0] + 6, d = ((pc - pi + n) % n) * SIM_DS;
         if (pi >= track.pit[0] && pi <= track.pit[1]) tgt = 0;
         else tgt = Math.min(tgt, Math.max(0.12, st.kBrake * 0.8 * d));
-        if (r.pitting && (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && r.dmg < 0.02 && r.wearAdd < 0.06) { r.pitPlan = false; }
+        if (r.pitting && (!r.fuelOn || r.fuel >= Math.min(r.tank, left * 1.05 + 0.3)) && r.dmg < 0.02 && r.wearAdd < 0.06 && !(r.tyreWant && r.tyreWant !== r.tyreType) && !r.swapWant) { r.pitPlan = false; r.tyreWant = null; }
       }
     }
     if (r.followCap != null) tgt = Math.min(tgt, r.followCap);
@@ -373,11 +373,14 @@ function stepRacer(r, track, dt, t, rnd) {
   // boxes: parado dentro del box se reposta y, en carreras largas, se repara y se cambian neumáticos
   var inBox = !r.finished && r.idx >= track.pit[0] && r.idx <= track.pit[1] && r.v < 0.04;
   var needFuel = r.fuelOn && r.fuel < r.tank, needFix = r.repairable && (r.dmg > 0.01 || r.wearAdd > 0.05);
-  if (inBox && (needFuel || needFix)) {
+  var needTyre = !!(r.tyreWant && r.tyreWant !== r.tyreType), needSwap = !!r.swapWant;
+  if (inBox && (needFuel || needFix || needTyre || needSwap)) {
     if (!r.pitting) { r.pitting = true; r.stops++; ev = 'pit'; }
     var pf = r.pitF || 1; // mecánicos: boxes más rápidos
     if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * pf * dt);
     if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * pf * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * pf * dt); }
+    if (needTyre) { r.tyreT = (r.tyreT || 0) + dt * pf; if (r.tyreT > 1.4) { r.tyreType = r.tyreWant; r.tyreWant = null; r.tyreT = 0; r.wearAdd = 0; } }
+    if (needSwap) { r.swapT = (r.swapT || 0) + dt; if (r.swapT > 2.2) { r.swapWant = false; r.swapT = 0; r.swapDone = true; } }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';
   r._lapped = lapped;
