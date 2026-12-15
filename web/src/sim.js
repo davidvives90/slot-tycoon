@@ -264,7 +264,7 @@ function stepRacer(r, track, dt, t, rnd) {
     o.x += Math.cos(o.dir) * sp * dt; o.y += Math.sin(o.dir) * sp * dt;
     o.rot += o.spin * dt; o.spin *= Math.pow(0.2, dt);
     o.z = Math.max(0, 0.06 * Math.sin(Math.min(Math.PI, o.t * 5)) * Math.max(0, 1 - o.t)) + (o.baseZ || 0) * Math.max(0, 1 - o.t * 2.5);
-    if (o.t > OFF_TIME) { r.off = null; r.v = 0; r.slide = 0; r.slideW = 0; }
+    if (o.t > (r.offTime || OFF_TIME)) { r.off = null; r.v = 0; r.slide = 0; r.slideW = 0; }
     return null;
   }
   var st = r.st;
@@ -326,7 +326,7 @@ function stepRacer(r, track, dt, t, rnd) {
   r.v = Math.max(0, r.v + a * dt);
   var ds = r.v * dt;
   r.s += ds;
-  if (r.fuelOn && !r.finished) r.fuel = Math.max(0, r.fuel - ds / L.len * (0.5 + 0.65 * thr));
+  if (r.fuelOn && !r.finished) r.fuel = Math.max(0, r.fuel - ds / L.len * (0.5 + 0.65 * thr) * (r.fuelF || 1));
   var lapped = false;
   if (r.s >= L.len) { r.s -= L.len; r.idx = 0; lapped = true; }
   var smp = laneSample(L, r.s, r.idx); r.idx = smp.i;
@@ -375,8 +375,9 @@ function stepRacer(r, track, dt, t, rnd) {
   var needFuel = r.fuelOn && r.fuel < r.tank, needFix = r.repairable && (r.dmg > 0.01 || r.wearAdd > 0.05);
   if (inBox && (needFuel || needFix)) {
     if (!r.pitting) { r.pitting = true; r.stops++; ev = 'pit'; }
-    if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * dt);
-    if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * dt); }
+    var pf = r.pitF || 1; // mecánicos: boxes más rápidos
+    if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * pf * dt);
+    if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * pf * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * pf * dt); }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';
   r._lapped = lapped;

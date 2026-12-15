@@ -149,6 +149,12 @@ fun FinalRoute() {
                     Row(Modifier.padding(14.dp)) { KeyValue("Premio final", "+" + formatMoney(d.jDbl("bonus")), Pit.Gold) }
                 }
             }
+            val cn = d.jArr("notes").map { it.jText }
+            if (cn.isNotEmpty()) item {
+                PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.6f), accentWidth = 2.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { cn.forEach { Text(it, fontSize = 13.sp) } }
+                }
+            }
             val un = d.jArr("unlocked").map { it.jText }
             if (un.isNotEmpty()) item {
                 PitCard(Modifier.fillMaxWidth(), accent = Color(0xFF12A150), accentWidth = 2.dp) {

@@ -419,8 +419,9 @@ function tinyText(g, txt, weight, size, x, y, maxW) {
 function lumHex(hex) { var n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; }
 var DECAL_BRANDS = ['VELOX', 'NITRA', 'KOPPA', 'ZENTRO', 'AURIS', 'TORQ', 'MAREA', 'FLUX', 'OLIVA', 'CIRRO', 'BRAVA', 'SOLAR'];
 
-function liveryTexture(car, key, a, P, B) {
+function liveryTexture(car, key, a, P, B, cust) {
   var lv = LIVERY[car.id], pat = lv[1], c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111', num = lv[5];
+  if (cust) { if (cust.c1) c1 = cust.c1; if (cust.c2) c2 = cust.c2; if (cust.num != null) num = cust.num; }
   var cu = (car === (S.owned && S.owned[S.active] && CARS[S.owned[S.active].id]) && S.owned[S.active].custom) || null;
   var L = P.L, perim = B.perim, TW, TH;
   var TM = gfxQ().carTex;
@@ -629,9 +630,10 @@ function swanNeckGeo(x0, y0, x1, y1, th, w) {
   var g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false }); g.translate(0, 0, -th / 2); return g;
 }
 
-function carModel(car) {
-  var lv = LIVERY[car.id], key = lv[0], a = ARCH[key];
-  if (a.open && key !== 'roadster') return openWheelModel(car, lv, a, key);
+function carModel(car, opts) {
+  opts = opts || {};
+  var lv = LIVERY[car.id], key = lv[0], a = ARCH[key], cust = opts.custom && (opts.custom.c1 || opts.custom.c2 || opts.custom.num != null) ? opts.custom : null;
+  if (a.open && key !== 'roadster') return openWheelModel(car, cust ? [lv[0], lv[1], cust.c1 || lv[2], cust.c2 || lv[3], lv[4], lv[5]] : lv, a, key, opts.helmet);
   var P = carShape(key, a), L = P.L, W = P.W, Hr = P.Hr;
   var G = CAR_GEO[key];
   if (!G) {
@@ -651,8 +653,8 @@ function carModel(car) {
     G.wheelY = function (wu) { return B.hw(wu) - ww * 0.5 - W * 0.006; };
   }
   var B = G.B, grp = new THREE.Group();
-  var tk = car.id + '_' + gfxQ().id, tex = CAR_TEX[tk] || (CAR_TEX[tk] = liveryTexture(car, key, a, P, B));
-  var c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111';
+  var tk = car.id + '_' + gfxQ().id + (cust ? '_' + cust.c1 + cust.c2 + cust.num : ''), tex = CAR_TEX[tk] || (CAR_TEX[tk] = liveryTexture(car, key, a, P, B, cust));
+  var c1 = (cust && cust.c1) || lv[2], c2 = (cust && cust.c2) || lv[3] || '#ffffff', c3 = lv[4] || '#111111';
   var paint = new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.12, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
   var glass = new THREE.MeshPhysicalMaterial({ color: '#0b1016', metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.78, envMapIntensity: 2.2 });
   var carbon = new THREE.MeshPhysicalMaterial({ color: '#1b1c20', metalness: 0.3, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2 });
@@ -669,7 +671,7 @@ function carModel(car) {
   add(new THREE.BoxGeometry((P.x1 - P.x0 + P.ws * 0.6) * L, (Tm - zbm) * 0.25, gwm * 1.8), black, false, (xm + P.ws * 0.2) * L, zbm + (Tm - zbm) * 0.12, 0);
   var hr = L * 0.024, hx = (P.x0 * 0.35 + P.x1 * 0.65) * L, hz = -gwm * 0.38, hy = P.open ? Tm + hr * 0.55 : Tm - hr * 1.35;
   if (P.open) { var scr = add(new THREE.PlaneGeometry(B.gw(P.x1) * 1.7, Hr * 0.2), glass, false, (P.x1 + 0.01) * L, B.T(P.x1 + 0.01) + Hr * 0.08, 0); scr.rotation.y = Math.PI / 2; scr.rotation.x = 0; scr.rotateX(0); scr.rotation.order = 'YXZ'; scr.rotation.x = -0.5; glass.side = THREE.DoubleSide; }
-  var helmet = add(new THREE.SphereGeometry(hr, 14, 10), new THREE.MeshPhysicalMaterial({ color: c2, roughness: 0.25, clearcoat: 1 }), false, hx, hy, hz);
+  var helmet = add(new THREE.SphereGeometry(hr, 14, 10), new THREE.MeshPhysicalMaterial({ color: opts.helmet ? opts.helmet[0] : c2, roughness: 0.25, clearcoat: 1 }), false, hx, hy, hz);
   add(new THREE.SphereGeometry(hr * 0.98, 12, 8, -0.9, 1.8, 0.9, 0.9), new THREE.MeshStandardMaterial({ color: '#141619', roughness: 0.1, metalness: 0.6 }), false, hx + hr * 0.08, hy, hz);
   add(new THREE.BoxGeometry(hr * 1.4, (Tm - zbm) * 0.55, hr * 2.4), new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.8 }), false, hx - hr * 1.2, zbm + (Tm - zbm) * 0.32, hz);
   var cageM = new THREE.MeshStandardMaterial({ color: '#d9dadc', roughness: 0.4, metalness: 0.5 });
@@ -756,7 +758,7 @@ function carModel(car) {
 }
 
 // ---------- monoplazas y karts ----------
-function openWheelModel(car, lv, a, key) {
+function openWheelModel(car, lv, a, key, helmetCols) {
   var L = a.L * CAR3D, W = a.W * CAR3D, kart = key === 'kart', Hr = a.h * 2.3 * CAR3D;
   var c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111', grp = new THREE.Group();
   var paint = new THREE.MeshPhysicalMaterial({ color: c1, metalness: 0.15, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
@@ -801,7 +803,7 @@ function openWheelModel(car, lv, a, key) {
   add(new THREE.BoxGeometry(L * 0.12, Hr * 0.06, W * 0.16), black, false, hx + L * 0.03, top0 - Hr * 0.01, 0);
   if (kart) add(new THREE.BoxGeometry(L * 0.18, Hr * 0.55, W * 0.34), new THREE.MeshStandardMaterial({ color: c2, roughness: 0.7 }), true, hx - L * 0.04, top0 + Hr * 0.25, 0);
   var hy = top0 + (kart ? Hr * 0.75 : hr * 0.9);
-  add(new THREE.SphereGeometry(hr, 16, 12), new THREE.MeshPhysicalMaterial({ color: c2, roughness: 0.25, clearcoat: 1 }), true, hx, hy, 0);
+  add(new THREE.SphereGeometry(hr, 16, 12), new THREE.MeshPhysicalMaterial({ color: helmetCols ? helmetCols[0] : c2, roughness: 0.25, clearcoat: 1 }), true, hx, hy, 0);
   add(new THREE.SphereGeometry(hr * 0.99, 12, 8, -0.9, 1.8, 0.9, 0.8), new THREE.MeshStandardMaterial({ color: '#141619', roughness: 0.1, metalness: 0.6 }), false, hx + hr * 0.06, hy, 0);
   add(new THREE.BoxGeometry(hr * 0.3, hr * 0.15, hr * 1.6), new THREE.MeshStandardMaterial({ color: c3, roughness: 0.4 }), false, hx, hy + hr * 0.75, 0);
   if (!kart) {
@@ -1264,7 +1266,7 @@ function car3D(r) {
   var key = r === 'ghost' ? 'ghost' : r.ent != null ? 'e' + r.ent : 'p';
   var o = G3.cars[key];
   if (!o) {
-    o = carModel(r === 'ghost' ? CARS[R.ghost.car] : r.car);
+    o = r === 'ghost' ? carModel(CARS[R.ghost.car]) : carModel(r.car, { custom: r.custom, helmet: r.isPlayer && S.pilot ? S.pilot.helmet : null });
     if (r === 'ghost') o.traverse(function (q) { if (q.material) { q.material = Array.isArray(q.material) ? q.material.map(function (mm) { mm = mm.clone(); mm.transparent = true; mm.opacity = 0.35; return mm; }) : q.material.clone(); if (!Array.isArray(q.material)) { q.material.transparent = true; q.material.opacity = 0.35; } q.castShadow = false; } });
     G3.scene.add(o); G3.cars[key] = o;
   }

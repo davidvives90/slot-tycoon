@@ -201,7 +201,7 @@ function sfx(name) {
 // ---------- navegación ----------
 var screen = 'home';
 var SCREENS = {};
-var BACK = { quick: 'home', team: 'home', ach: 'home', daily: 'home', gallery: 'home', builder: 'home', custom: 'champs', dealer: 'home', garage: 'home', shop: 'home', champs: 'home', settings: 'home', practice: 'home', champ: 'home', final: 'home', setup: null };
+var BACK = { quick: 'home', pilot: 'home', team: 'home', ach: 'home', daily: 'home', gallery: 'home', builder: 'home', custom: 'champs', dealer: 'home', garage: 'home', shop: 'home', champs: 'home', settings: 'home', practice: 'home', champ: 'home', final: 'home', setup: null };
 var setupBack = 'shop', setupTrack = null;
 function setHash(h) { try { location.replace('#' + h); } catch (e) { } }
 function show(name, arg) {
@@ -503,9 +503,10 @@ SCREENS.champs = function scrChamps(root) {
 
 function startChamp(c, owned, direct) {
   var pickId = S.active != null && eligible(c, CARS[S.active]) ? S.active : owned[0];
-  if (S.money < c.fee) { toast('No tienes dinero para la inscripción'); return; }
+  var fee0 = teamCovers(c, pickId) ? 0 : c.fee; // con el coche de tu equipo, la inscripción la paga el equipo
+  if (S.money < fee0) { toast('No tienes dinero para la inscripción'); return; }
   (direct ? function (m, cb) { cb(); } : confirmBox)('Inscribirse en <b>' + esc(c.name) + '</b> con el <b>' + esc(CARS[pickId].name) + '</b>' + (c.fee ? ' por ' + fmt(c.fee) : '') + '?<br><small>Puedes mejorar el coche entre carreras.</small>', function () {
-    S.money -= c.fee;
+    S.money -= fee0;
     var pool = CARS.filter(function (k) { return eligible(c, k); });
     // rivales de la misma categoría de potencia que tu coche, para carreras más igualadas
     if (c.model == null) { var pc0 = powerCat(CARS[pickId]), same = pool.filter(function (k) { return powerCat(k) === pc0; }); if (same.length >= 2) pool = same; }
@@ -516,6 +517,7 @@ function startChamp(c, owned, direct) {
       var frac = Math.max(0, Math.min(1, c.lvl + (i - (nRiv - 1) / 2) * (c.digital ? 0.05 : 0.1)));
       return { name: rv.name, trait: rv.trait, car: car.id, up: rivalUpgrades(car, Math.min(1, frac + sea * 0.06)), skill: Math.min(0.995, c.skill + sea * 0.006 + (i - (nRiv - 1) / 2) * (c.digital ? 0.006 : 0.012) + tr.skill) };
     });
+    addNemesis(c, rivals, pool, sea);
     var offers = sponsorOffers(c);
     // compañero de equipo: corre con otro de tus coches válidos
     var mateCar = Object.keys(S.owned).map(Number).filter(function (id) { return id !== pickId && eligible(c, CARS[id]); })[0];
@@ -567,7 +569,7 @@ function miniMap(track, w, h) {
 }
 function banter(cur) {
   var best = null;
-  cur.rivals.forEach(function (r) { var h = h2hOf(r.name); var sc = h.l - h.w + Math.random() * 0.5; if (!best || sc > best.sc) best = { r: r, sc: sc, h: h }; });
+  cur.rivals.forEach(function (r) { var h = h2hOf(r.name); var sc = h.l - h.w + Math.random() * 0.5 + (r.nemesis ? 3 : 0); if (!best || sc > best.sc) best = { r: r, sc: sc, h: h }; });
   var r = best.r, h = best.h, line;
   if (h.l > h.w && h.l >= 2) line = 'Te llevo ' + h.l + '–' + h.w + ' en duelos. Sigue intentándolo.';
   else if (h.w > h.l && h.w >= 2) line = 'Me has ganado ' + h.w + ' veces... hoy toca revancha.';
@@ -1056,7 +1058,8 @@ function startSession(mode, opt) {
     var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
     r.offsLap = 0; r.mate = !!e.mate; r.pen = 0;
     if (opt.rain) r.st.grip *= 0.82; // pista mojada
-    if (!r.isPlayer) r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill);
+    if (r.isPlayer && mode !== 'tutorial' && mode !== 'daily') { applyPilot(r, opt); r.pitF = [1, 1.25, 1.5][S.team.mech || 0]; r.st.grip *= [1, 1.01, 1.02][S.team.eng || 0]; } // piloto y equipo
+    if (!r.isPlayer) { r.trait = e.trait; r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill); applyTrait(r, opt); }
     r.idx = 0; r.ent = i; r.trait = e.trait; r.custom = e.custom || null;
     r.color = track.digital ? CAR_COLORS[i % 8] : LANE_COLORS[r.lane];
     if (!r.isPlayer) { r.profiles = track.lanes.map(function (L) { return aiProfile(L, r.st, r.skill); }); r.profile = r.profiles[r.lane]; }
@@ -1202,6 +1205,8 @@ function update(dt) {
     audioMotor(0, curveThr(input.thr) * 0.6, 0, 0, R.mode === 'race' ? 0.05 : 0);
     return;
   }
+  var P0 = R.player; // habilidad «Salidas»: más empuje los primeros segundos
+  if (P0 && P0.startBoost) { if (P0.kAcc0 == null) P0.kAcc0 = P0.st.kAcc; P0.st.kAcc = P0.kAcc0 * (R.t < 2.5 ? 1 + P0.startBoost : 1); }
   var sub = 4, h = dt / sub;
   for (var k = 0; k < sub; k++) stepAll(h, false);
   // grabación para repetición y fantasma
@@ -1447,6 +1452,7 @@ function onPlayerLap(lt) {
     if (rem === 1) lapAnnounce('¡ÚLTIMA VUELTA!', 'last');
     else if (rem > 1) lapAnnounce('Quedan ' + rem + ' vueltas', '');
   }
+  if (R.mode === 'practice' && p.offsLap === p.offs && (R.pxp || 0) < 60) { R.pxp = (R.pxp || 0) + 4; if (addXP(4)) flash('📈 ¡Nivel ' + pilot().lvl + '! Reparte tu punto en Piloto', false, 'g'); save(); }
   if (R.mode === 'practice' || R.mode === 'tutorial') {
     var gk = tid + '_' + p.lane + (R.noMag ? '_nm' : ''), gh = S.ghosts[gk];
     if (R.mode === 'practice' && p.lap >= 2 && R.ghostRec.length > 10 && p.offsLap === p.offs && (!gh || lt < gh.t)) {
@@ -1758,10 +1764,19 @@ function endRace(abandon) {
   var sessSec = R.sessSec.slice();
   res.forEach(function (x) { x.secC = x.secB.map(function (v, i) { return !v ? '' : v <= sessSec[i] ? 'p' : 'g'; }); });
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
+  // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
+  var notes = [], sal = abandon ? 0 : teamSalary(c);
+  if (sal) { S.money += sal; S.earned += sal; extras = (extras || []).concat([{ label: 'Sueldo de ' + teamById(S.career.contract.team).name, amount: sal }]); }
+  if (!abandon && !c.friendly) {
+    var pl = pilot(), gx = raceXP(myPos, pos.length, p, fastest === p, !!c.quick), ups = addXP(gx);
+    pl.races++; if (myPos === 1) pl.wins++; if (myPos <= 3) pl.podiums++;
+    notes.push('📈 +' + gx + ' XP' + (ups ? ' · ¡Nivel ' + pl.lvl + '! Tienes ' + pl.pts + ' punto' + (pl.pts > 1 ? 's' : '') + ' de habilidad' : ' · nivel ' + pl.lvl + ' (' + pl.xp + '/' + xpForLevel(pl.lvl) + ')'));
+    R.racers.forEach(function (r) { if (r.isPlayer || !(cur.rivals[r.ent - 1] || {}).nemesis) return; notes.push(pos.indexOf(p) < pos.indexOf(r) ? '⚔️ Has ganado el duelo a tu némesis ' + r.name : '⚔️ Tu némesis ' + r.name + ' ha quedado por delante'); });
+  }
   cur.log.push(myPos);
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
-  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
+  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas, notes: notes };
   R = null;
   save();
   if (!c.friendly) checkAch('race', achRace);

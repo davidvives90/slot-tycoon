@@ -1224,7 +1224,7 @@ function stepRacer(r, track, dt, t, rnd) {
     o.x += Math.cos(o.dir) * sp * dt; o.y += Math.sin(o.dir) * sp * dt;
     o.rot += o.spin * dt; o.spin *= Math.pow(0.2, dt);
     o.z = Math.max(0, 0.06 * Math.sin(Math.min(Math.PI, o.t * 5)) * Math.max(0, 1 - o.t)) + (o.baseZ || 0) * Math.max(0, 1 - o.t * 2.5);
-    if (o.t > OFF_TIME) { r.off = null; r.v = 0; r.slide = 0; r.slideW = 0; }
+    if (o.t > (r.offTime || OFF_TIME)) { r.off = null; r.v = 0; r.slide = 0; r.slideW = 0; }
     return null;
   }
   var st = r.st;
@@ -1286,7 +1286,7 @@ function stepRacer(r, track, dt, t, rnd) {
   r.v = Math.max(0, r.v + a * dt);
   var ds = r.v * dt;
   r.s += ds;
-  if (r.fuelOn && !r.finished) r.fuel = Math.max(0, r.fuel - ds / L.len * (0.5 + 0.65 * thr));
+  if (r.fuelOn && !r.finished) r.fuel = Math.max(0, r.fuel - ds / L.len * (0.5 + 0.65 * thr) * (r.fuelF || 1));
   var lapped = false;
   if (r.s >= L.len) { r.s -= L.len; r.idx = 0; lapped = true; }
   var smp = laneSample(L, r.s, r.idx); r.idx = smp.i;
@@ -1335,8 +1335,9 @@ function stepRacer(r, track, dt, t, rnd) {
   var needFuel = r.fuelOn && r.fuel < r.tank, needFix = r.repairable && (r.dmg > 0.01 || r.wearAdd > 0.05);
   if (inBox && (needFuel || needFix)) {
     if (!r.pitting) { r.pitting = true; r.stops++; ev = 'pit'; }
-    if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * dt);
-    if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * dt); }
+    var pf = r.pitF || 1; // mecánicos: boxes más rápidos
+    if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * pf * dt);
+    if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * pf * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * pf * dt); }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';
   r._lapped = lapped;
@@ -2895,8 +2896,9 @@ function tinyText(g, txt, weight, size, x, y, maxW) {
 function lumHex(hex) { var n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; }
 var DECAL_BRANDS = ['VELOX', 'NITRA', 'KOPPA', 'ZENTRO', 'AURIS', 'TORQ', 'MAREA', 'FLUX', 'OLIVA', 'CIRRO', 'BRAVA', 'SOLAR'];
 
-function liveryTexture(car, key, a, P, B) {
+function liveryTexture(car, key, a, P, B, cust) {
   var lv = LIVERY[car.id], pat = lv[1], c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111', num = lv[5];
+  if (cust) { if (cust.c1) c1 = cust.c1; if (cust.c2) c2 = cust.c2; if (cust.num != null) num = cust.num; }
   var cu = (car === (S.owned && S.owned[S.active] && CARS[S.owned[S.active].id]) && S.owned[S.active].custom) || null;
   var L = P.L, perim = B.perim, TW, TH;
   var TM = gfxQ().carTex;
@@ -3105,9 +3107,10 @@ function swanNeckGeo(x0, y0, x1, y1, th, w) {
   var g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false }); g.translate(0, 0, -th / 2); return g;
 }
 
-function carModel(car) {
-  var lv = LIVERY[car.id], key = lv[0], a = ARCH[key];
-  if (a.open && key !== 'roadster') return openWheelModel(car, lv, a, key);
+function carModel(car, opts) {
+  opts = opts || {};
+  var lv = LIVERY[car.id], key = lv[0], a = ARCH[key], cust = opts.custom && (opts.custom.c1 || opts.custom.c2 || opts.custom.num != null) ? opts.custom : null;
+  if (a.open && key !== 'roadster') return openWheelModel(car, cust ? [lv[0], lv[1], cust.c1 || lv[2], cust.c2 || lv[3], lv[4], lv[5]] : lv, a, key, opts.helmet);
   var P = carShape(key, a), L = P.L, W = P.W, Hr = P.Hr;
   var G = CAR_GEO[key];
   if (!G) {
@@ -3127,8 +3130,8 @@ function carModel(car) {
     G.wheelY = function (wu) { return B.hw(wu) - ww * 0.5 - W * 0.006; };
   }
   var B = G.B, grp = new THREE.Group();
-  var tk = car.id + '_' + gfxQ().id, tex = CAR_TEX[tk] || (CAR_TEX[tk] = liveryTexture(car, key, a, P, B));
-  var c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111';
+  var tk = car.id + '_' + gfxQ().id + (cust ? '_' + cust.c1 + cust.c2 + cust.num : ''), tex = CAR_TEX[tk] || (CAR_TEX[tk] = liveryTexture(car, key, a, P, B, cust));
+  var c1 = (cust && cust.c1) || lv[2], c2 = (cust && cust.c2) || lv[3] || '#ffffff', c3 = lv[4] || '#111111';
   var paint = new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.12, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
   var glass = new THREE.MeshPhysicalMaterial({ color: '#0b1016', metalness: 0.1, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.78, envMapIntensity: 2.2 });
   var carbon = new THREE.MeshPhysicalMaterial({ color: '#1b1c20', metalness: 0.3, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2 });
@@ -3145,7 +3148,7 @@ function carModel(car) {
   add(new THREE.BoxGeometry((P.x1 - P.x0 + P.ws * 0.6) * L, (Tm - zbm) * 0.25, gwm * 1.8), black, false, (xm + P.ws * 0.2) * L, zbm + (Tm - zbm) * 0.12, 0);
   var hr = L * 0.024, hx = (P.x0 * 0.35 + P.x1 * 0.65) * L, hz = -gwm * 0.38, hy = P.open ? Tm + hr * 0.55 : Tm - hr * 1.35;
   if (P.open) { var scr = add(new THREE.PlaneGeometry(B.gw(P.x1) * 1.7, Hr * 0.2), glass, false, (P.x1 + 0.01) * L, B.T(P.x1 + 0.01) + Hr * 0.08, 0); scr.rotation.y = Math.PI / 2; scr.rotation.x = 0; scr.rotateX(0); scr.rotation.order = 'YXZ'; scr.rotation.x = -0.5; glass.side = THREE.DoubleSide; }
-  var helmet = add(new THREE.SphereGeometry(hr, 14, 10), new THREE.MeshPhysicalMaterial({ color: c2, roughness: 0.25, clearcoat: 1 }), false, hx, hy, hz);
+  var helmet = add(new THREE.SphereGeometry(hr, 14, 10), new THREE.MeshPhysicalMaterial({ color: opts.helmet ? opts.helmet[0] : c2, roughness: 0.25, clearcoat: 1 }), false, hx, hy, hz);
   add(new THREE.SphereGeometry(hr * 0.98, 12, 8, -0.9, 1.8, 0.9, 0.9), new THREE.MeshStandardMaterial({ color: '#141619', roughness: 0.1, metalness: 0.6 }), false, hx + hr * 0.08, hy, hz);
   add(new THREE.BoxGeometry(hr * 1.4, (Tm - zbm) * 0.55, hr * 2.4), new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.8 }), false, hx - hr * 1.2, zbm + (Tm - zbm) * 0.32, hz);
   var cageM = new THREE.MeshStandardMaterial({ color: '#d9dadc', roughness: 0.4, metalness: 0.5 });
@@ -3232,7 +3235,7 @@ function carModel(car) {
 }
 
 // ---------- monoplazas y karts ----------
-function openWheelModel(car, lv, a, key) {
+function openWheelModel(car, lv, a, key, helmetCols) {
   var L = a.L * CAR3D, W = a.W * CAR3D, kart = key === 'kart', Hr = a.h * 2.3 * CAR3D;
   var c1 = lv[2], c2 = lv[3] || '#ffffff', c3 = lv[4] || '#111111', grp = new THREE.Group();
   var paint = new THREE.MeshPhysicalMaterial({ color: c1, metalness: 0.15, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
@@ -3277,7 +3280,7 @@ function openWheelModel(car, lv, a, key) {
   add(new THREE.BoxGeometry(L * 0.12, Hr * 0.06, W * 0.16), black, false, hx + L * 0.03, top0 - Hr * 0.01, 0);
   if (kart) add(new THREE.BoxGeometry(L * 0.18, Hr * 0.55, W * 0.34), new THREE.MeshStandardMaterial({ color: c2, roughness: 0.7 }), true, hx - L * 0.04, top0 + Hr * 0.25, 0);
   var hy = top0 + (kart ? Hr * 0.75 : hr * 0.9);
-  add(new THREE.SphereGeometry(hr, 16, 12), new THREE.MeshPhysicalMaterial({ color: c2, roughness: 0.25, clearcoat: 1 }), true, hx, hy, 0);
+  add(new THREE.SphereGeometry(hr, 16, 12), new THREE.MeshPhysicalMaterial({ color: helmetCols ? helmetCols[0] : c2, roughness: 0.25, clearcoat: 1 }), true, hx, hy, 0);
   add(new THREE.SphereGeometry(hr * 0.99, 12, 8, -0.9, 1.8, 0.9, 0.8), new THREE.MeshStandardMaterial({ color: '#141619', roughness: 0.1, metalness: 0.6 }), false, hx + hr * 0.06, hy, 0);
   add(new THREE.BoxGeometry(hr * 0.3, hr * 0.15, hr * 1.6), new THREE.MeshStandardMaterial({ color: c3, roughness: 0.4 }), false, hx, hy + hr * 0.75, 0);
   if (!kart) {
@@ -3740,7 +3743,7 @@ function car3D(r) {
   var key = r === 'ghost' ? 'ghost' : r.ent != null ? 'e' + r.ent : 'p';
   var o = G3.cars[key];
   if (!o) {
-    o = carModel(r === 'ghost' ? CARS[R.ghost.car] : r.car);
+    o = r === 'ghost' ? carModel(CARS[R.ghost.car]) : carModel(r.car, { custom: r.custom, helmet: r.isPlayer && S.pilot ? S.pilot.helmet : null });
     if (r === 'ghost') o.traverse(function (q) { if (q.material) { q.material = Array.isArray(q.material) ? q.material.map(function (mm) { mm = mm.clone(); mm.transparent = true; mm.opacity = 0.35; return mm; }) : q.material.clone(); if (!Array.isArray(q.material)) { q.material.transparent = true; q.material.opacity = 0.35; } q.castShadow = false; } });
     G3.scene.add(o); G3.cars[key] = o;
   }
@@ -4540,7 +4543,7 @@ function sfx(name) {
 // ---------- navegación ----------
 var screen = 'home';
 var SCREENS = {};
-var BACK = { quick: 'home', team: 'home', ach: 'home', daily: 'home', gallery: 'home', builder: 'home', custom: 'champs', dealer: 'home', garage: 'home', shop: 'home', champs: 'home', settings: 'home', practice: 'home', champ: 'home', final: 'home', setup: null };
+var BACK = { quick: 'home', pilot: 'home', team: 'home', ach: 'home', daily: 'home', gallery: 'home', builder: 'home', custom: 'champs', dealer: 'home', garage: 'home', shop: 'home', champs: 'home', settings: 'home', practice: 'home', champ: 'home', final: 'home', setup: null };
 var setupBack = 'shop', setupTrack = null;
 function setHash(h) { try { location.replace('#' + h); } catch (e) { } }
 function show(name, arg) {
@@ -4842,9 +4845,10 @@ SCREENS.champs = function scrChamps(root) {
 
 function startChamp(c, owned, direct) {
   var pickId = S.active != null && eligible(c, CARS[S.active]) ? S.active : owned[0];
-  if (S.money < c.fee) { toast('No tienes dinero para la inscripción'); return; }
+  var fee0 = teamCovers(c, pickId) ? 0 : c.fee; // con el coche de tu equipo, la inscripción la paga el equipo
+  if (S.money < fee0) { toast('No tienes dinero para la inscripción'); return; }
   (direct ? function (m, cb) { cb(); } : confirmBox)('Inscribirse en <b>' + esc(c.name) + '</b> con el <b>' + esc(CARS[pickId].name) + '</b>' + (c.fee ? ' por ' + fmt(c.fee) : '') + '?<br><small>Puedes mejorar el coche entre carreras.</small>', function () {
-    S.money -= c.fee;
+    S.money -= fee0;
     var pool = CARS.filter(function (k) { return eligible(c, k); });
     // rivales de la misma categoría de potencia que tu coche, para carreras más igualadas
     if (c.model == null) { var pc0 = powerCat(CARS[pickId]), same = pool.filter(function (k) { return powerCat(k) === pc0; }); if (same.length >= 2) pool = same; }
@@ -4855,6 +4859,7 @@ function startChamp(c, owned, direct) {
       var frac = Math.max(0, Math.min(1, c.lvl + (i - (nRiv - 1) / 2) * (c.digital ? 0.05 : 0.1)));
       return { name: rv.name, trait: rv.trait, car: car.id, up: rivalUpgrades(car, Math.min(1, frac + sea * 0.06)), skill: Math.min(0.995, c.skill + sea * 0.006 + (i - (nRiv - 1) / 2) * (c.digital ? 0.006 : 0.012) + tr.skill) };
     });
+    addNemesis(c, rivals, pool, sea);
     var offers = sponsorOffers(c);
     // compañero de equipo: corre con otro de tus coches válidos
     var mateCar = Object.keys(S.owned).map(Number).filter(function (id) { return id !== pickId && eligible(c, CARS[id]); })[0];
@@ -4906,7 +4911,7 @@ function miniMap(track, w, h) {
 }
 function banter(cur) {
   var best = null;
-  cur.rivals.forEach(function (r) { var h = h2hOf(r.name); var sc = h.l - h.w + Math.random() * 0.5; if (!best || sc > best.sc) best = { r: r, sc: sc, h: h }; });
+  cur.rivals.forEach(function (r) { var h = h2hOf(r.name); var sc = h.l - h.w + Math.random() * 0.5 + (r.nemesis ? 3 : 0); if (!best || sc > best.sc) best = { r: r, sc: sc, h: h }; });
   var r = best.r, h = best.h, line;
   if (h.l > h.w && h.l >= 2) line = 'Te llevo ' + h.l + '–' + h.w + ' en duelos. Sigue intentándolo.';
   else if (h.w > h.l && h.w >= 2) line = 'Me has ganado ' + h.w + ' veces... hoy toca revancha.';
@@ -5395,7 +5400,8 @@ function startSession(mode, opt) {
     var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
     r.offsLap = 0; r.mate = !!e.mate; r.pen = 0;
     if (opt.rain) r.st.grip *= 0.82; // pista mojada
-    if (!r.isPlayer) r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill);
+    if (r.isPlayer && mode !== 'tutorial' && mode !== 'daily') { applyPilot(r, opt); r.pitF = [1, 1.25, 1.5][S.team.mech || 0]; r.st.grip *= [1, 1.01, 1.02][S.team.eng || 0]; } // piloto y equipo
+    if (!r.isPlayer) { r.trait = e.trait; r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill); applyTrait(r, opt); }
     r.idx = 0; r.ent = i; r.trait = e.trait; r.custom = e.custom || null;
     r.color = track.digital ? CAR_COLORS[i % 8] : LANE_COLORS[r.lane];
     if (!r.isPlayer) { r.profiles = track.lanes.map(function (L) { return aiProfile(L, r.st, r.skill); }); r.profile = r.profiles[r.lane]; }
@@ -5541,6 +5547,8 @@ function update(dt) {
     audioMotor(0, curveThr(input.thr) * 0.6, 0, 0, R.mode === 'race' ? 0.05 : 0);
     return;
   }
+  var P0 = R.player; // habilidad «Salidas»: más empuje los primeros segundos
+  if (P0 && P0.startBoost) { if (P0.kAcc0 == null) P0.kAcc0 = P0.st.kAcc; P0.st.kAcc = P0.kAcc0 * (R.t < 2.5 ? 1 + P0.startBoost : 1); }
   var sub = 4, h = dt / sub;
   for (var k = 0; k < sub; k++) stepAll(h, false);
   // grabación para repetición y fantasma
@@ -5786,6 +5794,7 @@ function onPlayerLap(lt) {
     if (rem === 1) lapAnnounce('¡ÚLTIMA VUELTA!', 'last');
     else if (rem > 1) lapAnnounce('Quedan ' + rem + ' vueltas', '');
   }
+  if (R.mode === 'practice' && p.offsLap === p.offs && (R.pxp || 0) < 60) { R.pxp = (R.pxp || 0) + 4; if (addXP(4)) flash('📈 ¡Nivel ' + pilot().lvl + '! Reparte tu punto en Piloto', false, 'g'); save(); }
   if (R.mode === 'practice' || R.mode === 'tutorial') {
     var gk = tid + '_' + p.lane + (R.noMag ? '_nm' : ''), gh = S.ghosts[gk];
     if (R.mode === 'practice' && p.lap >= 2 && R.ghostRec.length > 10 && p.offsLap === p.offs && (!gh || lt < gh.t)) {
@@ -6097,10 +6106,19 @@ function endRace(abandon) {
   var sessSec = R.sessSec.slice();
   res.forEach(function (x) { x.secC = x.secB.map(function (v, i) { return !v ? '' : v <= sessSec[i] ? 'p' : 'g'; }); });
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
+  // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
+  var notes = [], sal = abandon ? 0 : teamSalary(c);
+  if (sal) { S.money += sal; S.earned += sal; extras = (extras || []).concat([{ label: 'Sueldo de ' + teamById(S.career.contract.team).name, amount: sal }]); }
+  if (!abandon && !c.friendly) {
+    var pl = pilot(), gx = raceXP(myPos, pos.length, p, fastest === p, !!c.quick), ups = addXP(gx);
+    pl.races++; if (myPos === 1) pl.wins++; if (myPos <= 3) pl.podiums++;
+    notes.push('📈 +' + gx + ' XP' + (ups ? ' · ¡Nivel ' + pl.lvl + '! Tienes ' + pl.pts + ' punto' + (pl.pts > 1 ? 's' : '') + ' de habilidad' : ' · nivel ' + pl.lvl + ' (' + pl.xp + '/' + xpForLevel(pl.lvl) + ')'));
+    R.racers.forEach(function (r) { if (r.isPlayer || !(cur.rivals[r.ent - 1] || {}).nemesis) return; notes.push(pos.indexOf(p) < pos.indexOf(r) ? '⚔️ Has ganado el duelo a tu némesis ' + r.name : '⚔️ Tu némesis ' + r.name + ' ha quedado por delante'); });
+  }
   cur.log.push(myPos);
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
-  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas };
+  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas, notes: notes };
   R = null;
   save();
   if (!c.friendly) checkAch('race', achRace);
@@ -6219,8 +6237,8 @@ var DRIVER_POOL = [
   { name: 'Sofía Arnau', skill: 0.965, pay: 0.19 }, { name: 'Mateo Brío', skill: 0.975, pay: 0.24 }, { name: 'Valeria Ponce', skill: 0.985, pay: 0.3 }
 ];
 var STAFF = {
-  mech: [{ label: 'Sin mecánico', pay: 0 }, { label: 'Mecánico (−30 % desgaste)', pay: 0.03 }, { label: 'Jefe de mecánicos (−50 % desgaste)', pay: 0.06 }],
-  eng: [{ label: 'Sin ingeniero', pay: 0 }, { label: 'Ingeniero (−12 % en mejoras y recambios)', pay: 0.03 }, { label: 'Ingeniero jefe (−25 % en mejoras y recambios)', pay: 0.06 }]
+  mech: [{ label: 'Sin mecánico', pay: 0 }, { label: 'Mecánico (−30 % desgaste, boxes un 25 % más rápidos)', pay: 0.03 }, { label: 'Jefe de mecánicos (−50 % desgaste, boxes un 50 % más rápidos)', pay: 0.06 }],
+  eng: [{ label: 'Sin ingeniero', pay: 0 }, { label: 'Ingeniero (−12 % en mejoras y recambios, +1 % de agarre con sus reglajes)', pay: 0.03 }, { label: 'Ingeniero jefe (−25 % en mejoras y recambios, +2 % de agarre)', pay: 0.06 }]
 };
 function engDiscount() { return [1, 0.88, 0.75][S.team.eng || 0]; }
 // sueldos por carrera: porcentaje del premio al ganador de esa competición
@@ -6307,7 +6325,7 @@ function renderMarket(list, root) {
 function canNewSeason() { return !S.current && S.results.f1 && S.results.f1 <= 3; }
 function newSeason() {
   confirmBox('<b>Temporada ' + (S.season + 1) + '</b><br>Los campeonatos vuelven a bloquearse y empiezas de nuevo la escalera, pero los rivales serán más rápidos y llevarán más mejoras. Los premios suben un 25 %. Conservas coches, dinero y equipo.', function () {
-    S.season++; S.results = {}; save(); checkAch('season'); show('home'); toast('¡Temporada ' + S.season + '!');
+    var cm = careerSeasonEnd(); S.season++; S.results = {}; save(); checkAch('season'); show('home'); toast('¡Temporada ' + S.season + '!' + (cm ? ' ' + cm : ''));
   }, 'Empezar');
 }
 
@@ -6737,6 +6755,207 @@ function depthAfterRace(cur, c, pos, p, myPos, abandon) {
   return extras;
 }
 
+// ===== CARRERA PROFESIONAL (v6.0): piloto con habilidades, contratos de equipo y némesis por categoría =====
+
+// ---------- piloto ----------
+var PILOT_SKILLS = [
+  { id: 'fren', name: 'Frenada tardía', desc: 'Frenas más fuerte y más tarde: +3,5 % de frenada por nivel.' },
+  { id: 'gat', name: 'Gatillo fino', desc: 'El coche aguanta más cruzado antes de salirse y derrapa menos: +5 % de margen por nivel.' },
+  { id: 'recu', name: 'Recuperación', desc: 'Vuelves antes a la pista tras salirte: −10 % de tiempo por nivel.' },
+  { id: 'gest', name: 'Gestión', desc: 'Gastas menos neumático (−6 %) y combustible (−5 %) por nivel.' },
+  { id: 'sal', name: 'Salidas', desc: 'Más empuje en los primeros 2,5 s tras el semáforo: +8 % por nivel.' },
+  { id: 'lluv', name: 'Lluvia', desc: 'Pierdes menos agarre con pista mojada: recupera 3 puntos de los 18 que se pierden, por nivel.' }
+];
+var SKILL_MAX = 5;
+function pilot() {
+  if (!S.pilot) S.pilot = { name: 'Tú', num: 7, helmet: ['#E3141B', '#FFFFFF'], xp: 0, lvl: 1, pts: 0, sk: {}, rep: 0, wins: 0, podiums: 0, races: 0, titles: 0 };
+  PILOT_SKILLS.forEach(function (k) { if (S.pilot.sk[k.id] == null) S.pilot.sk[k.id] = 0; });
+  if (!S.career) S.career = { contract: null, history: [] };
+  if (!S.nemesis) S.nemesis = {};
+  return S.pilot;
+}
+function xpForLevel(l) { return 120 + 80 * l; }
+// suma experiencia; devuelve los niveles subidos
+function addXP(n) {
+  var p = pilot(), ups = 0; p.xp += Math.max(0, Math.round(n));
+  while (p.xp >= xpForLevel(p.lvl)) { p.xp -= xpForLevel(p.lvl); p.lvl++; p.pts++; ups++; }
+  return ups;
+}
+function addRep(n) { var p = pilot(); p.rep = Math.max(0, Math.min(100, p.rep + n)); }
+// efectos del piloto sobre su coche en una sesión
+function applyPilot(r, opt) {
+  var k = pilot().sk;
+  r.st.kBrake *= 1 + 0.035 * k.fren;
+  r.st.slideMax *= 1 + 0.05 * k.gat; r.st.driftGain *= 1 - 0.05 * k.gat;
+  r.offTime = OFF_TIME * (1 - 0.1 * k.recu);
+  r.tyreF *= 1 - 0.06 * k.gest; r.fuelF = 1 - 0.05 * k.gest;
+  r.startBoost = 0.08 * k.sal;
+  if (opt && opt.rain) r.st.grip *= (0.82 + 0.03 * k.lluv) / 0.82;
+}
+// experiencia de una carrera de campeonato
+function raceXP(myPos, n, p, fastest, quick) {
+  var xp = 40 + (n - myPos) * 25 + (myPos === 1 ? 60 : 0) + (fastest ? 20 : 0) + (p.offs === 0 ? 15 : 0);
+  return Math.round(xp * (quick ? 0.5 : 1));
+}
+
+// ---------- equipos y contratos ----------
+var TEAMS = [
+  { id: 'rayo', name: 'Kart Club Rayo', cls: 'KART', rep: 0, c1: '#ffcc00', c2: '#111111' },
+  { id: 'retro', name: 'Escudería Retro', cls: 'CLA', rep: 0, c1: '#0b3d91', c2: '#f4f1e6' },
+  { id: 'iberica', name: 'Ibérica Turismos', cls: 'TUR', rep: 10, c1: '#c62828', c2: '#ffd600' },
+  { id: 'titan', name: 'Camiones Titán', cls: 'CAM', rep: 15, c1: '#37474f', c2: '#ff6d00' },
+  { id: 'sierra', name: 'Rally Team Sierra', cls: 'RAL', rep: 20, c1: '#ffffff', c2: '#1565c0' },
+  { id: 'dunas', name: 'Dunas Raid Team', cls: 'RAID', rep: 25, c1: '#d7a65b', c2: '#3e2723' },
+  { id: 'velox', name: 'Scuderia Velox GT', cls: 'GT', rep: 35, c1: '#b71c1c', c2: '#ffffff' },
+  { id: 'aurora', name: 'Aurora Endurance', cls: 'PRO', rep: 55, c1: '#0d47a1', c2: '#00e5ff' },
+  { id: 'brio', name: 'Brío Fórmula', cls: 'F', rep: 70, c1: '#1b5e20', c2: '#ffd54f' }
+];
+function teamById(id) { return TEAMS.filter(function (t) { return t.id === id; })[0]; }
+function champCls(c) { return c.model != null ? CARS[c.model].cls : c.cls; }
+function clsPrize(cls) {
+  var l = CHAMPS.filter(function (c) { return champCls(c) === cls && !c.hidden; }).map(function (c) { return c.prize; }).sort(function (a, b) { return a - b; });
+  return l.length ? l[Math.floor(l.length / 2)] : 1000;
+}
+// coche que pone el equipo: de los más potentes de la clase que no tengas ya
+function teamCarFor(t) {
+  var pool = CARS.filter(function (k) { return k.cls === t.cls && !S.owned[k.id]; }).sort(function (a, b) { return b.cv / b.kg - a.cv / a.kg; });
+  return pool.length ? pool[Math.min(pool.length - 1, Math.floor(pool.length * 0.25))] : null;
+}
+function teamOffers() {
+  var p = pilot(), cur = S.career.contract;
+  return TEAMS.map(function (t) {
+    var ok = p.rep >= t.rep, car = teamCarFor(t), pr = clsPrize(t.cls) * seasonPrize();
+    var goalPos = p.rep >= t.rep + 25 ? 1 : 3;
+    return { id: t.id, name: t.name, cls: t.cls, clsName: CLASSES[t.cls].name, c1: t.c1, c2: t.c2, needRep: t.rep, open: ok && !!car, car: car ? car.id : -1, carName: car ? car.name : '',
+      salary: Math.round(pr * 0.12 / 10) * 10, bonus: Math.round(pr * (goalPos === 1 ? 2.2 : 1.4) / 10) * 10, goalPos: goalPos,
+      goal: goalPos === 1 ? 'Ganar un campeonato de ' + CLASSES[t.cls].name + ' esta temporada' : 'Acabar en el podio de un campeonato de ' + CLASSES[t.cls].name + ' esta temporada',
+      signed: !!(cur && cur.team === t.id) };
+  });
+}
+function signTeam(id) {
+  var p = pilot(), t = teamById(id); if (!t) return 'Equipo desconocido';
+  if (S.career.contract) return 'Ya tienes contrato con ' + teamById(S.career.contract.team).name;
+  if (p.rep < t.rep) return 'Necesitas ' + t.rep + ' de reputación';
+  if (S.current) return 'Termina o abandona antes tu campeonato en curso';
+  var of = teamOffers().filter(function (o) { return o.id === id; })[0], car = CARS[of.car];
+  if (!car) return 'No hay coche disponible';
+  S.owned[car.id] = { up: rivalUpgrades(car, 0.55), spent: 0, setup: {}, wear: { tyre: 0, braid: 0 }, custom: { num: p.num, c1: t.c1, c2: t.c2 }, team: t.id };
+  S.career.contract = { team: t.id, cls: t.cls, car: car.id, salary: of.salary, bonus: of.bonus, goalPos: of.goalPos, goal: of.goal, season: S.season || 1, done: false, races: 0, earned: 0 };
+  S.active = car.id; save();
+  return 'Has firmado con ' + t.name + '. Te dan un ' + car.name + '.';
+}
+function returnTeamCar() {
+  var gone = null;
+  for (var id in S.owned) if (S.owned[id].team && !(S.current && S.current.car === +id)) { gone = CARS[id].name; delete S.owned[id]; }
+  if (S.active != null && !S.owned[S.active]) { var ks = Object.keys(S.owned); S.active = ks.length ? Number(ks[0]) : null; }
+  return gone;
+}
+function leaveTeam(penal) {
+  var k = S.career.contract; if (!k) return '';
+  if (S.current && S.current.car === k.car) return 'Estás corriendo con el coche del equipo: acaba el campeonato antes';
+  S.career.history.push({ team: k.team, season: k.season, done: k.done, earned: k.earned });
+  S.career.contract = null; returnTeamCar(); if (penal) addRep(-5); save();
+  return 'Has dejado el equipo' + (penal ? ' (−5 de reputación)' : '');
+}
+// el equipo paga la inscripción si corres con su coche en su categoría
+function teamCovers(c, carId) { var k = S.career && S.career.contract; return !!(k && carId === k.car && champCls(c) === k.cls); }
+// sueldo por carrera con el coche del equipo
+function teamSalary(c) {
+  var k = S.career && S.career.contract; if (!k || !S.current || S.current.car !== k.car || champCls(c) !== k.cls || c.quick) return 0;
+  k.races++; k.earned += k.salary; return k.salary;
+}
+// fin de un campeonato: reputación, objetivo del contrato y némesis
+function careerChampEnd(c, myPos, cur) {
+  var notes = [], p = pilot(), n = cur.pts.length;
+  if (c.quick || c.friendly) return notes;
+  var tier = CLASS_ORDER.indexOf(champCls(c)) / (CLASS_ORDER.length - 1);
+  var rg = myPos === 1 ? 10 + 6 * tier : myPos <= 3 ? 5 + 3 * tier : myPos <= n / 2 ? 2 : 0;
+  if (rg) { addRep(Math.round(rg)); notes.push('⭐ +' + Math.round(rg) + ' de reputación (ahora ' + p.rep + ')'); }
+  if (myPos === 1) p.titles++;
+  var xp = myPos === 1 ? 200 : myPos <= 3 ? 110 : 50, ups = addXP(xp);
+  notes.push('📈 +' + xp + ' XP de campeonato' + (ups ? ' · ¡Nivel ' + p.lvl + '! +' + ups + ' punto' + (ups > 1 ? 's' : '') + ' de habilidad' : ''));
+  var k = S.career.contract;
+  if (k && !k.done && cur.car === k.car && champCls(c) === k.cls && myPos <= k.goalPos) {
+    k.done = true; S.money += k.bonus; S.earned += k.bonus; k.earned += k.bonus; addRep(8);
+    notes.push('🏁 Objetivo del equipo cumplido: +' + fmt(k.bonus) + ' y +8 de reputación');
+  }
+  // némesis de la categoría
+  var ni = -1; cur.rivals.forEach(function (r, i) { if (r.nemesis) ni = i; });
+  if (ni >= 0) {
+    var nm = cur.rivals[ni], nemPos = cur.pts.map(function (pp, i) { return { pp: pp, i: i }; }).sort(function (a, b) { return b.pp - a.pp || (a.i === 0 ? -1 : 1); }).map(function (o) { return o.i; }).indexOf(ni + 1) + 1;
+    var rec = S.nemesis[champCls(c)] || (S.nemesis[champCls(c)] = { w: 0, l: 0 });
+    if (myPos < nemPos) { rec.w++; addXP(60); notes.push('⚔️ Has quedado por delante de tu némesis ' + nm.name + ' (' + rec.w + '–' + rec.l + ' en campeonatos): +60 XP'); }
+    else { rec.l++; notes.push('⚔️ ' + nm.name + ' te ha ganado este campeonato (' + rec.w + '–' + rec.l + ')'); }
+  }
+  save();
+  return notes;
+}
+// fin de temporada: el contrato se acaba; si no cumpliste, pierdes reputación
+function careerSeasonEnd() {
+  var k = S.career && S.career.contract; if (!k) return '';
+  var t = teamById(k.team), msg = k.done ? 'Contrato con ' + t.name + ' cumplido.' : 'No cumpliste el objetivo de ' + t.name + ': −8 de reputación.';
+  if (!k.done) addRep(-8);
+  S.career.history.push({ team: k.team, season: k.season, done: k.done, earned: k.earned });
+  S.career.contract = null; returnTeamCar(); save();
+  return msg;
+}
+
+// ---------- némesis: un rival fijo por categoría ----------
+var NEMESES = {
+  KART: { name: 'Iván «Turbo» Ruiz', trait: 'agresivo' }, CLA: { name: 'Don Ernesto Valls', trait: 'veterano' }, TUR: { name: 'Clara Montes', trait: 'metodico' },
+  CAM: { name: 'Paco «Gordo» Herrera', trait: 'agresivo' }, RAL: { name: 'Iker Etxebarria', trait: 'lluvia' }, RAID: { name: 'Sara Dunas', trait: 'metodico' },
+  GT: { name: 'Marco Bellini', trait: 'agresivo' }, PRO: { name: 'Hélène Durand', trait: 'lluvia' }, F: { name: 'Max Steiner', trait: 'metodico' }
+};
+TRAITS.lluvia = { label: 'Especialista en lluvia', skill: 0.004, mis: 0.9, lines: ['Ojalá llueva. Entonces verás lo que es pilotar.', 'Con agua el gatillo se toca con la yema, no con el dedo.', 'El seco es para los que no saben conducir.'] };
+// añade la némesis a la parrilla de un campeonato (sustituye al último rival)
+function addNemesis(c, rivals, pool, sea) {
+  var nm = NEMESES[champCls(c)]; if (!nm || !rivals.length || c.quick) return;
+  if (rivals.some(function (r) { return r.name === nm.name; })) return;
+  var best = pool.slice().sort(function (a, b) { return b.cv / b.kg - a.cv / a.kg; })[0], last = rivals.length - 1, tr = TRAITS[nm.trait];
+  rivals[last] = { name: nm.name, trait: nm.trait, car: best.id, up: rivalUpgrades(best, Math.min(1, c.lvl + 0.2 + sea * 0.06)), skill: Math.min(0.996, c.skill + 0.01 + sea * 0.006 + tr.skill), nemesis: true };
+}
+// personalidad al volante: los agresivos apuran más la frenada; los de lluvia pierden menos agarre mojado
+function applyTrait(r, opt) {
+  if (r.trait === 'lluvia' && opt.rain) r.st.grip *= 1.12;
+  if (r.trait === 'agresivo' && r.profile) for (var i = 0; i < r.profile.length; i++) r.profile[i] *= 1.012;
+}
+
+// ---------- datos para la pantalla nativa «Piloto» ----------
+function nativePilot() {
+  var p = pilot(), k = S.career.contract, t = k ? teamById(k.team) : null;
+  return {
+    name: p.name, num: p.num, helmet: p.helmet, lvl: p.lvl, xp: p.xp, xpNext: xpForLevel(p.lvl), pts: p.pts, rep: p.rep,
+    stats: { races: p.races, wins: p.wins, podiums: p.podiums, titles: p.titles },
+    skills: PILOT_SKILLS.map(function (s) { return { id: s.id, name: s.name, desc: s.desc, lvl: p.sk[s.id], max: SKILL_MAX }; }),
+    contract: k ? { team: t.name, c1: t.c1, c2: t.c2, cls: CLASSES[k.cls].name, car: CARS[k.car].name, salary: k.salary, bonus: k.bonus, goal: k.goal, done: k.done, races: k.races, earned: k.earned, inUse: !!(S.current && S.current.car === k.car) } : null,
+    offers: teamOffers(),
+    nemeses: CLASS_ORDER.map(function (cls) { var nm = NEMESES[cls], h = h2hOf(nm.name), rc = S.nemesis[cls] || { w: 0, l: 0 }; return { cls: CLASSES[cls].name, name: nm.name, style: TRAITS[nm.trait].label, races: h.w + '–' + h.l, champs: rc.w + '–' + rc.l }; }),
+    money: S.money
+  };
+}
+function nativePilotAction(a, x, y) {
+  var p = pilot();
+  if (a === 'skill') { var s = p.sk[x]; if (p.pts <= 0) return 'No te quedan puntos'; if (s >= SKILL_MAX) return 'Ya está al máximo'; p.sk[x] = s + 1; p.pts--; save(); return 'Hecho'; }
+  if (a === 'name') { var nm = String(x || '').trim().slice(0, 18); if (!nm) return 'Escribe un nombre'; p.name = nm; save(); return 'Hecho'; }
+  if (a === 'num') { var n = Math.max(1, Math.min(99, parseInt(x, 10) || 7)); p.num = n; if (S.career.contract) { var o = S.owned[S.career.contract.car]; if (o && o.custom) o.custom.num = n; } save(); return 'Hecho'; }
+  if (a === 'helmet') { p.helmet = [x || p.helmet[0], y || p.helmet[1]]; save(); return 'Hecho'; }
+  if (a === 'sign') return signTeam(x);
+  if (a === 'leave') return leaveTeam(true);
+  return '';
+}
+
+// pantalla web de respaldo (solo fuera de la app Android)
+SCREENS.pilot = function scrPilot(root) {
+  var d = nativePilot();
+  root.innerHTML = topbar('Piloto', 'home') +
+    '<div class="card col"><div class="cn">' + esc(d.name) + ' · #' + d.num + '</div><div class="meta">Nivel ' + d.lvl + ' (' + d.xp + '/' + d.xpNext + ' XP) · Reputación ' + d.rep + '/100 · Puntos: ' + d.pts + '</div></div>' +
+    d.skills.map(function (k) { return '<div class="card"><div class="grow"><div class="cn">' + k.name + ' ' + '●'.repeat(k.lvl) + '○'.repeat(k.max - k.lvl) + '</div><div class="meta">' + k.desc + '</div></div><button class="btn small" data-sk="' + k.id + '"' + (d.pts && k.lvl < k.max ? '' : ' disabled') + '>+1</button></div>'; }).join('') +
+    '<h3>Equipos</h3>' + d.offers.map(function (o) { return '<div class="card"><div class="grow"><div class="cn">' + esc(o.name) + ' <small>' + o.clsName + '</small></div><div class="meta">' + (o.open ? esc(o.carName) + ' · Sueldo ' + fmt(o.salary) + '/carrera · ' + esc(o.goal) + ' (' + fmt(o.bonus) + ')' : 'Necesitas ' + o.needRep + ' de reputación') + '</div></div>' + (o.signed ? '<span class="owned">Firmado</span>' : o.open && !d.contract ? '<button class="btn small" data-sign="' + o.id + '">Firmar</button>' : '') + '</div>'; }).join('');
+  bindNav(root);
+  root.querySelectorAll('[data-sk]').forEach(function (b) { b.onclick = function () { nativePilotAction('skill', b.dataset.sk); rerender(scrPilot, root); }; });
+  root.querySelectorAll('[data-sign]').forEach(function (b) { b.onclick = function () { toast(nativePilotAction('sign', b.dataset.sign)); rerender(scrPilot, root); }; });
+};
+
 // ===== Puente con la app nativa (Kotlin). Si no hay app nativa (navegador), no hace nada. =====
 var NATIVE = typeof SlotNative !== 'undefined' ? SlotNative : null;
 (function () {
@@ -6843,6 +7062,7 @@ function nativeAction(a, id) {
   } else if (a === 'sell') {
     if (!S.owned[id]) return { ok: false, msg: '', state: nativeState() };
     if (S.owned[id].rented) return { ok: false, msg: 'Es de alquiler: se devuelve al acabar el campeonato', state: nativeState() };
+    if (S.owned[id].team) return { ok: false, msg: 'Es el coche de tu equipo: se devuelve al acabar el contrato', state: nativeState() };
     if (S.current && S.current.car === id) return { ok: false, msg: 'Lo estás usando en un campeonato', state: nativeState() };
     var v = carValue(id); S.money += v; delete S.owned[id];
     if (S.active === id) S.active = Object.keys(S.owned).length ? Number(Object.keys(S.owned)[0]) : null;
@@ -6883,6 +7103,7 @@ function nativeShopAction(a, key) {
   var id = S.active, car = CARS[id], o = S.owned[id], msg = '';
   if (id == null || !o) return { ok: false, msg: 'Necesitas un coche', shop: nativeShop() };
   if ((a === 'upgrade' || a === 'motor') && o.rented) return { ok: false, msg: 'Es un coche de alquiler: no se puede modificar', shop: nativeShop() };
+  if ((a === 'upgrade' || a === 'motor') && o.team) return { ok: false, msg: 'Las mejoras del coche del equipo las decide el equipo', shop: nativeShop() };
   if (a === 'upgrade') {
     var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
     if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
@@ -6973,9 +7194,9 @@ function nativeMapPoints(tr) {
   return pts;
 }
 function nativeStandings(cur) {
-  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate }; }));
+  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate, nem: !!r.nemesis }; }));
   rows.sort(function (a, b) { return b.p - a.p; });
-  return rows.map(function (r, i) { var h = r.me ? null : h2hOf(r.n); return { pos: i + 1, name: r.n, car: CARS[r.car].name, trait: r.tr ? TRAITS[r.tr].label : '', duels: h ? h.w + '–' + h.l : '', pts: r.p, me: !!r.me, mate: !!r.mate }; });
+  return rows.map(function (r, i) { var h = r.me ? null : h2hOf(r.n); return { pos: i + 1, name: r.n, car: CARS[r.car].name, trait: (r.nem ? '⚔️ Némesis · ' : '') + (r.tr ? TRAITS[r.tr].label : ''), duels: h ? h.w + '–' + h.l : '', pts: r.p, me: !!r.me, mate: !!r.mate }; });
 }
 function nativeChamp() {
   var cur = S.current; if (!cur) return { active: false };
@@ -7014,7 +7235,7 @@ function nativeResult() {
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
     tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
-    extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }),
+    extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }), notes: last.notes || [],
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
       return { pos: i + 1, name: r.name, car: r.car, color: r.color || LANE_COLORS[r.lane], me: !!r.me, total: r.total == null ? -1 : r.total, gap: r.gap == null ? -1 : r.gap,
@@ -7037,7 +7258,7 @@ nativeChampAction = function (a, id) {
 };
 
 // ===== Todo nativo (v4.4): API única para las pantallas Compose =====
-['home', 'practice', 'quick', 'settings', 'team', 'ach', 'gallery', 'daily', 'sponsor', 'quali', 'final', 'custom', 'setup'].forEach(function (k) { NATIVE_SCREENS[k] = 1; });
+['home', 'practice', 'quick', 'settings', 'team', 'ach', 'gallery', 'daily', 'sponsor', 'quali', 'final', 'custom', 'setup', 'pilot'].forEach(function (k) { NATIVE_SCREENS[k] = 1; });
 window.NATIVE_ON = false; // lo pone la app: true mientras hay una pantalla nativa encima
 if (NATIVE) {
   // mensajes del juego: si hay pantalla nativa encima, los muestra la app
@@ -7066,7 +7287,7 @@ var NATIVE_API = {
   homeAction: function (a) {
     if (a === 'tutorial') { audioInit(); startTutorial(); return true; }
     if (a === 'tutorialAsked') { S.tutorialAsked = true; save(); return true; }
-    if (a === 'season') { if (!canNewSeason()) return false; S.season++; S.results = {}; save(); checkAch('season'); return true; }
+    if (a === 'season') { if (!canNewSeason()) return false; var cm = careerSeasonEnd(); if (cm) toast(cm); S.season++; S.results = {}; save(); checkAch('season'); return true; }
     if (a === 'builder') { _webShow('builder'); return true; }
     return false;
   },
@@ -7137,6 +7358,8 @@ var NATIVE_API = {
     if (a === 'staff') { t[x] = y; save(); return 'Hecho'; }
     return '';
   },
+  pilot: function () { return nativePilot(); },
+  pilotAction: function (a, x, y) { return nativePilotAction(a, x, y); },
   ach: function () { return ACH.map(function (a) { return { id: a.id, name: a.name, desc: a.desc, reward: a.r, got: !!S.ach[a.id] }; }); },
   gallery: function () { return loadPhotos().map(function (p, i) { return { i: i, d: p.d, n: p.n, t: p.t }; }); },
   galleryDel: function (i) { var ph = loadPhotos(); ph.splice(i, 1); localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); return true; },
@@ -7189,10 +7412,11 @@ var NATIVE_API = {
     var news = CHAMPS.filter(function (x) { return champUnlocked(x) && before.indexOf(x.id) < 0; }).map(function (x) { return x.name; });
     var standings = nativeStandings(cur);
     var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: 'Tú', carId: cur.car, car: CARS[cur.car].name, me: true } : { name: cur.rivals[o2.i - 1].name, carId: cur.rivals[o2.i - 1].car, car: CARS[cur.rivals[o2.i - 1].car].name, me: false }; });
+    var cnotes = careerChampEnd(c, myPos, cur);
     S.current = null; var gone = returnRentals(); save();
     if (!c.friendly) checkAch('champ', { pos: myPos, c: c });
     if (myPos === 1) sfx('record');
-    NATIVE_ARG.finalData = { ok: true, rentalBack: gone, pos: myPos, champ: c.name, quick: !!c.quick, bonus: bonus, standings: standings, podium: podium, unlocked: news, needPodium: !c.quick && !news.length && myPos > 3, canNewSeason: canNewSeason(), money: S.money };
+    NATIVE_ARG.finalData = { ok: true, notes: cnotes, rentalBack: gone, pos: myPos, champ: c.name, quick: !!c.quick, bonus: bonus, standings: standings, podium: podium, unlocked: news, needPodium: !c.quick && !news.length && myPos > 3, canNewSeason: canNewSeason(), money: S.money };
     return NATIVE_ARG.finalData;
   },
   finalDone: function () { NATIVE_ARG.finalData = null; return true; },

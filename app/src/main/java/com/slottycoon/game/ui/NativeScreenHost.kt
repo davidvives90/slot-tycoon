@@ -37,6 +37,7 @@ import com.slottycoon.game.menus.DailyRoute
 import com.slottycoon.game.menus.GalleryRoute
 import com.slottycoon.game.menus.SettingsRoute
 import com.slottycoon.game.menus.TeamRoute
+import com.slottycoon.game.menus.PilotRoute
 import com.slottycoon.game.race.PracticeRoute
 import com.slottycoon.game.race.QuickRoute
 import com.slottycoon.game.race.SetupRoute
@@ -77,6 +78,7 @@ fun NativeScreenHost(screen: NativeScreen, engine: GameEngine) {
                 NativeScreen.QUICK -> QuickRoute()
                 NativeScreen.SETTINGS -> SettingsRoute()
                 NativeScreen.TEAM -> TeamRoute()
+                NativeScreen.PILOT -> PilotRoute()
                 NativeScreen.ACH -> AchRoute()
                 NativeScreen.GALLERY -> GalleryRoute()
                 NativeScreen.DAILY -> DailyRoute()

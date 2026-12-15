@@ -6,8 +6,8 @@ var DRIVER_POOL = [
   { name: 'Sofía Arnau', skill: 0.965, pay: 0.19 }, { name: 'Mateo Brío', skill: 0.975, pay: 0.24 }, { name: 'Valeria Ponce', skill: 0.985, pay: 0.3 }
 ];
 var STAFF = {
-  mech: [{ label: 'Sin mecánico', pay: 0 }, { label: 'Mecánico (−30 % desgaste)', pay: 0.03 }, { label: 'Jefe de mecánicos (−50 % desgaste)', pay: 0.06 }],
-  eng: [{ label: 'Sin ingeniero', pay: 0 }, { label: 'Ingeniero (−12 % en mejoras y recambios)', pay: 0.03 }, { label: 'Ingeniero jefe (−25 % en mejoras y recambios)', pay: 0.06 }]
+  mech: [{ label: 'Sin mecánico', pay: 0 }, { label: 'Mecánico (−30 % desgaste, boxes un 25 % más rápidos)', pay: 0.03 }, { label: 'Jefe de mecánicos (−50 % desgaste, boxes un 50 % más rápidos)', pay: 0.06 }],
+  eng: [{ label: 'Sin ingeniero', pay: 0 }, { label: 'Ingeniero (−12 % en mejoras y recambios, +1 % de agarre con sus reglajes)', pay: 0.03 }, { label: 'Ingeniero jefe (−25 % en mejoras y recambios, +2 % de agarre)', pay: 0.06 }]
 };
 function engDiscount() { return [1, 0.88, 0.75][S.team.eng || 0]; }
 // sueldos por carrera: porcentaje del premio al ganador de esa competición
@@ -94,7 +94,7 @@ function renderMarket(list, root) {
 function canNewSeason() { return !S.current && S.results.f1 && S.results.f1 <= 3; }
 function newSeason() {
   confirmBox('<b>Temporada ' + (S.season + 1) + '</b><br>Los campeonatos vuelven a bloquearse y empiezas de nuevo la escalera, pero los rivales serán más rápidos y llevarán más mejoras. Los premios suben un 25 %. Conservas coches, dinero y equipo.', function () {
-    S.season++; S.results = {}; save(); checkAch('season'); show('home'); toast('¡Temporada ' + S.season + '!');
+    var cm = careerSeasonEnd(); S.season++; S.results = {}; save(); checkAch('season'); show('home'); toast('¡Temporada ' + S.season + '!' + (cm ? ' ' + cm : ''));
   }, 'Empezar');
 }
 

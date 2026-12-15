@@ -104,6 +104,7 @@ function nativeAction(a, id) {
   } else if (a === 'sell') {
     if (!S.owned[id]) return { ok: false, msg: '', state: nativeState() };
     if (S.owned[id].rented) return { ok: false, msg: 'Es de alquiler: se devuelve al acabar el campeonato', state: nativeState() };
+    if (S.owned[id].team) return { ok: false, msg: 'Es el coche de tu equipo: se devuelve al acabar el contrato', state: nativeState() };
     if (S.current && S.current.car === id) return { ok: false, msg: 'Lo estás usando en un campeonato', state: nativeState() };
     var v = carValue(id); S.money += v; delete S.owned[id];
     if (S.active === id) S.active = Object.keys(S.owned).length ? Number(Object.keys(S.owned)[0]) : null;
@@ -144,6 +145,7 @@ function nativeShopAction(a, key) {
   var id = S.active, car = CARS[id], o = S.owned[id], msg = '';
   if (id == null || !o) return { ok: false, msg: 'Necesitas un coche', shop: nativeShop() };
   if ((a === 'upgrade' || a === 'motor') && o.rented) return { ok: false, msg: 'Es un coche de alquiler: no se puede modificar', shop: nativeShop() };
+  if ((a === 'upgrade' || a === 'motor') && o.team) return { ok: false, msg: 'Las mejoras del coche del equipo las decide el equipo', shop: nativeShop() };
   if (a === 'upgrade') {
     var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
     if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
@@ -234,9 +236,9 @@ function nativeMapPoints(tr) {
   return pts;
 }
 function nativeStandings(cur) {
-  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate }; }));
+  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate, nem: !!r.nemesis }; }));
   rows.sort(function (a, b) { return b.p - a.p; });
-  return rows.map(function (r, i) { var h = r.me ? null : h2hOf(r.n); return { pos: i + 1, name: r.n, car: CARS[r.car].name, trait: r.tr ? TRAITS[r.tr].label : '', duels: h ? h.w + '–' + h.l : '', pts: r.p, me: !!r.me, mate: !!r.mate }; });
+  return rows.map(function (r, i) { var h = r.me ? null : h2hOf(r.n); return { pos: i + 1, name: r.n, car: CARS[r.car].name, trait: (r.nem ? '⚔️ Némesis · ' : '') + (r.tr ? TRAITS[r.tr].label : ''), duels: h ? h.w + '–' + h.l : '', pts: r.p, me: !!r.me, mate: !!r.mate }; });
 }
 function nativeChamp() {
   var cur = S.current; if (!cur) return { active: false };
@@ -275,7 +277,7 @@ function nativeResult() {
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
     tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
-    extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }),
+    extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }), notes: last.notes || [],
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
       return { pos: i + 1, name: r.name, car: r.car, color: r.color || LANE_COLORS[r.lane], me: !!r.me, total: r.total == null ? -1 : r.total, gap: r.gap == null ? -1 : r.gap,
@@ -298,7 +300,7 @@ nativeChampAction = function (a, id) {
 };
 
 // ===== Todo nativo (v4.4): API única para las pantallas Compose =====
-['home', 'practice', 'quick', 'settings', 'team', 'ach', 'gallery', 'daily', 'sponsor', 'quali', 'final', 'custom', 'setup'].forEach(function (k) { NATIVE_SCREENS[k] = 1; });
+['home', 'practice', 'quick', 'settings', 'team', 'ach', 'gallery', 'daily', 'sponsor', 'quali', 'final', 'custom', 'setup', 'pilot'].forEach(function (k) { NATIVE_SCREENS[k] = 1; });
 window.NATIVE_ON = false; // lo pone la app: true mientras hay una pantalla nativa encima
 if (NATIVE) {
   // mensajes del juego: si hay pantalla nativa encima, los muestra la app
@@ -320,14 +322,14 @@ var NATIVE_API = {
   home: function () {
     var cur = S.current && champById(S.current.champ);
     return { money: S.money, car: carBrief(S.active), season: S.season || 1, titles: CHAMPS.filter(function (c) { return S.results[c.id] === 1; }).length, totalChamps: CHAMPS.length,
-      races: S.races || 0, earned: S.earned || 0, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
+      races: S.races || 0, earned: S.earned || 0, pilotLvl: pilot().lvl, pilotPts: pilot().pts, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
       notice: S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
       canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null };
   },
   homeAction: function (a) {
     if (a === 'tutorial') { audioInit(); startTutorial(); return true; }
     if (a === 'tutorialAsked') { S.tutorialAsked = true; save(); return true; }
-    if (a === 'season') { if (!canNewSeason()) return false; S.season++; S.results = {}; save(); checkAch('season'); return true; }
+    if (a === 'season') { if (!canNewSeason()) return false; var cm = careerSeasonEnd(); if (cm) toast(cm); S.season++; S.results = {}; save(); checkAch('season'); return true; }
     if (a === 'builder') { _webShow('builder'); return true; }
     return false;
   },
@@ -398,6 +400,8 @@ var NATIVE_API = {
     if (a === 'staff') { t[x] = y; save(); return 'Hecho'; }
     return '';
   },
+  pilot: function () { return nativePilot(); },
+  pilotAction: function (a, x, y) { return nativePilotAction(a, x, y); },
   ach: function () { return ACH.map(function (a) { return { id: a.id, name: a.name, desc: a.desc, reward: a.r, got: !!S.ach[a.id] }; }); },
   gallery: function () { return loadPhotos().map(function (p, i) { return { i: i, d: p.d, n: p.n, t: p.t }; }); },
   galleryDel: function (i) { var ph = loadPhotos(); ph.splice(i, 1); localStorage.setItem(PHOTO_KEY, JSON.stringify(ph)); return true; },
@@ -450,10 +454,11 @@ var NATIVE_API = {
     var news = CHAMPS.filter(function (x) { return champUnlocked(x) && before.indexOf(x.id) < 0; }).map(function (x) { return x.name; });
     var standings = nativeStandings(cur);
     var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: 'Tú', carId: cur.car, car: CARS[cur.car].name, me: true } : { name: cur.rivals[o2.i - 1].name, carId: cur.rivals[o2.i - 1].car, car: CARS[cur.rivals[o2.i - 1].car].name, me: false }; });
+    var cnotes = careerChampEnd(c, myPos, cur);
     S.current = null; var gone = returnRentals(); save();
     if (!c.friendly) checkAch('champ', { pos: myPos, c: c });
     if (myPos === 1) sfx('record');
-    NATIVE_ARG.finalData = { ok: true, rentalBack: gone, pos: myPos, champ: c.name, quick: !!c.quick, bonus: bonus, standings: standings, podium: podium, unlocked: news, needPodium: !c.quick && !news.length && myPos > 3, canNewSeason: canNewSeason(), money: S.money };
+    NATIVE_ARG.finalData = { ok: true, notes: cnotes, rentalBack: gone, pos: myPos, champ: c.name, quick: !!c.quick, bonus: bonus, standings: standings, podium: podium, unlocked: news, needPodium: !c.quick && !news.length && myPos > 3, canNewSeason: canNewSeason(), money: S.money };
     return NATIVE_ARG.finalData;
   },
   finalDone: function () { NATIVE_ARG.finalData = null; return true; },

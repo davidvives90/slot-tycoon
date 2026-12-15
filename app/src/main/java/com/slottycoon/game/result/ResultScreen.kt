@@ -105,6 +105,11 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     }
                 }
             }
+            if (v.notes.isNotEmpty()) item(key = "notes") {
+                PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { v.notes.forEach { Text(it, fontSize = 13.sp) } }
+                }
+            }
             item(key = "rt") { SectionTitle(if (v.timed) "Clasificación" else "Clasificación, ${v.laps} vueltas") }
             items(v.rows, key = { "r" + it.pos }) { RowCard(it) }
             item(key = "legend") {

@@ -2,6 +2,35 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.0.0] - 2026-12-15
+### Carrera profesional
+- **Tu piloto** (nueva pantalla 🧑‍🚀 Piloto):
+  - Nombre, dorsal y casco con tus colores, que se ve en 3D.
+  - Nivel, experiencia, reputación y estadísticas: carreras, victorias, podios y títulos.
+- **Experiencia**: en cada carrera, más si ganas, haces la vuelta rápida o no te sales. También al acabar campeonatos y con vueltas limpias en entrenamiento.
+- **Seis habilidades de 0 a 5**: cada nivel de piloto da un punto para repartir.
+  - Frenada tardía: +3,5 % de frenada por nivel.
+  - Gatillo fino: +5 % de margen antes de salirte y menos derrape, por nivel.
+  - Recuperación: vuelves a pista un 10 % antes por nivel.
+  - Gestión: −6 % de desgaste de neumático y −5 % de combustible por nivel.
+  - Salidas: +8 % de empuje los primeros 2,5 s por nivel.
+  - Lluvia: menos pérdida de agarre en mojado.
+- **Contratos con equipos**: nueve equipos, uno por categoría, que se abren según tu reputación.
+  - Te dan coche con mejoras, que no se puede vender ni modificar.
+  - Pagan inscripciones y un sueldo por carrera.
+  - Te ponen un objetivo de temporada (podio o victoria) con prima.
+  - Al acabar la temporada devuelves el coche. Si no cumpliste el objetivo pierdes reputación.
+- **Reputación**: sube al acabar campeonatos en el podio o en la mitad alta, más en categorías altas.
+- **Némesis por categoría**: un rival fijo con nombre y estilo propio en cada clase.
+  - Siempre corre tus campeonatos de esa clase, con mejor coche y algo más de nivel.
+  - Lanza la pulla antes de la carrera y aparece marcado en la clasificación.
+  - Lleva un historial de duelos contigo, y ganarle da experiencia extra.
+- **La personalidad de los rivales se nota al volante**: los agresivos apuran más la frenada y los especialistas en lluvia pierden menos agarre en mojado (nuevo estilo).
+- **Equipo técnico más útil**:
+  - El mecánico también acelera los boxes un 25 % o un 50 %.
+  - El ingeniero también afina los reglajes: +1 % o +2 % de agarre.
+- **Resultados**: muestran la experiencia, el sueldo del equipo y el duelo con tu némesis. El final de campeonato muestra la reputación, el objetivo del equipo y el balance con la némesis.
+
 ## [5.5.0] - 2026-12-15
 ### Carrera
 - **Aviso flotante de vueltas**: al cruzar la meta aparece «Quedan N vueltas», y «¡ÚLTIMA VUELTA!» en rojo, con pulso, sonido y vibración. Solo en carreras por vueltas.

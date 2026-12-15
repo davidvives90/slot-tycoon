@@ -155,13 +155,13 @@ fun TeamRoute() {
             }
             item { SectionTitle("Mecánico") }
             item {
-                SettingCard("Desgaste de neumáticos y trencillas", "El sueldo se paga en cada carrera.") {
+                SettingCard("Desgaste y velocidad en boxes", "El sueldo se paga en cada carrera.") {
                     d.jArr("mech").forEach { m -> StaffRow(m) { act("staff", "mech", m.jInt("level")) } }
                 }
             }
             item { SectionTitle("Ingeniero") }
             item {
-                SettingCard("Descuento en mejoras y recambios", "El sueldo se paga en cada carrera.") {
+                SettingCard("Descuentos y reglajes", "El sueldo se paga en cada carrera.") {
                     d.jArr("eng").forEach { m -> StaffRow(m) { act("staff", "eng", m.jInt("level")) } }
                 }
             }
@@ -308,4 +308,171 @@ fun DailyRoute() {
             RaceButton(if (d.jBool("done")) "Mejorar mi tiempo" else "¡A pista!", { scope.launch { engine.call("dailyStart") } }, Modifier.fillMaxWidth())
         }
     }
+}
+
+// ---------- Piloto: perfil, habilidades, contratos de equipo y némesis ----------
+private val HELMET_COLORS = listOf("#E3141B", "#FFFFFF", "#111111", "#1E57B8", "#FFC629", "#12A150", "#8E3FD6", "#FF7A00", "#00ACC1", "#F06292")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PilotRoute() {
+    val engine = rememberEngine()
+    val scope = rememberCoroutineScope()
+    val rpc = rememberRpc { call("pilot") }
+    val snackbar = remember { SnackbarHostState() }
+    var editName by remember { mutableStateOf(false) }
+    var confirmLeave by remember { mutableStateOf(false) }
+    fun act(a: String, x: Any? = null, y: Any? = null) = scope.launch {
+        val msg = engine.call("pilotAction", a, x, y).jText
+        rpc.reload()
+        if (msg.isNotEmpty() && msg != "Hecho") snackbar.showSnackbar(msg)
+    }
+    GameScreenScaffold("Piloto", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+        val d = rpc.data ?: return@GameScreenScaffold
+        val helmet = d.jArr("helmet").map { it.jText }
+        LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // perfil
+            item {
+                PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.6f), accentWidth = 2.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(54.dp).clip(RoundedCornerShape(50)).background(parseHex(helmet.getOrElse(0) { "#E3141B" })), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().height(12.dp).background(parseHex(helmet.getOrElse(1) { "#FFFFFF" })))
+                                Text("${d.jInt("num")}", fontWeight = FontWeight.Black, fontSize = 18.sp, color = Color.Black)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(d.jStr("name"), style = MaterialTheme.typography.titleLarge)
+                                Text("Nivel ${d.jInt("lvl")} · Reputación ${d.jInt("rep")}/100", fontSize = 13.sp, color = Pit.Fog)
+                            }
+                            TextButton(onClick = { editName = true }) { Text("Editar") }
+                        }
+                        Text("Experiencia ${d.jInt("xp")} / ${d.jInt("xpNext")}", fontSize = 12.sp, color = Pit.Fog)
+                        LinearProgressIndicator(progress = { (d.jDbl("xp") / d.jDbl("xpNext").coerceAtLeast(1.0)).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Gold)
+                        Text("Reputación: abre contratos con equipos mejores", fontSize = 12.sp, color = Pit.Fog)
+                        LinearProgressIndicator(progress = { (d.jDbl("rep") / 100.0).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Red)
+                        val st = d.jGet("stats")
+                        Text("${st.jInt("races")} carreras · ${st.jInt("wins")} victorias · ${st.jInt("podiums")} podios · ${st.jInt("titles")} títulos", fontSize = 13.sp)
+                    }
+                }
+            }
+            // casco
+            item {
+                SettingCard("Casco", "Color principal y franja. Se ve en tu piloto en 3D.") {
+                    Text("Principal", fontSize = 12.sp, color = Pit.Fog)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HELMET_COLORS.forEach { c -> ColorDot(c, helmet.getOrNull(0) == c) { act("helmet", c, helmet.getOrNull(1)) } }
+                    }
+                    Text("Franja", fontSize = 12.sp, color = Pit.Fog)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HELMET_COLORS.forEach { c -> ColorDot(c, helmet.getOrNull(1) == c) { act("helmet", helmet.getOrNull(0), c) } }
+                    }
+                }
+            }
+            // habilidades
+            item {
+                SectionTitle("Habilidades" + if (d.jInt("pts") > 0) " · ${d.jInt("pts")} punto(s) por repartir" else "")
+            }
+            items(d.jArr("skills"), key = { "sk" + it.jStr("id") }) { s ->
+                PitCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(s.jStr("name"), style = MaterialTheme.typography.titleSmall)
+                            Text("●".repeat(s.jInt("lvl")) + "○".repeat(s.jInt("max") - s.jInt("lvl")), color = Pit.Gold, fontSize = 16.sp)
+                            Text(s.jStr("desc"), fontSize = 12.sp, color = Pit.Fog)
+                        }
+                        Button(onClick = { act("skill", s.jStr("id")) }, enabled = d.jInt("pts") > 0 && s.jInt("lvl") < s.jInt("max")) { Text("+1") }
+                    }
+                }
+            }
+            item { Text("Ganas experiencia en cada carrera (más si ganas, haces la vuelta rápida o no te sales), al acabar campeonatos y con vueltas limpias en entrenamiento.", fontSize = 12.sp, color = Pit.Fog) }
+            // contrato actual
+            item { SectionTitle("Contrato de equipo") }
+            val k = d.jGet("contract")
+            if (k != null) item {
+                PitCard(Modifier.fillMaxWidth(), accent = parseHex(k.jStr("c1")), accentWidth = 3.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(k.jStr("team") + " · " + k.jStr("cls"), style = MaterialTheme.typography.titleMedium)
+                        Text("Coche: ${k.jStr("car")} (mejoras a cargo del equipo)", fontSize = 13.sp)
+                        Text("Sueldo ${formatMoney(k.jDbl("salary"))} por carrera con su coche · Inscripciones pagadas", fontSize = 13.sp)
+                        Text((if (k.jBool("done")) "✅ " else "🎯 ") + k.jStr("goal") + " · prima ${formatMoney(k.jDbl("bonus"))}", fontSize = 13.sp, color = if (k.jBool("done")) Color(0xFF12A150) else Pit.Ink)
+                        Text("${k.jInt("races")} carreras · ${formatMoney(k.jDbl("earned"))} ganados con el equipo. El contrato acaba con la temporada.", fontSize = 12.sp, color = Pit.Fog)
+                        TextButton(onClick = { confirmLeave = true }, enabled = !k.jBool("inUse")) { Text("Dejar el equipo", color = Color(0xFFD93025)) }
+                    }
+                }
+            } else item { Text("Eres piloto independiente: corres con tus propios coches. Firma con un equipo para que te dé coche, sueldo e inscripciones a cambio de un objetivo.", fontSize = 13.sp, color = Pit.Fog) }
+            // ofertas
+            item { SectionTitle("Equipos") }
+            items(d.jArr("offers"), key = { "of" + it.jStr("id") }) { o ->
+                val open = o.jBool("open"); val signed = o.jBool("signed")
+                PitCard(Modifier.fillMaxWidth(), accent = if (signed) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (signed) 2.dp else 1.dp) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(width = 10.dp, height = 44.dp).clip(RoundedCornerShape(4.dp)).background(parseHex(o.jStr("c1"))))
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(o.jStr("name") + " · " + o.jStr("clsName"), style = MaterialTheme.typography.titleSmall)
+                            if (open) {
+                                Text("${o.jStr("carName")} · ${formatMoney(o.jDbl("salary"))}/carrera", fontSize = 12.sp)
+                                Text(o.jStr("goal") + " (+${formatMoney(o.jDbl("bonus"))})", fontSize = 12.sp, color = Pit.Fog)
+                            } else Text("🔒 Necesitas ${o.jInt("needRep")} de reputación", fontSize = 12.sp, color = Pit.Fog)
+                        }
+                        if (signed) Text("Firmado", color = Pit.Gold, fontWeight = FontWeight.Bold)
+                        else if (open) Button(onClick = { act("sign", o.jStr("id")) }, enabled = d.jGet("contract") == null) { Text("Firmar") }
+                    }
+                }
+            }
+            // némesis
+            item { SectionTitle("Némesis por categoría") }
+            item { Text("En cada categoría hay un rival fijo que siempre corre tus campeonatos y es algo más rápido que el resto. Ganarle da experiencia extra.", fontSize = 12.sp, color = Pit.Fog) }
+            item {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        d.jArr("nemeses").forEach { n ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(n.jStr("name"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text(n.jStr("cls") + " · " + n.jStr("style"), fontSize = 11.sp, color = Pit.Fog)
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("Carreras " + n.jStr("races"), fontSize = 12.sp)
+                                    Text("Campeonatos " + n.jStr("champs"), fontSize = 11.sp, color = Pit.Fog)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(20.dp)) }
+        }
+    }
+    if (editName) {
+        val d0 = rpc.data
+        var name by remember { mutableStateOf(d0?.jStr("name") ?: "") }
+        var num by remember { mutableStateOf((d0?.jInt("num") ?: 7).toString()) }
+        AlertDialog(
+            onDismissRequest = { editName = false },
+            title = { Text("Tu piloto") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it.take(18) }, singleLine = true, label = { Text("Nombre") })
+                    OutlinedTextField(num, { num = it.filter { c -> c.isDigit() }.take(2) }, singleLine = true, label = { Text("Dorsal (1–99)") })
+                }
+            },
+            confirmButton = { Button(onClick = { editName = false; act("name", name); act("num", num) }) { Text("Guardar") } },
+            dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancelar") } },
+        )
+    }
+    if (confirmLeave) AlertDialog(
+        onDismissRequest = { confirmLeave = false },
+        title = { Text("¿Dejar el equipo?") },
+        text = { Text("Devuelves el coche del equipo y pierdes 5 de reputación.") },
+        confirmButton = { Button(onClick = { confirmLeave = false; act("leave") }) { Text("Dejar") } },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+private fun ColorDot(hex: String, on: Boolean, onPick: () -> Unit) {
+    Box(
+        Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(if (on) Pit.Ink else Color(0xFFD3DDE8)).clickable(onClick = onPick).padding(3.dp),
+        contentAlignment = Alignment.Center,
+    ) { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(50)).background(parseHex(hex))) }
 }

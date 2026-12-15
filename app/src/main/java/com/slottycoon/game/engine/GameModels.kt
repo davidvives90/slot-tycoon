@@ -196,11 +196,12 @@ data class ResultView(
     val dmg: Double = 0.0,
     val hits: Int = 0,
     val format: String = "",
+    val notes: List<String> = emptyList(),
 )
 
 enum class NativeScreen(val key: String) {
     HOME("home"), DEALER("dealer"), GARAGE("garage"), SHOP("shop"), CHAMPS("champs"), CHAMP("champ"), RESULT("result"),
     PRACTICE("practice"), QUICK("quick"), SETTINGS("settings"), TEAM("team"), ACH("ach"), GALLERY("gallery"), DAILY("daily"),
-    SPONSOR("sponsor"), QUALI("quali"), FINAL("final"), CUSTOM("custom"), SETUP("setup");
+    SPONSOR("sponsor"), QUALI("quali"), FINAL("final"), CUSTOM("custom"), SETUP("setup"), PILOT("pilot");
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } }
 }
