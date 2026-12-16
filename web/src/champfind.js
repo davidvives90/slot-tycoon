@@ -119,8 +119,9 @@ SCREENS.champfind = function scrChampFind(root) {
       var row = c._row, have = S.customs.filter(function (x) { return x.id === c.id; })[0];
       var card = champCard(have || c, {
         extra: '<div class="meta">' + stars(row.rating) + ' ' + (row.votes ? row.rating.toFixed(1) + ' (' + row.votes + ')' : 'sin valoraciones') + ' · ▶ ' + row.plays + ' · de ' + esc(row.author) + ' · código <b>' + esc(row.code) + '</b></div>',
-        buttons: have ? '<button class="btn small" data-a="go">Inscribirme</button><button class="btn small ghost" data-a="rate">★ Valorar</button>' : '<button class="btn small" data-a="get">⬇ Guardar en mis campeonatos</button>'
+        buttons: (have ? '<button class="btn small" data-a="go">Inscribirme</button><button class="btn small ghost" data-a="rate">★ Valorar</button>' : '<button class="btn small" data-a="get">⬇ Guardar en mis campeonatos</button>') + '<button class="btn small ghost" data-a="rep">⚑</button>'
       });
+      card.querySelector('[data-a=rep]').onclick = function () { confirmBox('¿Denunciar «' + esc(row.name) + '» por contenido inapropiado? Con 3 denuncias deja de mostrarse.', function () { netReport('champ', row.code).then(function () { toast('Denuncia enviada'); card.remove(); }, function (e) { toast(e.message || 'Sin conexión'); }); }, 'Denunciar'); };
       var gb = card.querySelector('[data-a=get]');
       if (gb) gb.onclick = function () { delete c._row; S.customs.push(c); save(); sfx('buy'); toast('Guardado en «Mis campeonatos»'); results(); };
       var rb = card.querySelector('[data-a=rate]'); if (rb) rb.onclick = function () { rateChamp(have || c); };

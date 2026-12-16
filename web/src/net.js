@@ -19,6 +19,7 @@ function netTask(label, p) {
 // ---------- cuenta ----------
 function netRegister(name) {
   var sec = netSecret(), nm = (name || pilot().name || 'Piloto').slice(0, 24);
+  if (!cleanName(nm) || nm === 'Tú') nm = 'Piloto ' + (1000 + Math.floor(Math.random() * 9000));
   return netTask('Creando cuenta', netRpc('sr_register', { p_name: nm, p_secret: sec }).then(function (id) {
     S.online = { id: id, secret: sec, name: nm }; save(); NET.msg = '✅ Cuenta creada. Guarda tu código de recuperación.';
     netProfile(); return id;
@@ -207,11 +208,12 @@ function nativeOnline() {
     on: netOn(), name: S.online ? S.online.name : '', code: netCode(), saved: S.online && S.online.saved ? String(S.online.saved).slice(0, 16).replace('T', ' ') : '', busy: NET.busy, msg: NET.msg,
     tracks: Object.keys(keys).sort(function (a, b) { return (S.records[b] ? 1 : 0) - (S.records[a] ? 1 : 0) || (a < b ? -1 : 1); }).slice(0, 120).map(function (k) { return { id: k, name: trackName(k), mine: S.records[k] ? fmtT(S.records[k]) : '' }; }),
     rankTrack: rk[0] || '', rankTrackName: rk[0] ? trackName(rk[0]) : '', rankLane: rk[1] === '' || rk[1] == null ? -1 : +rk[1],
-    rank: (NET.rank || []).map(function (r) { return { pos: r.pos, lapId: r.lap_id, name: r.name, lvl: r.lvl, car: CARS[r.car] ? CARS[r.car].name : '?', cls: CLASSES[r.cls] ? CLASSES[r.cls].name : r.cls, lane: LANE_NAMES[r.lane] || '', laneId: r.lane, time: fmtT(r.lap_time), setup: setupSummary(r.setup), up: upSummary(r.up), ghost: !!r.has_ghost, me: !!(S.online && r.player_id === S.online.id) }; }),
+    rank: (NET.rank || []).map(function (r) { return { pos: r.pos, lapId: r.lap_id, pid: r.player_id || '', helmet: r.helmet && r.helmet.length ? r.helmet.slice(0, 2) : ['#9AA8B8', '#ffffff'], name: r.name, lvl: r.lvl, car: CARS[r.car] ? CARS[r.car].name : '?', cls: CLASSES[r.cls] ? CLASSES[r.cls].name : r.cls, lane: LANE_NAMES[r.lane] || '', laneId: r.lane, time: fmtT(r.lap_time), setup: setupSummary(r.setup), up: upSummary(r.up), ghost: !!r.has_ghost, me: !!(S.online && r.player_id === S.online.id) }; }),
     mine: (NET.mine || []).map(function (r) { return { track: trackName(r.track), lane: LANE_NAMES[r.lane] || '', time: fmtT(r.lap_time), car: CARS[r.car] ? CARS[r.car].name : '', pos: r.pos, total: r.total }; }),
     room: room ? { code: room.code, host: room.host, started: room.started, track: room.cfg ? trackName(room.cfg.tid) : '', laps: room.cfg ? room.cfg.laps : 0,
       players: Object.keys(room.players).map(function (id) { var p = room.players[id]; return { name: p.name + (id === room.me.id ? ' (tú)' : ''), car: CARS[p.car] ? CARS[p.car].name : '', lane: LANE_NAMES[p.lane] || '' }; }) } : null,
     activeCar: S.active != null && CARS[S.active] ? CARS[S.active].name : '', lanes: LANE_NAMES.slice(0, 4),
+    canRename: !!S.online && !(S.online.renamed && Date.now() - S.online.renamed < 30 * 86400000), helmet: (pilot().helmet || ['#E3141B', '#ffffff']).slice(0, 2),
     ev: nativeEvent()
   };
 }
@@ -223,6 +225,8 @@ function nativeOnlineAction(a, x, y, z) {
   if (a === 'mine') { netMine(); return ''; }
   if (a === 'ghost') { netRaceGhost(+x, y, +z).catch(function () { }); return ''; }
   if (a === 'msg') { NET.msg = ''; return ''; }
+  if (a === 'rename') { netRename(x); return ''; }
+  if (a === 'report') { netReport(x, y).then(function () { NET.msg = 'Gracias: lo revisaremos. Con 3 denuncias deja de mostrarse.'; }, function () { }); return 'Denuncia enviada'; }
   if (a === 'evRun') { var ev = weekEvent(0); audioInit(); startSession('practice', { tid: ev.tid, lane: ev.lane, rain: ev.rain, night: ev.tod === 'night', dusk: ev.tod === 'dusk', event: ev }); return ''; }
   if (a === 'evRank') { evLoadTop(true); return ''; }
   if (a === 'roomCreate') { if (S.active == null) return 'Necesitas un coche'; netRoomJoin(roomCode(), true, { tid: x, laps: Math.max(2, Math.min(20, +y || 5)) }); return ''; }
@@ -324,4 +328,18 @@ function nativeEvent() {
     prizes: '1º ' + fmt(6000) + ' · podio ' + fmt(3000) + ' · top 10 ' + fmt(1500) + ' · mejor 25 % ' + fmt(800) + ' · por participar ' + fmt(300),
     last: lc ? 'Semana ' + last.week + ': quedaste ' + lc.pos + 'º de ' + lc.total + ' (+' + fmt(lc.money) + ', +' + lc.xp + ' XP)' : ''
   };
+}
+
+// ---------- v6.6: identidad y moderación ----------
+function netRename(name) {
+  name = String(name || '').trim().slice(0, 20);
+  if (name.length < 3) { NET.msg = 'El nombre necesita al menos 3 letras'; return Promise.resolve(null); }
+  if (!cleanName(name)) { NET.msg = 'Ese nombre no está permitido'; return Promise.resolve(null); }
+  return netTask('Cambiando el nombre', netRpc('sr_rename', { p_id: S.online.id, p_secret: S.online.secret, p_name: name }).then(function (nm) {
+    S.online.name = nm; S.online.renamed = Date.now(); pilot().name = nm; save(); NET.msg = '✅ Ahora eres ' + nm; return nm;
+  }, function (e) { NET.msg = /30 d/.test(String(e && e.message)) ? 'Solo puedes cambiar el nombre una vez cada 30 días' : /permitido/.test(String(e && e.message)) ? 'Ese nombre no está permitido' : 'No se ha podido cambiar el nombre'; throw e; }));
+}
+function netReport(kind, code) {
+  if (!netOn()) return Promise.reject(new Error('Crea tu cuenta para denunciar'));
+  return netRpc('sr_report', { p_id: S.online.id, p_secret: S.online.secret, p_kind: kind, p_code: String(code) });
 }

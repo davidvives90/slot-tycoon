@@ -2,6 +2,20 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.6.1] - 2026-12-16
+
+### Online
+- **Cambiar el nombre del piloto** desde Online:
+  - Una vez cada 30 días.
+  - Entre 3 y 20 letras.
+  - Sin palabras malsonantes (se comprueba en el móvil y en el servidor).
+- Al sincronizar el perfil ya no se cambia el nombre.
+- **El casco es tu avatar:** sale junto a tu nombre y junto al de cada piloto en los rankings.
+- **Denuncias:**
+  - Se pueden denunciar circuitos y campeonatos de la comunidad, y nombres de piloto inapropiados.
+  - Con 3 denuncias, el circuito o campeonato deja de mostrarse.
+  - Las listas ocultan también los nombres malsonantes.
+
 ## [6.6.0] - 2026-12-16
 
 ### Menús

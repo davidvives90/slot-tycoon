@@ -977,7 +977,8 @@ SCREENS.builder = function scrBuilder(root) {
         var mineT = trackDef(row.track_id), tr2 = null;
         try { tr2 = buildTrack({ id: 'prev_' + row.code, segs: row.def.segs, digital: !!row.def.digital }); } catch (e) { return; }
         var d = el('<div class="card"><div class="grow"><div class="cn">' + (row.def.digital ? '<span class="badge cupdig">DIGITAL</span> ' : '') + esc(row.name) + '</div><div class="meta">de ' + esc(row.author) + ' · ' + (row.len ? row.len.toFixed(1) + ' m' : '') + ' · ▶ ' + row.plays + ' · código <b>' + esc(row.code) + '</b></div>' +
-          '<div class="row"><button class="btn small" data-a="get">' + (mineT ? 'Correr' : '⬇ Descargar y correr') + '</button></div></div>' + miniMap(tr2, 100, 64) + '</div>');
+          '<div class="row"><button class="btn small" data-a="get">' + (mineT ? 'Correr' : '⬇ Descargar y correr') + '</button><button class="btn small ghost" data-a="rep">⚑ Denunciar</button></div></div>' + miniMap(tr2, 100, 64) + '</div>');
+        d.querySelector('[data-a=rep]').onclick = function () { confirmBox('¿Denunciar «' + esc(row.name) + '» por contenido inapropiado? Con 3 denuncias deja de mostrarse.', function () { netReport('track', row.code).then(function () { toast('Denuncia enviada'); d.remove(); }, function (e) { toast(e.message || 'Sin conexión'); }); }, 'Denunciar'); };
         d.querySelector('[data-a=get]').onclick = function () {
           var go = function (def) { if (S.active == null) { toast('Necesitas un coche'); rerender(scrBuilder, root); return; } SCREENS.practice.tid = def.id; show('practice'); };
           if (mineT) { go(mineT); return; }

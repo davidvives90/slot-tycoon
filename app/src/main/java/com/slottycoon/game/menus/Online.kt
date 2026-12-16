@@ -41,6 +41,7 @@ fun OnlineRoute() {
     var laps by remember { mutableIntStateOf(5) }
     var open by remember { mutableStateOf<Long?>(null) }
     var showMine by remember { mutableStateOf(false) }
+    var renameDlg by remember { mutableStateOf(false) }
     fun act(a: String, vararg args: Any?) = scope.launch {
         val msg = engine.call("onlineAction", a, *args).jText
         rpc.reload()
@@ -67,7 +68,11 @@ fun OnlineRoute() {
                                 OutlinedButton(onClick = { restoreDlg = true }) { Text("Tengo un código") }
                             }
                         } else {
-                            Text("🌍 " + d.jStr("name"), style = MaterialTheme.typography.titleMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                HelmetDot(d.jArr("helmet").map { it.jText }, 30.dp)
+                                Text(d.jStr("name"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                                if (d.jBool("canRename")) TextButton(onClick = { renameDlg = true }) { Text("Cambiar nombre") }
+                            }
                             Text(if (d.jStr("saved").isNotEmpty()) "Última copia en la nube: ${d.jStr("saved")}" else "Aún no has guardado en la nube", fontSize = 13.sp, color = Pit.Fog)
                             Text("La partida se sube sola después de cada carrera (como mucho cada 2 minutos).", fontSize = 12.sp, color = Pit.Fog)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -137,6 +142,8 @@ fun OnlineRoute() {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("${r.jInt("pos")}", fontWeight = FontWeight.Black, fontSize = 16.sp, color = if (r.jInt("pos") <= 3) Pit.Gold else Pit.Fog, modifier = Modifier.width(30.dp))
+                                HelmetDot(r.jArr("helmet").map { it.jText }, 22.dp)
+                                Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(r.jStr("name") + " · nivel ${r.jInt("lvl")}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("${r.jStr("car")} · ${r.jStr("cls")} · ${r.jStr("lane")}", fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -148,6 +155,7 @@ fun OnlineRoute() {
                                 Text("Mejoras: " + r.jStr("up"), fontSize = 12.sp)
                                 if (r.jBool("ghost")) Button(onClick = { act("ghost", id, d.jStr("rankTrack"), r.jInt("laneId")) }) { Text("👻 Correr contra su sombra") }
                                 else Text("Esta vuelta no tiene sombra (se hizo fuera de entrenamiento).", fontSize = 12.sp, color = Pit.Fog)
+                                if (!r.jBool("me") && d.jBool("on")) TextButton(onClick = { act("report", "player", r.jStr("pid")) }) { Text("⚑ Denunciar nombre inapropiado", fontSize = 12.sp, color = Pit.Fog) }
                             }
                         }
                     }
@@ -205,6 +213,21 @@ fun OnlineRoute() {
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
+    if (renameDlg) {
+        var nm by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { renameDlg = false },
+            title = { Text("Cambiar nombre") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Solo se puede cambiar una vez cada 30 días. Entre 3 y 20 letras, sin palabras malsonantes.", fontSize = 13.sp, color = Pit.Fog)
+                    OutlinedTextField(nm, { nm = it.take(20) }, singleLine = true, label = { Text("Nuevo nombre") })
+                }
+            },
+            confirmButton = { Button(onClick = { renameDlg = false; act("rename", nm.trim()) }, enabled = nm.trim().length >= 3) { Text("Cambiar") } },
+            dismissButton = { TextButton(onClick = { renameDlg = false }) { Text("Cancelar") } },
+        )
+    }
     if (restoreDlg) {
         var code by remember { mutableStateOf("") }
         AlertDialog(
@@ -247,5 +270,14 @@ fun OnlineRoute() {
             },
             confirmButton = { TextButton(onClick = { trackDlg = false }) { Text("Cerrar") } },
         )
+    }
+}
+
+/** El casco del piloto como avatar: dos colores en un círculo. */
+@Composable
+private fun HelmetDot(cols: List<String>, size: androidx.compose.ui.unit.Dp) {
+    fun col(h: String?) = runCatching { Color(android.graphics.Color.parseColor(h ?: "#9AA8B8")) }.getOrDefault(Color(0xFF9AA8B8))
+    Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(col(cols.getOrNull(0))), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(size / 4).background(col(cols.getOrNull(1))))
     }
 }
