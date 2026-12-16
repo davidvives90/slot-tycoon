@@ -1,5 +1,7 @@
 package com.slottycoon.game.ui
 
+import androidx.compose.foundation.layout.heightIn
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -90,7 +92,7 @@ fun TitlePlate(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun RaceButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
-        onClick = onClick, enabled = enabled, modifier = modifier.height(52.dp), shape = SlantShape,
+        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp), shape = SlantShape,
         colors = ButtonDefaults.buttonColors(containerColor = Pit.Red, disabledContainerColor = Pit.Chrome),
     ) { Text(text, style = MaterialTheme.typography.titleLarge) }
 }

@@ -1157,6 +1157,7 @@ function startSession(mode, opt) {
   if (mode === 'race') { var bi = 1; for (var i = 2; i < cur.pts.length; i++) if (cur.pts[i] > cur.pts[bi]) bi = i; R.bestRival = bi; }
   if (mode === 'tutorial') { var gk = track.def.id + '_' + p.lane + (nm ? '_nm' : ''); if (S.ghosts[gk]) R.ghost = S.ghosts[gk]; }
   if (opt.event) R.event = opt.event;
+  R.aided = !!S.trigTap || (+S.assist || 0) >= 3; // pulsador o frenada automática = carrera con ayudas
   if (mode === 'race') raceEventsInit();
   // instalaciones: el túnel de viento da algo de punta a tus coches
   if (mode !== 'tutorial' && mode !== 'daily' && !opt.event && facLvl('tunnel')) R.racers.forEach(function (r) { if (r.isPlayer) r.st.vmax *= 1 + 0.006 * facLvl('tunnel'); });
@@ -1468,6 +1469,12 @@ function stepAll(h, silent) {
       if (S.trigTap) { // gatillo pulsado: todo o nada al acelerar; al soltar, el motor cae rápido pero no de golpe (frenada agresiva y gradual)
         R.tapT = input.thr > 0.04 ? 1 : (R.tapT || 0) * Math.exp(-h * 11);
         r.throttle = R.tapT < 0.03 ? 0 : R.tapT;
+        // es una ayuda: con el botón pulsado, un limitador no deja pasar del 95 % de la velocidad límite de lo que viene (como un control de tracción)
+        if (input.thr > 0.04 && !r.off) {
+          var pfT = playerProf(r.lane), LpT = R.track.lanes[r.lane], mnT = 99, ahT = Math.round((0.08 + r.v * 0.18) / SIM_DS);
+          for (var qT = 0; qT < ahT; qT += 3) mnT = Math.min(mnT, pfT[(r.idx + qT) % LpT.n]);
+          if (r.v > mnT * 0.95) r.throttle = r.v > mnT * 0.99 ? 0 : 0.25;
+        }
       } else r.throttle = curveThr(input.thr);
       if (S.assist >= 3 && !r.off) { // frenada automática
         var pf = playerProf(r.lane), Lp = R.track.lanes[r.lane], mn = 99, ah = Math.round((0.1 + r.v * 0.2) / SIM_DS);
@@ -1481,6 +1488,7 @@ function stepAll(h, silent) {
     if (r.trait === 'nervioso') { var d = r.lastK - P.lastK; r.pressure = d >= 0 && d <= 2 && !P.finished; }
     var wasOff = !!r.off, pi0 = r.idx, pl0 = r.lane;
     var ev = stepRacer(r, R.track, h, R.t, R.rnd);
+    if (!silent || R.mode === 'race') telRec(r, h);
     // speed trap: se mide al pasar por el punto más rápido del carril
     if (!r.off && r.lane === pl0 && !r.finished) {
       var ti = trapIdx(R.track.lanes[r.lane]);
@@ -1514,7 +1522,8 @@ function stepAll(h, silent) {
       if (R.evs && r.lap > (R.leadLap || 0)) { R.leadLap = r.lap; raceEventsLap(r.lap); }
       if (r.isPlayer && !silent) R.hudShowT = performance.now() + 3500; // al pasar por meta se ven un momento sectores y rivales
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
-      r.lastLap = lt; if (!r.bestLap || lt < r.bestLap) r.bestLap = lt;
+      r.lastLap = lt; var wasBest = !r.bestLap || lt < r.bestLap; if (wasBest) r.bestLap = lt;
+      telLap(r, wasBest && r.lap > 1);
       var newFL = R.sessLap && lt < R.sessLap;
       if (!R.sessLap || lt < R.sessLap) R.sessLap = lt;
       if (newFL && !silent && raceLike()) fastLapAnnounce(r, lt);
@@ -1779,9 +1788,10 @@ function ghostDelta() {
 
 // disposición de mandos: 'vert' (gatillo vertical en una esquina, BOXES en la otra) o 'horiz' (barra clásica)
 function vertTrig() { return S.ctl !== 'horiz'; }
-function applyCtlLayout() { var rc = $('race'); rc.classList.toggle('vtrig', vertTrig()); }
+function applyCtlLayout() { var rc = $('race'); rc.classList.toggle('vtrig', vertTrig()); rc.classList.toggle('tapmode', !!S.trigTap); }
 function updateTrigger() {
   var t = input.thr, vt = vertTrig();
+  $('tapBtn').classList.toggle('on', t > 0);
   $('tFill').style.width = vt ? '' : (t * 100) + '%'; $('tFill').style.height = vt ? (t * 100) + '%' : '';
   $('tKnob').style.left = vt ? '' : (t * 100) + '%'; $('tKnob').style.bottom = vt ? (t * 100) + '%' : '';
   $('tVal').textContent = Math.round(curveThr(t) * 100) + '%';
@@ -1791,7 +1801,7 @@ function bindTrigger() {
   function setFrom(e) {
     var r = rail.getBoundingClientRect();
     var fx = vertTrig() ? (r.bottom - e.clientY) / r.height : (e.clientX - r.left) / r.width; if (S.lefty && !vertTrig()) fx = 1 - fx;
-    input.thr = Math.max(0, Math.min(1, fx));
+    input.thr = S.trigTap ? 1 : Math.max(0, Math.min(1, fx)); // pulsador: cualquier toque es gas a fondo
     updateTrigger();
   }
   tr.addEventListener('pointerdown', function (e) { audioInit(); input.id = e.pointerId; try { tr.setPointerCapture(e.pointerId); } catch (x) { } setFrom(e); e.preventDefault(); });
@@ -1870,7 +1880,7 @@ function endRace(abandon) {
       stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
   });
   var myPos = pos.indexOf(p) + 1;
-  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) / 10) * 10;
+  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) * (R.aided ? 0.85 : 1) / 10) * 10;
   S.money += prize; S.earned += prize; S.races++;
   // patrocinador
   // equipo: premio del compañero (50 %) y sueldos del personal
@@ -1912,7 +1922,8 @@ function endRace(abandon) {
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
   var notes = [], sal = abandon ? 0 : teamSalary(c);
-  try { notes = notes.concat(raceReport(pos)); } catch (e) { }
+  try { R.reportData = raceReportData(pos); } catch (e) { console.warn('informe', e); }
+  if (R.aided) notes.push('🛟 Carrera con ayudas (pulsador o frenada automática): premio y XP −15 %');
   if (!abandon) adaptAfterRace(cur, pos, pos[1] && pos[0].finishTime && pos[1].finishTime ? pos[1].finishTime - pos[0].finishTime : 0, pos.indexOf(R.player) + 1);
   if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));
   if (R.postRank) notes.push(R.postRank);
@@ -1928,7 +1939,7 @@ function endRace(abandon) {
   cur.log.push(myPos);
   cur.race++; cur.quali = null;
   var achRace = { pos: myPos, offs: p.offs, noMag: R.noMag, rain: R.rain, night: R.night, tank: !!R.tank, digital: R.track.digital, ovt: R.ovt, abandon: abandon };
-  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas, notes: notes };
+  var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas, notes: notes, report: R.reportData || null };
   save(); netAutoSync();
   var toResults = function () { R = null; if (!c.friendly) checkAch('race', achRace); show('result', last); };
   // v6.4: podio en 3D con los tres primeros antes de los resultados

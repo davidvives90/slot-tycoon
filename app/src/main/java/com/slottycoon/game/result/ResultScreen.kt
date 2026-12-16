@@ -105,6 +105,10 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     }
                 }
             }
+            v.report?.let { rep ->
+                item(key = "report") { RaceReportCard(rep) }
+                item(key = "tel") { TelemetryCard(rep) }
+            }
             if (v.notes.isNotEmpty()) item(key = "notes") {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { v.notes.forEach { Text(it, fontSize = 13.sp) } }

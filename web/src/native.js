@@ -283,7 +283,7 @@ function nativeResult() {
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
     tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
-    extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }), notes: last.notes || [],
+    extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }), notes: last.notes || [], report: last.report || null,
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
       return { pos: i + 1, name: r.name, car: r.car, color: r.color || LANE_COLORS[r.lane], me: !!r.me, total: r.total == null ? -1 : r.total, gap: r.gap == null ? -1 : r.gap,

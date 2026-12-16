@@ -57,7 +57,7 @@ private fun LaneChips(lanes: List<JsonElement>, selected: Int, onPick: (Int) -> 
             val on = l.jInt("id") == selected
             val c = parseHex(l.jStr("color"))
             Box(
-                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
                     .background(if (on) c.copy(alpha = 0.35f) else Pit.Panel)
                     .border(if (on) 2.dp else 1.dp, if (on) c else Color(0xFFD3DDE8), RoundedCornerShape(12.dp))
                     .clickable { onPick(l.jInt("id")) },
@@ -375,7 +375,7 @@ private fun StepCard(title: String, desc: String, lo: String, hi: String, value:
             (-2..2).forEach { v ->
                 val on = v == value
                 Box(
-                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                    Modifier.weight(1f).heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp))
                         .background(if (on) Pit.Red else Pit.Panel).border(1.dp, if (on) Pit.Red else Color(0xFFD3DDE8), RoundedCornerShape(8.dp))
                         .clickable { onSet(v) },
                     contentAlignment = Alignment.Center,

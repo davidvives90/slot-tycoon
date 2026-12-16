@@ -146,7 +146,7 @@ fun OnlineRoute() {
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(r.jStr("name") + " · nivel ${r.jInt("lvl")}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${r.jStr("car")} · ${r.jStr("cls")} · ${r.jStr("lane")}", fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${r.jStr("car")} · ${r.jStr("cls")} · ${r.jStr("lane")}", fontSize = 11.sp, color = Pit.Fog, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                                 Text(r.jStr("time"), fontWeight = FontWeight.Black, fontSize = 15.sp)
                             }

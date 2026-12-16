@@ -197,6 +197,7 @@ data class ResultView(
     val hits: Int = 0,
     val format: String = "",
     val notes: List<String> = emptyList(),
+    val report: kotlinx.serialization.json.JsonElement? = null,
 )
 
 enum class NativeScreen(val key: String) {

@@ -1,5 +1,7 @@
 package com.slottycoon.game.home
 
+import androidx.compose.ui.text.style.TextAlign
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,7 +109,7 @@ fun HomeRoute() {
             Tile("globe", "Online", if (d.jBool("online")) "Evento semanal y rankings" else "Crea tu cuenta") { go("online") },
         )
         big.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { t -> BigTile(t, Modifier.weight(1f)) } }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { t -> BigTile(t, Modifier.weight(1f)) } }
         }
 
         // coche activo (compacto)
@@ -138,7 +140,7 @@ fun HomeRoute() {
             Tile("gear", "Ajustes", "") { go("settings") },
         )
         tiles.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { t -> TileCard(t, Modifier.weight(1f)) }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -182,24 +184,23 @@ private class Tile(val icon: String, val label: String, val badge: String, val o
 
 @Composable
 private fun BigTile(t: Tile, modifier: Modifier) {
-    PitCard(modifier.height(96.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = t.onClick)) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+    // la altura crece con el texto: el subtítulo nunca se corta (aunque el móvil use letra grande)
+    PitCard(modifier.fillMaxHeight().heightIn(min = 96.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = t.onClick)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SlotIcon(t.icon, Pit.Red, size = 28.dp)
-            Column {
-                Text(t.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text(t.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 12.sp, lineHeight = 15.sp, color = Pit.Fog, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
 private fun TileCard(t: Tile, modifier: Modifier) {
-    PitCard(modifier.height(78.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = t.onClick)) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    PitCard(modifier.fillMaxHeight().heightIn(min = 80.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = t.onClick)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
             SlotIcon(t.icon, Pit.Ink, size = 22.dp)
-            Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-            if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 10.sp, color = Pit.Gold, maxLines = 1)
+            Text(t.label, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center)
+            if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 11.sp, lineHeight = 13.sp, color = Pit.Gold, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center)
         }
     }
 }

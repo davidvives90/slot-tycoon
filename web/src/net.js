@@ -57,7 +57,7 @@ function netAutoSync() { NET.dirty = true; if (netOn() && Date.now() - NET.lastS
 function netTrackKey(track, nm) { if (R && R.event && R.track === track) return R.event.key; return track.def.id + (nm ? '_nm' : ''); }
 // se envía la vuelta si mejora tu mejor marca local para ese circuito, carril y coche (con su sombra si la hay)
 function netLap(p, lt, ghost) {
-  if (!netOn() || !R || R.mode === 'tutorial' || R.mode === 'online' || lt < 2) return;
+  if (!netOn() || !R || R.mode === 'tutorial' || R.mode === 'online' || R.aided || lt < 2) return; // con ayudas no cuenta para los rankings
   var key = netTrackKey(R.track, R.noMag) + '|' + p.lane + '|' + p.car.id; S.netBest = S.netBest || {};
   if (S.netBest[key] && lt >= S.netBest[key]) return;
   S.netBest[key] = lt; save();

@@ -2,6 +2,29 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.7.0] - 2026-12-16
+
+### Menús
+- Las tarjetas de la portada crecen con el texto: los subtítulos (campeonato en curso, «Hecho ✓», puntos por repartir…) ya no se cortan, aunque el móvil use letra grande.
+- Lo mismo en los botones principales y en las opciones de los reglajes.
+
+### Resultado de la carrera
+- **Análisis en datos.** Cada línea muestra tu dato, la referencia y la diferencia, en verde si ganas y en rojo si pierdes:
+  - vuelta rápida;
+  - ritmo por vuelta frente al ganador;
+  - cada sector;
+  - salidas por curva;
+  - agarre final del neumático.
+- **Telemetría de la vuelta rápida.** Compárala con la de cualquier rival:
+  - gráfica de velocidad y de gas con las curvas marcadas;
+  - tabla por curva con la velocidad mínima, el gas medio y dónde se suelta el gatillo antes de entrar.
+
+### Control
+- **El gatillo pulsado es ahora un botón redondo** (verde mientras aceleras) en lugar de la barra.
+- **Cuenta como ayuda:**
+  - Un limitador no deja pasar del 95 % de la velocidad límite de cada curva, porque con un botón no se puede dosificar.
+  - Con ayudas (pulsador o frenada automática) se cobra un 15 % menos de premios y XP, y las vueltas no cuentan para los rankings mundiales ni el evento semanal.
+
 ## [6.6.1] - 2026-12-16
 
 ### Online

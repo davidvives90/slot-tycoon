@@ -20,7 +20,7 @@ function pilot() {
 function xpForLevel(l) { return 120 + 80 * l; }
 // suma experiencia; devuelve los niveles subidos
 function addXP(n) {
-  var p = pilot(), ups = 0; n *= 1 + 0.25 * (typeof facLvl === 'function' ? facLvl('sim') : 0); p.xp += Math.max(0, Math.round(n));
+  var p = pilot(), ups = 0; n *= (1 + 0.25 * (typeof facLvl === 'function' ? facLvl('sim') : 0)) * (typeof R !== 'undefined' && R && R.aided ? 0.85 : 1); p.xp += Math.max(0, Math.round(n));
   while (p.xp >= xpForLevel(p.lvl)) { p.xp -= xpForLevel(p.lvl); p.lvl++; p.pts++; ups++; }
   return ups;
 }
