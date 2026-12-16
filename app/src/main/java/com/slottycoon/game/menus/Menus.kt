@@ -87,6 +87,7 @@ fun SettingsRoute() {
                     ChoiceChips(listOf("vert" to "Vertical", "horiz" to "Horizontal"), d.jStr("ctl")) { set("ctl", it) }
                 }
             }
+            item { ToggleCard("Gatillo pulsado (todo o nada)", "Al tocar el gatillo vas siempre al 100 %. Al soltarlo, la potencia cae en una fracción de segundo: frenada fuerte pero progresiva. Más fácil de controlar, pero sin medio gas.", d.jBool("trigTap")) { set("trigTap", it) } }
             item { ToggleCard("Salida pro", "El semáforo acaba en verde. Si aprietas el gatillo con la luz roja, salida en falso: +3 s en carrera. Al salir verás tu tiempo de reacción.", d.jBool("proStart")) { set("proStart", it) } }
             item { ToggleCard("Modo zurdo", "Gatillo en la esquina izquierda y BOXES a la derecha.", d.jBool("lefty")) { set("lefty", it) } }
             item { ToggleCard("Sonido", "", d.jBool("sound")) { set("sound", it) } }

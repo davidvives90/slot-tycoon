@@ -220,6 +220,7 @@ function nativeChampAction(a, id) {
   }
   if (a === 'continue') { show('champ'); return true; }
   if (a === 'create') { show('custom'); return true; }
+  if (a === 'find') { show('champfind'); return true; }
   if (a === 'delete') {
     if (S.current && S.current.champ === id) return false;
     S.customs = S.customs.filter(function (c) { return c.id !== id; }); save(); return true;
@@ -375,7 +376,7 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      ctl: S.ctl || 'vert', proStart: !!S.proStart, lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
+      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
   },
   backup: function () { NATIVE.openBackup(); return true; },
   galleryExport: function (i) { var p = loadPhotos()[i]; return p ? !!NATIVE.savePhoto(p.d, p.n || 'Slot Racing') : false; },
@@ -493,7 +494,7 @@ var NATIVE_API = {
     tid = tid || setupTrack || TRACKS[0].id; setupTrack = tid;
     var id = S.active, car = CARS[id], o = S.owned[id], su = setupFor(id, tid), t = getTrack(tid);
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
-    return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
+    return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
       gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop' };
   },
   setupSet: function (tid, k, v) { var id = S.active, o = S.owned[id], su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }

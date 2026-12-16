@@ -157,7 +157,7 @@ function carStats(car, up, setup, wear, opt) {
   var lp = Math.log(pw / 70);
   var wf = Math.pow(1000 / car.kg, 0.12);
   var sm = setup.mag || 0, sg = setup.gear || 0, ty = setup.tyre || 'M';
-  var tyG = ty === 'B' ? 1.06 : ty === 'D' ? 0.96 : 1;
+  var tyG = tyreDegF(ty, 0);
   var tw = wear.tyre || 0, bw = wear.braid || 0, dw = wear.dmg || 0, nm = !!opt.noMag;
   // agarre = mecánico (neumáticos/chasis) + magnético (imán)
   var base = CORNER * SPEED * SPEED * C.grip * Math.pow(1000 / car.kg, 0.07) * tyG * (1 - 0.14 * tw) * (1 - 0.07 * dw);
@@ -246,12 +246,31 @@ function makeRacer(opts) {
     off: null, offs: 0, mistake: 0, mistakeT: 0, totalProg: 0,
     // en carrera: desgaste de neumático extra (sube con el derrape) y daños por golpes (0..1)
     wearAdd: 0, dmg: 0, hits: 0, repairable: !!opts.repairable,
-    tyreF: opts.setup && opts.setup.tyre === 'B' ? 1.7 : opts.setup && opts.setup.tyre === 'D' ? 0.55 : 1
+    tyreF: (TYRE_C[(opts.setup && opts.setup.tyre) || 'M'] || TYRE_C.M).w, compound: (opts.setup && opts.setup.tyre) || 'M', tyreLaps: 0, tyreM: 1
   };
 }
 
 // Agarre en este momento: neumático gastado en carrera y daños lo bajan
-function racerGrip(r) { return r.st.grip * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg); }
+function racerGrip(r) { return r.st.grip * (r.tyreM || 1) * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg); }
+// v6.5: compuestos de neumático. g = agarre con el neumático nuevo; d = pérdida por vuelta; desde la vuelta c cae k más por vuelta.
+// Con estos números el blando gana en carreras cortas (≤6 vueltas), el medio en las medias (7-14) y el duro en las largas (15+).
+var TYRE_C = {
+  B: { g: 1.03, d: 0.009, c: 3, k: 0.013, w: 1.7, n: 'Blando' },
+  M: { g: 1.0, d: 0.0018, c: 8, k: 0.007, w: 1, n: 'Medio' },
+  D: { g: 0.981, d: 0.0004, c: 22, k: 0.003, w: 0.55, n: 'Duro' },
+  Q: { g: 1.06, d: 0.03, c: 1, k: 0.035, w: 2.5, n: 'Clasificación' }
+};
+function tyreDegF(c, laps) { var t = TYRE_C[c] || TYRE_C.M; return Math.max(0.7, t.g - t.d * laps - t.k * Math.max(0, laps - t.c)); }
+function highPerf(cls) { return cls === 'GT' || cls === 'PRO' || cls === 'F'; }
+// la IA elige compuesto según la distancia (con algo de variedad)
+function aiTyre(mode, laps, cls, rnd) {
+  var x = (rnd || Math.random)();
+  if (mode === 'quali') return highPerf(cls) ? 'Q' : 'B';
+  if (!laps || laps > 40) return x < 0.7 ? 'M' : 'D';
+  if (laps <= 6) return x < 0.8 ? 'B' : 'M';
+  if (laps <= 14) return x < 0.7 ? 'M' : x < 0.85 ? 'B' : 'D';
+  return x < 0.65 ? 'D' : 'M';
+}
 // Un golpe: suma daños (0..1). Devuelve el daño añadido.
 function addDamage(r, amt) { var d = Math.min(1 - r.dmg, Math.max(0, amt)); r.dmg += d; if (d > 0.02) r.hits++; return d; }
 
@@ -380,7 +399,7 @@ function stepRacer(r, track, dt, t, rnd) {
     var pf = r.pitF || 1; // mecánicos: boxes más rápidos
     if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * pf * dt);
     if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * pf * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * pf * dt); }
-    if (needTyre) { r.tyreT = (r.tyreT || 0) + dt * pf; if (r.tyreT > 1.4) { r.tyreType = r.tyreWant; r.tyreWant = null; r.tyreT = 0; r.wearAdd = 0; } }
+    if (needTyre) { r.tyreT = (r.tyreT || 0) + dt * pf; if (r.tyreT > 1.4) { r.tyreType = r.tyreWant; r.tyreWant = null; r.tyreT = 0; r.wearAdd = 0; r.tyreLaps = 0; r.tyreM = 1; } }
     if (needSwap) { r.swapT = (r.swapT || 0) + dt; if (r.swapT > 2.2) { r.swapWant = false; r.swapT = 0; r.swapDone = true; } }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';

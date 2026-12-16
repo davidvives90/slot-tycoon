@@ -88,7 +88,7 @@ function teamStandings(cur) {
   return '<div class="card"><div class="grow"><div class="cn">🤝 Campeonato de equipos</div><div class="meta">Tu equipo: <b>' + (me + mate) + ' pts</b> (tú ' + me + ' + ' + esc(cur.rivals[mi].name.split(' ')[0]) + ' ' + mate + ') · Mejor pareja rival: ' + best2 + ' pts</div></div></div>';
 }
 function champUnlocked(c) { return !c.req || (S.results[c.req] && S.results[c.req] <= 3); }
-function setupFor(id, tid) { var o = S.owned[id], s0 = (o && o.setup[tid]) || {}; return { mag: s0.mag || 0, gear: s0.gear || 0, tyre: s0.tyre || 'M', fuel: s0.fuel || 1 }; }
+function setupFor(id, tid) { var o = S.owned[id], s0 = (o && o.setup[tid]) || {}; return { mag: s0.mag || 0, gear: s0.gear || 0, tyre: s0.tyre || 'M', fuel: s0.fuel || 1, qtyre: !!s0.qtyre }; }
 function playerStats(id, tid, nm) { var o = S.owned[id]; return carStats(CARS[id], o.up, setupFor(id, tid), o.wear, { noMag: nm }); }
 function curveThr(x) {
   var a = S.trigMin || 0.03, b = S.trigMax || 1;
@@ -221,7 +221,7 @@ function sfx(name) {
 // ---------- navegación ----------
 var screen = 'home';
 var SCREENS = {};
-var BACK = { quick: 'home', pilot: 'home', online: 'home', team: 'home', ach: 'home', daily: 'home', gallery: 'home', builder: 'home', custom: 'champs', dealer: 'home', garage: 'home', shop: 'home', champs: 'home', settings: 'home', practice: 'home', champ: 'home', final: 'home', setup: null };
+var BACK = { champfind: 'champs', quick: 'home', pilot: 'home', online: 'home', team: 'home', ach: 'home', daily: 'home', gallery: 'home', builder: 'home', custom: 'champs', dealer: 'home', garage: 'home', shop: 'home', champs: 'home', settings: 'home', practice: 'home', champ: 'home', final: 'home', setup: null };
 var setupBack = 'shop', setupTrack = null;
 function setHash(h) { try { location.replace('#' + h); } catch (e) { } }
 function show(name, arg) {
@@ -1124,6 +1124,9 @@ function startSession(mode, opt) {
     laps = 3;
   }
   var racers = entrants.map(function (e, i) {
+    // compuesto: la IA elige según la distancia; en clasificación, el neumático de clasificación si el coche es de alto rendimiento
+    if (!e.isPlayer && !e.setup) e.setup = { tyre: aiTyre(mode, c && c.timed ? 0 : laps, e.car.cls) };
+    if (e.isPlayer && mode === 'quali' && e.setup && e.setup.qtyre && highPerf(e.car.cls)) e.setup = Object.assign({}, e.setup, { tyre: 'Q' });
     var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
     r.offsLap = 0; r.mate = !!e.mate; r.pen = 0;
     if (opt.rain) r.st.grip *= 0.82; // pista mojada
@@ -1319,7 +1322,7 @@ function update(dt) {
   if (R.mode === 'race' && R.t > 2) { var mp = positions().indexOf(p) + 1; if (R.lastPos && mp < R.lastPos) R.ovt += R.lastPos - mp; R.lastPos = mp; }
   if (R.done) { finishSession(); return; }
   var riv = 0, nr = 0; R.racers.forEach(function (r) { if (!r.isPlayer) { riv += r.v / r.st.vmax; nr++; } });
-  audioMotor(p.v / p.st.vmax, curveThr(input.thr), Math.abs(p.slide), nr ? riv / nr : 0, R.mode === 'race' ? 0.05 : 0.0);
+  audioMotor(p.v / p.st.vmax, S.trigTap ? (R.tapT || 0) : curveThr(input.thr), Math.abs(p.slide), nr ? riv / nr : 0, R.mode === 'race' ? 0.05 : 0.0);
 }
 
 function tutorialLogic() {
@@ -1456,7 +1459,10 @@ function stepAll(h, silent) {
     if (r.remote) return; // coche de otro jugador: lo mueve la red
     if (r.finished) { r.throttle = 0.25; }
     else if (r.isPlayer && !r.aiDrive) {
-      r.throttle = curveThr(input.thr);
+      if (S.trigTap) { // gatillo pulsado: todo o nada al acelerar; al soltar, el motor cae rápido pero no de golpe (frenada agresiva y gradual)
+        R.tapT = input.thr > 0.04 ? 1 : (R.tapT || 0) * Math.exp(-h * 11);
+        r.throttle = R.tapT < 0.03 ? 0 : R.tapT;
+      } else r.throttle = curveThr(input.thr);
       if (S.assist >= 3 && !r.off) { // frenada automática
         var pf = playerProf(r.lane), Lp = R.track.lanes[r.lane], mn = 99, ah = Math.round((0.1 + r.v * 0.2) / SIM_DS);
         for (var q = 0; q < ah; q += 3) mn = Math.min(mn, pf[(r.idx + q) % Lp.n]);
@@ -1497,6 +1503,7 @@ function stepAll(h, silent) {
     if (r._lapped && !r.finished && r.lap < 0) { r.lap = 0; r.lapStart = R.t; }
     else if (r._lapped && !r.finished) {
       var lt = R.t - r.lapStart; r.lapStart = R.t; r.lap++;
+      if (r.lap > 1) { r.tyreLaps = (r.tyreLaps || 0) + 1; r.tyreM = tyreDegF(r.compound, r.tyreLaps) / tyreDegF(r.compound, 0); } // el neumático se degrada vuelta a vuelta
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
       r.lastLap = lt; if (!r.bestLap || lt < r.bestLap) r.bestLap = lt;
       var newFL = R.sessLap && lt < R.sessLap;
@@ -1883,7 +1890,7 @@ function endRace(abandon) {
     if (pos.indexOf(p) < pos.indexOf(r)) h.w++; else h.l++;
   });
   // desgaste
-  var o = c.quick ? { wear: { tyre: 0, braid: 0 } } : S.owned[cur.car], tyreF = setupFor(cur.car, R.track.def.id).tyre === 'B' ? 1.7 : setupFor(cur.car, R.track.def.id).tyre === 'D' ? 0.55 : 1;
+  var o = c.quick ? { wear: { tyre: 0, braid: 0 } } : S.owned[cur.car], tyreF = (TYRE_C[setupFor(cur.car, R.track.def.id).tyre] || TYRE_C.M).w;
   var mechF = [1, 0.7, 0.5][S.team.mech || 0], lapsDone = Math.min(R.laps, p.lap + 1), md = cur.mods || {};
   // el neumático se ha ido gastando en carrera (más cuanto más derrapas); los golpes dejan daños en chasis y carrocería
   o.wear.tyre = Math.min(1, o.wear.tyre + p.wearAdd * mechF * (md.wear || 1));
@@ -1999,8 +2006,8 @@ window.addEventListener('load', boot);
 function hudCarState(p) {
   var el = $('hCar'); if (!el) return;
   if (R.mode !== 'race' && R.mode !== 'practice') { el.textContent = ''; return; }
-  var tyre = Math.max(0, Math.round((1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd)) * 100)), dm = Math.round(p.dmg * 100);
-  el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">NEUM ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
+  var tyre = Math.max(0, Math.round((1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd)) * (p.tyreM || 1) * 100)), dm = Math.round(p.dmg * 100);
+  el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">' + ({ B: 'BLANDO', M: 'MEDIO', D: 'DURO', Q: 'CLASIF.' }[p.compound] || 'NEUM') + ' ' + tyre + '%</span>' + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
   if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: pulsa BOXES para repararlo', true); }
   if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
 }

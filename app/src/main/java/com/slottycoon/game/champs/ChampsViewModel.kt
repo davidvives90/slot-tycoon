@@ -28,6 +28,7 @@ interface ChampsActions {
     fun onDismiss()
     fun onContinue()
     fun onCreate()
+    fun onFind() {}
     fun onToggleSection(title: String)
     fun onBack()
 }
@@ -57,6 +58,7 @@ class ChampsViewModel(app: Application) : AndroidViewModel(app), ChampsActions {
     }
     override fun onContinue() { viewModelScope.launch { engine.champAction("continue") } }
     override fun onCreate() { viewModelScope.launch { engine.champAction("create") } }
+    override fun onFind() { viewModelScope.launch { engine.champAction("find") } }
     override fun onToggleSection(title: String) {
         val e = _ui.value.expanded
         _ui.value = _ui.value.copy(expanded = if (title in e) e - title else e + title)

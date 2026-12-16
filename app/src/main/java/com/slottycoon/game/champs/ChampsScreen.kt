@@ -73,6 +73,9 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
                     }
                 }
             }
+            item(key = "find") {
+                OutlinedButton(onClick = actions::onFind, modifier = Modifier.fillMaxWidth()) { Text("🔍 Buscar campeonatos (oficiales y de la comunidad)") }
+            }
             if (data.season > 1) item(key = "season") { Text("Temporada ${data.season}: premios más altos y rivales más rápidos.", color = Pit.Gold, fontSize = 13.sp) }
             data.sections.forEach { sec ->
                 val open = sec.title in ui.expanded

@@ -29,7 +29,7 @@ jobs:
       - name: Motor web
         run: |
           cd web/src
-          cat data.js real_tracks.js sim.js render.js render3d.js fx3d.js cars_art.js ui.js extra.js quick.js depth.js career.js endurance.js net.js native.js > /tmp/all.js
+          cat data.js real_tracks.js sim.js render.js render3d.js fx3d.js cars_art.js ui.js extra.js quick.js depth.js career.js endurance.js net.js champfind.js native.js > /tmp/all.js
           node --check /tmp/all.js
           cd ../.. && python3 web/build.py
 

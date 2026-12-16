@@ -2,6 +2,31 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.5.0] - 2026-12-16
+
+### Control
+- Nuevo ajuste «Gatillo pulsado (todo o nada)»: al tocar vas al 100 %; al soltar, la potencia cae en una fracción de segundo (frenada fuerte pero progresiva).
+
+### Neumáticos
+- Los compuestos se degradan vuelta a vuelta. El blando gana hasta unas 6 vueltas, el medio entre 7 y 14 y el duro a partir de 15.
+- Los rivales eligen el compuesto según la distancia de la carrera.
+- El indicador de neumático muestra el compuesto y el agarre real.
+- Neumático de clasificación para GT, prototipos y fórmula: +6 % de agarre en la vuelta rápida, pero se destroza en 2-3 vueltas. Se activa en los reglajes.
+
+### Campeonatos
+- Ya no se llaman «mundiales» los que se corren en circuitos de casa:
+  - Rally Élite
+  - Gran Premio de Fórmula
+  - Copa Rally Élite
+  - GT Challenge
+  - Hypercar Resistencia
+- Buscador de campeonatos con filtros: oficiales, míos o de la comunidad; categoría; potencia máxima; tipo; «con mis coches»; nombre o coche.
+- Campeonatos de la comunidad: publica los tuyos con un código, guarda los de otros (con la economía recalculada) y valóralos de 1 a 5 estrellas.
+
+### Documentación (aún no en el juego)
+- docs/COMPONENTES_SLOT.md: catálogo de neumáticos, motores, piñones, imanes, chasis, guías, llantas y mandos reales del mundo del slot.
+- docs/CRITICA_JUEGO.md: crítica del juego y propuestas.
+
 ## [6.4.0] - 2026-12-15
 
 ### Sensaciones en pista
