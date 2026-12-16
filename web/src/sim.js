@@ -366,11 +366,11 @@ function stepRacer(r, track, dt, t, rnd) {
   var ev = null;
   // DERRAPE: ángulo de la cola (r.slide, con signo respecto a slideDir) como muelle-amortiguador.
   // Con exceso de velocidad tira hacia un ángulo objetivo; sin exceso vuelve suave, con un leve contravolante.
-  // pequeño margen: hasta un 4 % por encima del límite el coche aún no abre la cola
-  var ex = ratio - 1.04, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
+  // pequeño margen: hasta un 5,5 % por encima del límite el coche aún no abre la cola (v6.8: antes 4 %)
+  var ex = ratio - 1.055, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
   if (ex > 0 && Math.abs(r.slide) < 0.02 && Math.abs(r.slideW) < 0.3) r.slideDir = kd;
   var kS, kD, tA;
-  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain); kS = 15; kD = 6.2; }
+  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain * 0.9); kS = 15; kD = 6.2; } // v6.8: un 10 % menos de ángulo
   else { tA = 0; kS = 15 * st.recover * (1 + Math.max(0, -ex) * 0.5); kD = 2 * 0.72 * Math.sqrt(kS); }
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;

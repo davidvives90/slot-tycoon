@@ -383,7 +383,7 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
+      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
   },
   backup: function () { NATIVE.openBackup(); return true; },
   galleryExport: function (i) { var p = loadPhotos()[i]; return p ? !!NATIVE.savePhoto(p.d, p.n || 'Slot Racing') : false; },
@@ -611,15 +611,9 @@ startSession = function (mode, opt) {
 // v6.6: descripción de cada mejora del taller: la pieza que llevas, la siguiente y (con banco de pruebas) cuánto gana por vuelta
 function upgDesc(car, o, u, lv) {
   var d = u.desc + '. Montado: ' + partName(u.id, lv) + '.';
-  if (lv >= UPG_MAX) return d;
-  d += ' Siguiente: ' + partName(u.id, lv + 1) + '.';
-  if (facLvl('bench')) {
-    try {
-      var tid = refTrack(), up1 = cloneUp(o.up); up1[u.id] = lv + 1;
-      var t0 = lapEst(car, o.up, tid, null, false), t1 = lapEst(car, up1, tid, null, false);
-      d += ' Banco de pruebas: ' + deltaTxt(t1 - t0) + ' en ' + getTrack(tid).name + '.';
-    } catch (e) { }
-  } else d += ' (Con el banco de pruebas del equipo verás cuánto gana por vuelta.)';
+  if (lv < UPG_MAX && facLvl('bench')) {
+    try { var tid = refTrack(), up1 = cloneUp(o.up); up1[u.id] = lv + 1; var dt = lapEst(car, up1, tid, null, false) - lapEst(car, o.up, tid, null, false); if (dt < -0.005) d += ' ≈ ' + (-dt).toFixed(2).replace('.', ',') + ' s/vuelta más rápido.'; } catch (e) { }
+  }
   return d;
 }
 // v6.6: secciones de campeonatos con el calendario arriba y el siguiente desbloqueo de cada sección
@@ -628,19 +622,25 @@ function sectionNext(list) {
   return nx ? 'Siguiente: ' + nx.name + ' (sube al podio en ' + champById(nx.req).name + ')' : list.every(function (c) { return S.results[c.id] && S.results[c.id] <= 3; }) ? 'Sección completada 🏆' : '';
 }
 
-// v6.6: «qué cambia» en los reglajes: vuelta estimada y lo que gana o pierde cada ajuste vecino
+// v6.8: reglajes con indicaciones genéricas según el tipo de circuito (sin decimales por ajuste)
+function trackCharacter(tid) {
+  var tr = getTrack(tid), segs = tr.def.segs || [], st = 0, cu = 0, longest = 0, run = 0, nC = 0, tight = 0;
+  segs.forEach(function (sg) {
+    if (sg[0] === 'S') { var l = sg[1] || 0; st += l; run += l; longest = Math.max(longest, run); }
+    else if (sg[0] === 'T') { var r = Math.abs(sg[2] || 0.3), l2 = Math.abs(sg[1]) * Math.PI / 180 * r; cu += l2; run = 0; nC++; if (r < 0.25) tight++; }
+  });
+  var tot = Math.max(0.1, st + cu), fs = st / tot;
+  if (fs > 0.55 && longest > 1.3) return { id: 'speed', name: 'Circuito de velocidad punta', desc: 'Rectas largas: manda la punta. Conviene piñón largo e imán algo más alto para que no frene en recta.', mag: 'Recomendado: alto o normal (−1 a 0)', gear: 'Recomendado: larga (+1 a +2)' };
+  if (tight >= Math.max(2, nC * 0.4) || fs < 0.35) return { id: 'tech', name: 'Circuito técnico', desc: 'Muchas curvas cerradas: gana quien pasa rápido por ellas. Conviene imán bajo y piñón corto.', mag: 'Recomendado: bajo (+1 a +2)', gear: 'Recomendado: corta (−1 a −2)' };
+  if (nC >= 6 && longest < 1.2) return { id: 'acc', name: 'Circuito de aceleración', desc: 'Rectas cortas entre curvas: importa salir disparado. Conviene piñón corto.', mag: 'Recomendado: normal o algo bajo (0 a +1)', gear: 'Recomendado: corta (−1)' };
+  return { id: 'mix', name: 'Circuito mixto', desc: 'Equilibrado entre curvas y rectas: reglaje intermedio.', mag: 'Recomendado: normal (0 a +1)', gear: 'Recomendado: neutra (0)' };
+}
 function setupEst(car, o, su, tid) {
   try {
     var cur = S.current && champById(S.current.champ), nm = cur && cur.tracks[S.current.race] === tid ? !!cur.noMag : false;
-    var base = { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel }, t0 = lapEst(car, o.up, tid, base, nm);
-    var with_ = function (k, v) { var x = JSON.parse(JSON.stringify(base)); x[k] = v; return lapEst(car, o.up, tid, x, nm) - t0; };
+    var t0 = lapEst(car, o.up, tid, { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel }, nm), ch = trackCharacter(tid);
     var laps = cur && cur.tracks[S.current.race] === tid && !cur.timed ? cur.laps : 0;
     var best = laps ? (laps <= 6 ? 'B' : laps <= 14 ? 'M' : 'D') : '';
-    return {
-      lap: fmtT(t0),
-      mag: 'Un punto más bajo: ' + deltaTxt(with_('mag', base.mag + 1)) + ' · más alto: ' + deltaTxt(with_('mag', base.mag - 1)),
-      gear: 'Más corta: ' + deltaTxt(with_('gear', base.gear - 1)) + ' · más larga: ' + deltaTxt(with_('gear', base.gear + 1)),
-      tyre: ['B', 'M', 'D'].filter(function (c) { return c !== base.tyre; }).map(function (c) { return TYRE_C[c].n + ': ' + deltaTxt(with_('tyre', c)); }).join(' · ') + ' (1.ª vuelta)' + (best ? '. Para ' + laps + ' vueltas te conviene el ' + TYRE_C[best].n.toLowerCase() + '.' : '')
-    };
+    return { lap: fmtT(t0), type: ch.name, typeDesc: ch.desc, mag: ch.mag, gear: ch.gear, tyre: best ? 'Para ' + laps + ' vueltas: ' + TYRE_C[best].n.toLowerCase() : 'Corta: blando · media: medio · larga: duro' };
   } catch (e) { return null; }
 }

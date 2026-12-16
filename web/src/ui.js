@@ -1094,6 +1094,7 @@ function startTutorial() {
 }
 
 function startSession(mode, opt) {
+  PACE.mode = null; PACE.t0 = 0;
   opt = opt || {};
   var cur = S.current, track, laps, entrants = [], c = null, nm = false, tank = 0;
   if (mode === 'race' || mode === 'quali') {
@@ -1259,8 +1260,17 @@ function fpsTick(ts) {
   FPS.n++; if (!FPS.t0) FPS.t0 = ts;
   if (ts - FPS.t0 >= 500) { FPS.v = FPS.n * 1000 / (ts - FPS.t0); FPS.n = 0; FPS.t0 = ts; el.textContent = Math.round(FPS.v) + ' FPS'; el.className = FPS.v >= 50 ? 'ok' : FPS.v >= 30 ? 'mid' : 'bad'; }
 }
+var PACE = { mode: null, n: 0, t0: 0, slow: 0 };
 function frame(ts) {
   if (screen !== 'race' || !R) return;
+  // ritmo de fotogramas: un ritmo fijo (aunque sea 60) se ve más fluido que uno que va y viene entre 80 y 120
+  var fm = S.fpsMode || 'auto', cap = fm === '60' ? 60 : fm === '30' ? 30 : fm === 'auto' && PACE.mode === 60 ? 60 : 0;
+  if (cap && lastFrame && ts - lastFrame < 1000 / cap - 2.5) { requestAnimationFrame(frame); return; }
+  if (fm === 'auto' && PACE.mode == null && R.phase === 'race') {
+    if (!PACE.t0) { PACE.t0 = ts; PACE.n = 0; PACE.slow = 0; }
+    PACE.n++; if (lastFrame && ts - lastFrame > 12.5) PACE.slow++;
+    if (ts - PACE.t0 > 2500) { var hz = PACE.n * 1000 / (ts - PACE.t0); PACE.mode = hz > 70 && (hz < 108 || PACE.slow > PACE.n * 0.08) ? 60 : 0; }
+  }
   var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
   lastFrame = ts;
   if (R.phase === 'replay') { replayStep(dt); if (!R) return; requestAnimationFrame(frame); return; }
@@ -1289,6 +1299,7 @@ function update(dt) {
       R.jumped = true; vibrate(200); sfx('cut');
       if (R.mode === 'race') { R.player.pen = (R.player.pen || 0) + 3; flash('🚫 ¡SALIDA EN FALSO! +3 s', true); } else flash('🚫 ¡Salida en falso! Espera al verde', true);
     }
+    if (!R.startHint && R.mode !== 'tutorial' && R.mode !== 'online') { R.startHint = true; flash(S.proStart ? '🚦 Salida pro: espera al verde' : '🚦 Puedes apretar ya: arrancas al apagarse las luces'); }
     if (R.lightT > 3.5 + R.goDelay) {
       R.phase = 'race'; R.t = 0; sfx('go');
       if (S.proStart) { for (var gi = 0; gi < 5; gi++) L[gi].className = 'go'; R.goAt = performance.now(); R.reactDone = false; setTimeout(function () { if (R) $('hudLights').className = 'lights'; }, 900); }

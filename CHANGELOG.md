@@ -2,6 +2,32 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.8.0] - 2026-12-16
+
+### Fluidez
+- **Nuevo ajuste «Fluidez»:** Automático (recomendado), 60 fijos o Máximo.
+  - En automático, si el móvil no aguanta 120 imágenes por segundo estables (por ejemplo, si va y viene entre 80 y 120), el juego se fija en 60 exactas.
+  - El movimiento se ve más uniforme y gasta menos batería.
+
+### Conducción
+- Los coches derrapan algo menos:
+  - Abren la cola un poco más tarde (a partir de un 5,5 % por encima del límite, antes un 4 %).
+  - Con un 10 % menos de ángulo.
+- Al encenderse el semáforo, un aviso dice qué tipo de salida hay:
+  - Salida normal: puedes apretar antes, sin penalización.
+  - Salida pro: espera al verde.
+
+### Reglajes y taller
+- **Reglajes más sencillos:**
+  - Cada circuito se presenta por su tipo (técnico, de velocidad punta, de aceleración o mixto) con lo que conviene.
+  - Cada ajuste tiene una recomendación (por ejemplo, «imán bajo, +1 a +2»).
+  - El compuesto se recomienda según las vueltas de la carrera.
+  - Ya no hay décimas por cada ajuste.
+- **Taller:** descripción corta con la pieza montada y, con el banco de pruebas, cuánto gana por vuelta.
+
+### Gatillo
+- Se quita el texto de ayuda bajo el gatillo.
+
 ## [6.7.0] - 2026-12-16
 
 ### Menús

@@ -79,6 +79,11 @@ fun SettingsRoute() {
                     ChoiceChips(listOf("low" to "Bajo", "med" to "Medio", "high" to "Alto"), d.jStr("gfxQ")) { set("gfxQ", it) }
                 }
             }
+            item {
+                SettingCard("Fluidez", "Automático (recomendado): si tu móvil no aguanta 120 imágenes por segundo estables, fija 60 para que el movimiento sea uniforme. 60 fijos: siempre 60, más suave y gasta menos batería. Máximo: todas las que pueda.") {
+                    ChoiceChips(listOf("auto" to "Automático", "60" to "60 fijos", "max" to "Máximo"), d.jStr("fpsMode")) { set("fpsMode", it) }
+                }
+            }
             item { ToggleCard("Contador de FPS", "Muestra los fotogramas por segundo en una esquina durante la carrera.", d.jBool("fps")) { set("fps", it) } }
             if (d.jBool("has3d")) item { ToggleCard("Gráficos 3D", "Maqueta en 3D con luz y sombras reales. Si el móvil va justo, quítalo para volver al dibujo plano.", d.jBool("gfx3d")) { set("gfx3d", it) } }
             item { ToggleCard("Efecto maqueta", "Desenfoca arriba y abajo como una foto de maqueta. Quítalo si el móvil va justo.", d.jBool("tilt")) { set("tilt", it) } }

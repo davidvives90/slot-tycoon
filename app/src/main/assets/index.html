@@ -498,6 +498,9 @@ input,select{min-height:40px;border-radius:10px;border:1px solid #C4CDD8;padding
 #race.tapmode.vtrig #tapBtn{left:50%;bottom:4px;width:96px;height:96px}
 #race.tapmode.vtrig #tapBtn .tb1{font-size:15px}#race.tapmode.vtrig #tapBtn .tb2{display:none}
 #race.tapmode.vtrig #trigger{height:104px;min-height:104px;max-height:104px;width:104px}
+
+/* v6.8: sin texto de ayuda bajo el gatillo */
+#trigger .thint{display:none!important}
 </style>
 </head>
 <body>
@@ -1445,11 +1448,11 @@ function stepRacer(r, track, dt, t, rnd) {
   var ev = null;
   // DERRAPE: ángulo de la cola (r.slide, con signo respecto a slideDir) como muelle-amortiguador.
   // Con exceso de velocidad tira hacia un ángulo objetivo; sin exceso vuelve suave, con un leve contravolante.
-  // pequeño margen: hasta un 4 % por encima del límite el coche aún no abre la cola
-  var ex = ratio - 1.04, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
+  // pequeño margen: hasta un 5,5 % por encima del límite el coche aún no abre la cola (v6.8: antes 4 %)
+  var ex = ratio - 1.055, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
   if (ex > 0 && Math.abs(r.slide) < 0.02 && Math.abs(r.slideW) < 0.3) r.slideDir = kd;
   var kS, kD, tA;
-  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain); kS = 15; kD = 6.2; }
+  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain * 0.9); kS = 15; kD = 6.2; } // v6.8: un 10 % menos de ángulo
   else { tA = 0; kS = 15 * st.recover * (1 + Math.max(0, -ex) * 0.5); kD = 2 * 0.72 * Math.sqrt(kS); }
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;
@@ -6080,6 +6083,7 @@ function startTutorial() {
 }
 
 function startSession(mode, opt) {
+  PACE.mode = null; PACE.t0 = 0;
   opt = opt || {};
   var cur = S.current, track, laps, entrants = [], c = null, nm = false, tank = 0;
   if (mode === 'race' || mode === 'quali') {
@@ -6245,8 +6249,17 @@ function fpsTick(ts) {
   FPS.n++; if (!FPS.t0) FPS.t0 = ts;
   if (ts - FPS.t0 >= 500) { FPS.v = FPS.n * 1000 / (ts - FPS.t0); FPS.n = 0; FPS.t0 = ts; el.textContent = Math.round(FPS.v) + ' FPS'; el.className = FPS.v >= 50 ? 'ok' : FPS.v >= 30 ? 'mid' : 'bad'; }
 }
+var PACE = { mode: null, n: 0, t0: 0, slow: 0 };
 function frame(ts) {
   if (screen !== 'race' || !R) return;
+  // ritmo de fotogramas: un ritmo fijo (aunque sea 60) se ve más fluido que uno que va y viene entre 80 y 120
+  var fm = S.fpsMode || 'auto', cap = fm === '60' ? 60 : fm === '30' ? 30 : fm === 'auto' && PACE.mode === 60 ? 60 : 0;
+  if (cap && lastFrame && ts - lastFrame < 1000 / cap - 2.5) { requestAnimationFrame(frame); return; }
+  if (fm === 'auto' && PACE.mode == null && R.phase === 'race') {
+    if (!PACE.t0) { PACE.t0 = ts; PACE.n = 0; PACE.slow = 0; }
+    PACE.n++; if (lastFrame && ts - lastFrame > 12.5) PACE.slow++;
+    if (ts - PACE.t0 > 2500) { var hz = PACE.n * 1000 / (ts - PACE.t0); PACE.mode = hz > 70 && (hz < 108 || PACE.slow > PACE.n * 0.08) ? 60 : 0; }
+  }
   var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
   lastFrame = ts;
   if (R.phase === 'replay') { replayStep(dt); if (!R) return; requestAnimationFrame(frame); return; }
@@ -6275,6 +6288,7 @@ function update(dt) {
       R.jumped = true; vibrate(200); sfx('cut');
       if (R.mode === 'race') { R.player.pen = (R.player.pen || 0) + 3; flash('🚫 ¡SALIDA EN FALSO! +3 s', true); } else flash('🚫 ¡Salida en falso! Espera al verde', true);
     }
+    if (!R.startHint && R.mode !== 'tutorial' && R.mode !== 'online') { R.startHint = true; flash(S.proStart ? '🚦 Salida pro: espera al verde' : '🚦 Puedes apretar ya: arrancas al apagarse las luces'); }
     if (R.lightT > 3.5 + R.goDelay) {
       R.phase = 'race'; R.t = 0; sfx('go');
       if (S.proStart) { for (var gi = 0; gi < 5; gi++) L[gi].className = 'go'; R.goAt = performance.now(); R.reactDone = false; setTimeout(function () { if (R) $('hudLights').className = 'lights'; }, 900); }
@@ -9118,7 +9132,7 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
+      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
   },
   backup: function () { NATIVE.openBackup(); return true; },
   galleryExport: function (i) { var p = loadPhotos()[i]; return p ? !!NATIVE.savePhoto(p.d, p.n || 'Slot Racing') : false; },
@@ -9346,15 +9360,9 @@ startSession = function (mode, opt) {
 // v6.6: descripción de cada mejora del taller: la pieza que llevas, la siguiente y (con banco de pruebas) cuánto gana por vuelta
 function upgDesc(car, o, u, lv) {
   var d = u.desc + '. Montado: ' + partName(u.id, lv) + '.';
-  if (lv >= UPG_MAX) return d;
-  d += ' Siguiente: ' + partName(u.id, lv + 1) + '.';
-  if (facLvl('bench')) {
-    try {
-      var tid = refTrack(), up1 = cloneUp(o.up); up1[u.id] = lv + 1;
-      var t0 = lapEst(car, o.up, tid, null, false), t1 = lapEst(car, up1, tid, null, false);
-      d += ' Banco de pruebas: ' + deltaTxt(t1 - t0) + ' en ' + getTrack(tid).name + '.';
-    } catch (e) { }
-  } else d += ' (Con el banco de pruebas del equipo verás cuánto gana por vuelta.)';
+  if (lv < UPG_MAX && facLvl('bench')) {
+    try { var tid = refTrack(), up1 = cloneUp(o.up); up1[u.id] = lv + 1; var dt = lapEst(car, up1, tid, null, false) - lapEst(car, o.up, tid, null, false); if (dt < -0.005) d += ' ≈ ' + (-dt).toFixed(2).replace('.', ',') + ' s/vuelta más rápido.'; } catch (e) { }
+  }
   return d;
 }
 // v6.6: secciones de campeonatos con el calendario arriba y el siguiente desbloqueo de cada sección
@@ -9363,20 +9371,26 @@ function sectionNext(list) {
   return nx ? 'Siguiente: ' + nx.name + ' (sube al podio en ' + champById(nx.req).name + ')' : list.every(function (c) { return S.results[c.id] && S.results[c.id] <= 3; }) ? 'Sección completada 🏆' : '';
 }
 
-// v6.6: «qué cambia» en los reglajes: vuelta estimada y lo que gana o pierde cada ajuste vecino
+// v6.8: reglajes con indicaciones genéricas según el tipo de circuito (sin decimales por ajuste)
+function trackCharacter(tid) {
+  var tr = getTrack(tid), segs = tr.def.segs || [], st = 0, cu = 0, longest = 0, run = 0, nC = 0, tight = 0;
+  segs.forEach(function (sg) {
+    if (sg[0] === 'S') { var l = sg[1] || 0; st += l; run += l; longest = Math.max(longest, run); }
+    else if (sg[0] === 'T') { var r = Math.abs(sg[2] || 0.3), l2 = Math.abs(sg[1]) * Math.PI / 180 * r; cu += l2; run = 0; nC++; if (r < 0.25) tight++; }
+  });
+  var tot = Math.max(0.1, st + cu), fs = st / tot;
+  if (fs > 0.55 && longest > 1.3) return { id: 'speed', name: 'Circuito de velocidad punta', desc: 'Rectas largas: manda la punta. Conviene piñón largo e imán algo más alto para que no frene en recta.', mag: 'Recomendado: alto o normal (−1 a 0)', gear: 'Recomendado: larga (+1 a +2)' };
+  if (tight >= Math.max(2, nC * 0.4) || fs < 0.35) return { id: 'tech', name: 'Circuito técnico', desc: 'Muchas curvas cerradas: gana quien pasa rápido por ellas. Conviene imán bajo y piñón corto.', mag: 'Recomendado: bajo (+1 a +2)', gear: 'Recomendado: corta (−1 a −2)' };
+  if (nC >= 6 && longest < 1.2) return { id: 'acc', name: 'Circuito de aceleración', desc: 'Rectas cortas entre curvas: importa salir disparado. Conviene piñón corto.', mag: 'Recomendado: normal o algo bajo (0 a +1)', gear: 'Recomendado: corta (−1)' };
+  return { id: 'mix', name: 'Circuito mixto', desc: 'Equilibrado entre curvas y rectas: reglaje intermedio.', mag: 'Recomendado: normal (0 a +1)', gear: 'Recomendado: neutra (0)' };
+}
 function setupEst(car, o, su, tid) {
   try {
     var cur = S.current && champById(S.current.champ), nm = cur && cur.tracks[S.current.race] === tid ? !!cur.noMag : false;
-    var base = { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel }, t0 = lapEst(car, o.up, tid, base, nm);
-    var with_ = function (k, v) { var x = JSON.parse(JSON.stringify(base)); x[k] = v; return lapEst(car, o.up, tid, x, nm) - t0; };
+    var t0 = lapEst(car, o.up, tid, { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel }, nm), ch = trackCharacter(tid);
     var laps = cur && cur.tracks[S.current.race] === tid && !cur.timed ? cur.laps : 0;
     var best = laps ? (laps <= 6 ? 'B' : laps <= 14 ? 'M' : 'D') : '';
-    return {
-      lap: fmtT(t0),
-      mag: 'Un punto más bajo: ' + deltaTxt(with_('mag', base.mag + 1)) + ' · más alto: ' + deltaTxt(with_('mag', base.mag - 1)),
-      gear: 'Más corta: ' + deltaTxt(with_('gear', base.gear - 1)) + ' · más larga: ' + deltaTxt(with_('gear', base.gear + 1)),
-      tyre: ['B', 'M', 'D'].filter(function (c) { return c !== base.tyre; }).map(function (c) { return TYRE_C[c].n + ': ' + deltaTxt(with_('tyre', c)); }).join(' · ') + ' (1.ª vuelta)' + (best ? '. Para ' + laps + ' vueltas te conviene el ' + TYRE_C[best].n.toLowerCase() + '.' : '')
-    };
+    return { lap: fmtT(t0), type: ch.name, typeDesc: ch.desc, mag: ch.mag, gear: ch.gear, tyre: best ? 'Para ' + laps + ' vueltas: ' + TYRE_C[best].n.toLowerCase() : 'Corta: blando · media: medio · larga: duro' };
   } catch (e) { return null; }
 }
 </script>

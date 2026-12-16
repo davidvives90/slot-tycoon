@@ -491,3 +491,6 @@ input,select{min-height:40px;border-radius:10px;border:1px solid #C4CDD8;padding
 #race.tapmode.vtrig #tapBtn{left:50%;bottom:4px;width:96px;height:96px}
 #race.tapmode.vtrig #tapBtn .tb1{font-size:15px}#race.tapmode.vtrig #tapBtn .tb2{display:none}
 #race.tapmode.vtrig #trigger{height:104px;min-height:104px;max-height:104px;width:104px}
+
+/* v6.8: sin texto de ayuda bajo el gatillo */
+#trigger .thint{display:none!important}

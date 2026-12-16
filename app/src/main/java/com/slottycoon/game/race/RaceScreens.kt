@@ -339,9 +339,9 @@ fun SetupRoute() {
             }
             val est = d.jGet("est")
             if (est != null) item {
-                SettingCard("Vuelta estimada: " + est.jStr("lap"), "Simulada con estos reglajes en este circuito. Debajo de cada ajuste verás cuánto cambia la vuelta.")
+                SettingCard(est.jStr("type"), est.jStr("typeDesc") + "\nVuelta estimada con este reglaje: " + est.jStr("lap"))
             }
-            fun estOf(k: String) = est?.jStr(k)?.takeIf { it.isNotEmpty() }?.let { "\n⏱ $it" } ?: ""
+            fun estOf(k: String) = est?.jStr(k)?.takeIf { it.isNotEmpty() }?.let { "\n👉 $it" } ?: ""
             item { StepCard("Altura del imán", "Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán." + estOf("mag"), "Alto", "Bajo", su.jInt("mag")) { set("mag", it) } }
             item { StepCard("Relación piñón / corona", "Corta: sale disparado de las curvas. Larga: más punta en las rectas." + estOf("gear"), "Corta", "Larga", su.jInt("gear")) { set("gear", it) } }
             item {
