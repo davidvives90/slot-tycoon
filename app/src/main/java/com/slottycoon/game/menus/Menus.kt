@@ -147,7 +147,7 @@ fun TeamRoute() {
                 )
             }
             item { SectionTitle("Piloto") }
-            items(d.jArr("pool"), key = { it.jStr("name") }) { p ->
+            items(d.jArr("pool").withIndex().toList(), key = { "pl" + it.index }) { (_, p) ->
                 val hired = p.jBool("hired")
                 PitCard(Modifier.fillMaxWidth(), accent = if (hired) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (hired) 2.dp else 1.dp) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

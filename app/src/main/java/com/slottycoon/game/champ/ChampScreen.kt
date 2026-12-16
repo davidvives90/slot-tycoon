@@ -75,7 +75,8 @@ class ChampViewModel(app: Application) : AndroidViewModel(app) {
     val msg: StateFlow<String?> = _msg.asStateFlow()
     fun event(action: String) { viewModelScope.launch { _msg.value = engine.champEvent(action); _view.value = engine.champ() } }
     fun msgShown() { _msg.value = null }
-    fun shop() = engine.open(NativeScreen.SHOP)
+    // el taller del campeonato muestra el coche inscrito, no el activo del garaje
+    fun shop() { viewModelScope.launch { engine.call("shopFor", "champ"); engine.open(NativeScreen.SHOP) } }
     suspend fun icon(id: Int, w: Int, h: Int): ImageBitmap? = engine.carIcon(id, w, h)
 }
 
@@ -119,7 +120,7 @@ fun ChampScreen(
                     }
                 }
             }
-            items(v.notes, key = { "n" + it.hashCode() }) { Text(it, fontSize = 13.sp, color = Pit.Gold) }
+            items(v.notes.size, key = { "n$it" }) { i -> Text(v.notes[i], fontSize = 13.sp, color = Pit.Gold) }
             v.banter?.let { b ->
                 item(key = "banter") {
                     PitCard(Modifier.fillMaxWidth(), accent = Color(0xFFB9C7D8)) {

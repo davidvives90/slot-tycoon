@@ -661,7 +661,7 @@ function carPose(r, track) {
     return { x: o.x + (tx - o.x) * f, y: o.y + (ty - o.y) * f, yaw: o.rot + dy * f, z: 0.09 * Math.sin(Math.PI * f) + sz * f, off: true, lift: true };
   }
   var smp = laneSample(L, r.s, r.idx);
-  var ang = r.slide * r.slideDir;
+  var ang = r.slide * r.slideDir * 0.7; // v6.8.1: el ángulo que se ve es un 30 % menor que el físico (se cruzaba demasiado a la vista)
   var yaw = smp.h + ang;
   var piv = carArch(r.car).L * CAR_VIS * 0.36; // distancia guía-centro
   // el coche pivota sobre la guía delantera: la cola barre hacia fuera

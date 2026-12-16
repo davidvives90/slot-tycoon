@@ -2,6 +2,17 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.8.1] - 2026-12-16
+
+### Errores corregidos
+- **Cierre al deslizar la lista de campeonatos.** Los campeonatos del calendario se repetían en su sección y la lista tenía dos elementos con la misma clave, lo que cerraba la app. Revisadas también otras listas con claves que podían repetirse (avisos del campeonato y fichajes del equipo).
+- **«Buscar campeonatos» no abría nada:** la pantalla se abría por detrás de la capa nativa.
+- **Taller y puesta a punto del campeonato:** trabajan sobre el coche inscrito en el campeonato, no sobre el coche activo del garaje. Antes los reglajes del campeonato se guardaban en el coche equivocado y no se aplicaban en carrera.
+
+### Derrape
+- El ángulo que se ve es un 30 % menor que el físico: se cruzaba demasiado a la vista.
+- El ángulo físico baja otro 5 % (un 15 % menos que en la 6.7).
+
 ## [6.8.0] - 2026-12-16
 
 ### Fluidez

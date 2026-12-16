@@ -370,7 +370,7 @@ function stepRacer(r, track, dt, t, rnd) {
   var ex = ratio - 1.055, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
   if (ex > 0 && Math.abs(r.slide) < 0.02 && Math.abs(r.slideW) < 0.3) r.slideDir = kd;
   var kS, kD, tA;
-  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain * 0.9); kS = 15; kD = 6.2; } // v6.8: un 10 % menos de ángulo
+  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain * 0.85); kS = 15; kD = 6.2; } // v6.8.1: un 15 % menos de ángulo
   else { tA = 0; kS = 15 * st.recover * (1 + Math.max(0, -ex) * 0.5); kD = 2 * 0.72 * Math.sqrt(kS); }
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;

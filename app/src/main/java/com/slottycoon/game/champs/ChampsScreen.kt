@@ -98,7 +98,7 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
                     if (sec.custom && sec.champs.isEmpty()) item(key = "none") {
                         Text("Todavía no has creado ninguno.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     }
-                    items(sec.champs, key = { "c_" + it.id }) { ChampCard(it, actions) }
+                    items(sec.champs, key = { (if (sec.plan) "p_" else "c_") + it.id }) { ChampCard(it, actions) }
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }

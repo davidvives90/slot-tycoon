@@ -128,9 +128,13 @@ if (NATIVE && NATIVE.setCatalog) window.addEventListener('load', function () { t
 
 // ===== Taller y campeonatos nativos (v4.2) =====
 NATIVE_SCREENS.shop = 1; NATIVE_SCREENS.champs = 1;
+// v6.8.1: el taller abierto desde un campeonato trabaja sobre el coche del campeonato, no sobre el activo
+var SHOP_CAR = null;
+function shopCarId() { return SHOP_CAR != null && S.owned[SHOP_CAR] ? SHOP_CAR : S.active; }
 function nativeShop() {
-  if (S.active == null || !S.owned[S.active]) return { carId: -1 };
-  var id = S.active, car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
+  var id = shopCarId();
+  if (id == null || !S.owned[id]) return { carId: -1 };
+  var car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
   var info = { tyre: ['Neumáticos', 'Gastados pierden agarre (hasta −14 %). Los blandos se gastan antes.'], braid: ['Trencillas', 'Gastadas provocan cortes de corriente y peor aceleración.'], dmg: ['Chasis y carrocería', 'Los golpes y las salidas de pista dejan daños: menos punta, aceleración y agarre.'] };
   return {
     carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: kmhOf(st.vmax, car.cls), money: S.money,
@@ -142,7 +146,7 @@ function nativeShop() {
   };
 }
 function nativeShopAction(a, key) {
-  var id = S.active, car = CARS[id], o = S.owned[id], msg = '';
+  var id = shopCarId(), car = CARS[id], o = S.owned[id], msg = '';
   if (id == null || !o) return { ok: false, msg: 'Necesitas un coche', shop: nativeShop() };
   if ((a === 'upgrade' || a === 'motor') && o.rented) return { ok: false, msg: 'Es un coche de alquiler: no se puede modificar', shop: nativeShop() };
   if ((a === 'upgrade' || a === 'motor') && o.team) return { ok: false, msg: 'Las mejoras del coche del equipo las decide el equipo', shop: nativeShop() };
@@ -299,7 +303,7 @@ nativeChampAction = function (a, id) {
   if (a === 'race' && cur && !cur.quali && champById(cur.champ).club) clubGrid(cur);
   if (a === 'race') { if (!cur || !cur.quali || cur.event) return false; audioInit(); startSession('race'); return true; }
   if (a === 'eventA' || a === 'eventB') { if (!cur) return false; var msg = chooseEvent(cur, a === 'eventA'); return msg; }
-  if (a === 'setup') { if (!cur) return false; var c = champById(cur.champ); setupBack = 'champ'; setupTrack = c.tracks[cur.race]; show('setup'); return true; }
+  if (a === 'setup') { if (!cur) return false; var c = champById(cur.champ); setupBack = 'champ'; SHOP_CAR = S.owned[cur.car] ? cur.car : null; setupTrack = c.tracks[cur.race]; show('setup'); return true; }
   if (a === 'quit') { S.current = null; returnRentals(); save(); show('home'); return true; }
   if (a === 'home') { show('home'); return true; }
   if (a === 'next') { if (!cur) { show('home'); return true; } var cc = champById(cur.champ); if (cur.race >= cc.tracks.length) show('final'); else show('champ'); return true; }
@@ -499,14 +503,15 @@ var NATIVE_API = {
     S.customs.push(c); save(); CF = null; sfx('buy'); return '';
   },
   setup: function (tid) {
-    if (S.active == null) return { ok: false };
+    if (shopCarId() == null) return { ok: false };
     tid = tid || setupTrack || TRACKS[0].id; setupTrack = tid;
-    var id = S.active, car = CARS[id], o = S.owned[id], su = setupFor(id, tid), t = getTrack(tid);
+    var id = shopCarId(), car = CARS[id], o = S.owned[id], su = setupFor(id, tid), t = getTrack(tid);
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
       gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid) };
   },
-  setupSet: function (tid, k, v) { var id = S.active, o = S.owned[id], su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
+  shopFor: function () { SHOP_CAR = S.current && S.owned[S.current.car] ? S.current.car : null; return true; },
+  setupSet: function (tid, k, v) { var id = shopCarId(), o = S.owned[id], su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
 };
 function nativeCall(name, a, b, c) {
   if (typeof a === 'string' && a.charAt(0) === '{') try { a = JSON.parse(a); } catch (e) { } var f = NATIVE_API[name]; if (!f) return null; return f(a, b, c); }
@@ -514,6 +519,7 @@ function nativeCall(name, a, b, c) {
 // navegación desde Compose: abre otra pantalla (nativa si existe)
 function nativeGo(name, o) {
   o = typeof o === 'string' && o ? JSON.parse(o) : (o || {});
+  if (name === 'shop') SHOP_CAR = null;
   if (o.back) setupBack = o.back;
   if (o.tid) { setupTrack = o.tid; if (name === 'practice') SCREENS.practice.tid = o.tid; }
   if (name === 'setupBack') name = setupBack || 'shop';
