@@ -198,7 +198,7 @@ function onlineFinish() {
 function upSummary(up) { return UPGRADES.map(function (u) { return (up && up[u.id]) ? u.name + ' ' + up[u.id] : null; }).filter(Boolean).join(' · ') || 'De serie'; }
 function setupSummary(st) { if (!st) return ''; var tyre = { B: 'blando', M: 'medio', D: 'duro' }[st.tyre] || st.tyre || 'medio'; return 'Neumático ' + tyre + ' · imán ' + (st.mag > 0 ? '+' : '') + (st.mag || 0) + ' · desarrollo ' + (st.gear > 0 ? '+' : '') + (st.gear || 0); }
 function trackName(key) {
-  var em = /^ev(\d{4})w(\d{2})_(.+)$/.exec(key); if (em) return 'Evento semana ' + (+em[2]) + ' · ' + trackName(em[3]); var nm = /_nm$/.test(key), base = key.replace(/_nm$/, ''), id = base.split('@')[0], t = TRACKS.filter(function (x) { return x.id === id; })[0]; return (t ? t.name : id) + (base.indexOf('@') > 0 ? ' ×' + base.split('@')[1] : '') + (nm ? ' (sin imán)' : ''); }
+  var em = /^ev(\d{4})w(\d{2})_(.+)$/.exec(key); if (em) return 'Evento semana ' + (+em[2]) + ' · ' + trackName(em[3]); var nm = /_nm$/.test(key), base = key.replace(/_nm$/, ''), id = base.split('@')[0], t = TRACKS.filter(function (x) { return x.id === id; })[0]; return (t ? t.name : id) + (nm ? ' (sin imán)' : ''); }
 function nativeOnline() {
   var keys = {}; Object.keys(S.records || {}).forEach(function (k) { keys[k] = 1; }); Object.keys(S.netBest || {}).forEach(function (k) { keys[k.split('|')[0]] = 1; });
   TRACKS.forEach(function (t) { if (!t.user) keys[t.id] = 1; });
@@ -243,6 +243,7 @@ SCREENS.online = function scrOnline(root) {
 // ---------- v6.4: circuitos de la comunidad ----------
 function netTrackPublish(def) {
   if (!netOn()) return Promise.reject(new Error('Crea tu cuenta en Online para publicar'));
+  if (!cleanName(def.name)) return Promise.reject(new Error('Cambia el nombre del circuito: contiene palabras no permitidas'));
   var tr = getTrack(def.id);
   return netRpc('sr_track_publish', { p_id: S.online.id, p_secret: S.online.secret, p_def: { id: def.id, name: def.name, segs: def.segs, digital: !!def.digital }, p_name: def.name, p_len: +tr.len.toFixed(1) })
     .then(function (code) { def.shared = code; def.author = S.online.name || pilot().name; save(); return code; });

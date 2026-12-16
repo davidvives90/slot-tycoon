@@ -124,7 +124,7 @@ data class ChampInfo(
 )
 
 @Serializable
-data class ChampSection(val title: String, val custom: Boolean = false, val champs: List<ChampInfo> = emptyList())
+data class ChampSection(val title: String, val custom: Boolean = false, val champs: List<ChampInfo> = emptyList(), val sub: String = "", val plan: Boolean = false)
 
 @Serializable
 data class CurrentChamp(val id: String, val name: String, val race: Int, val total: Int)

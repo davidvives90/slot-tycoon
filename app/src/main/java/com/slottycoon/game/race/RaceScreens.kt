@@ -337,10 +337,15 @@ fun SetupRoute() {
                     }
                 }
             }
-            item { StepCard("Altura del imán", "Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán.", "Alto", "Bajo", su.jInt("mag")) { set("mag", it) } }
-            item { StepCard("Relación piñón / corona", "Corta: sale disparado de las curvas. Larga: más punta en las rectas.", "Corta", "Larga", su.jInt("gear")) { set("gear", it) } }
+            val est = d.jGet("est")
+            if (est != null) item {
+                SettingCard("Vuelta estimada: " + est.jStr("lap"), "Simulada con estos reglajes en este circuito. Debajo de cada ajuste verás cuánto cambia la vuelta.")
+            }
+            fun estOf(k: String) = est?.jStr(k)?.takeIf { it.isNotEmpty() }?.let { "\n⏱ $it" } ?: ""
+            item { StepCard("Altura del imán", "Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán." + estOf("mag"), "Alto", "Bajo", su.jInt("mag")) { set("mag", it) } }
+            item { StepCard("Relación piñón / corona", "Corta: sale disparado de las curvas. Larga: más punta en las rectas." + estOf("gear"), "Corta", "Larga", su.jInt("gear")) { set("gear", it) } }
             item {
-                SettingCard("Compuesto de neumático", "Blando: +3 % de agarre, pero cae rápido a partir de la 4.ª vuelta (ideal hasta 6 vueltas). Medio: aguanta hasta unas 14 vueltas. Duro: −2 % de agarre, casi no se degrada (carreras de 15 vueltas o más).") {
+                SettingCard("Compuesto de neumático", "Blando: +3 % de agarre, pero cae rápido a partir de la 4.ª vuelta (ideal hasta 6 vueltas). Medio: aguanta hasta unas 14 vueltas. Duro: −2 % de agarre, casi no se degrada (carreras de 15 vueltas o más)." + estOf("tyre")) {
                     ChoiceChips(listOf("B" to "Blando", "M" to "Medio", "D" to "Duro"), su.jStr("tyre")) { set("tyre", it) }
                 }
             }

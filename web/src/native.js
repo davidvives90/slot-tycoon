@@ -135,7 +135,7 @@ function nativeShop() {
   return {
     carId: id, name: car.name, cls: car.cls, used: used, pot: car.pot, bars: nativeBars(car, o.up, o.wear), vmaxKmh: kmhOf(st.vmax, car.cls), money: S.money,
     maint: ['tyre', 'braid', 'dmg'].map(function (k) { return { part: k, name: info[k][0], desc: info[k][1], wear: o.wear[k] || 0, cost: maintCost(car, k) }; }),
-    upgrades: UPGRADES.filter(function (u) { return u.id !== 'mot'; }).map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: u.desc, level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv), gain: lv >= UPG_MAX ? '' : statGain(car, o.up, function (u2) { u2[u.id] = lv + 1; }), now: lv ? statGain(car, o.up, function () { }, function (u2) { u2[u.id] = 0; }) : '' }; }),
+    upgrades: UPGRADES.filter(function (u) { return u.id !== 'mot'; }).map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: upgDesc(car, o, u, lv), level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv), gain: lv >= UPG_MAX ? '' : statGain(car, o.up, function (u2) { u2[u.id] = lv + 1; }), now: lv ? statGain(car, o.up, function () { }, function (u2) { u2[u.id] = 0; }) : '' }; }),
     cvBase: car.cv, cv: cvEff(car, o.up), kgBase: car.kg, kg: kgEff(car, o.up), accPct: Math.round((st.kAcc / carStats(car, {}).kAcc - 1) * 100), gripPct: Math.round((st.grip / carStats(car, {}).grip - 1) * 100),
     motor: motorInfo(car, o, motorOf(car, o.up)), legacyMot: !o.up.motor ? (o.up.mot || 0) : 0,
     motors: motorList(car, o)
@@ -193,9 +193,13 @@ function nativeChampInfo(c, custom) {
 }
 function nativeChamps() {
   var cur = S.current && champById(S.current.champ);
-  var CUPS = [[null, 'Temporada oficial'], ['end', 'Resistencia · 24 horas con relevos'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
+  var CUPS = [[null, 'Temporada oficial'], ['club', 'Modo Club · mangas por carriles'], ['end', 'Resistencia · 24 horas con relevos'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
   var sections = [{ title: 'Mis campeonatos', custom: true, champs: S.customs.map(function (c) { return nativeChampInfo(c, true); }) }];
-  CUPS.forEach(function (cp) { sections.push({ title: cp[1], custom: false, champs: CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }).map(function (c) { return nativeChampInfo(c, false); }) }); });
+  CUPS.forEach(function (cp) { var list = CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }); sections.push({ title: cp[1], custom: false, sub: sectionNext(list), champs: list.map(function (c) { return nativeChampInfo(c, false); }) }); });
+  // calendario de la temporada, arriba del todo
+  var P = planInfo(), pc = planEnsure().events.filter(function (e) { return e.t === 'champ'; }).map(function (e) { var ch = champById(e.id); if (!ch) return null; var inf = nativeChampInfo(ch, false), dn = S.plan.done[e.id]; if (dn) inf.badges = ['✓ ' + dn.pos + 'º · +' + dn.pts + ' pts'].concat(inf.badges); return inf; }).filter(Boolean);
+  var wk = P.events.filter(function (e) { return e.type === 'weekly'; })[0];
+  sections.unshift({ title: 'Calendario ' + P.n + ' · División ' + P.div, custom: false, plan: true, sub: P.pts + (P.goal ? ' de ' + P.goal + ' puntos para subir' : ' puntos') + ' · los premios de tu división: +' + P.prize + ' %' + (wk ? ' · ' + (wk.done ? '✓ ' : '') + 'Evento semanal online (en Online)' : ''), champs: pc });
   return { money: S.money, season: S.season || 1, current: cur && !cur.quick ? { id: cur.id, name: cur.name, race: S.current.race, total: cur.tracks.length } : null, sections: sections };
 }
 function nativeChampAction(a, id) {
@@ -245,6 +249,7 @@ function nativeChamp() {
   var cur = S.current; if (!cur) return { active: false };
   ensureDepth(cur); rollEvent(cur);
   if (roundFmt(cur) === 'reverse' && !cur.quali) reverseGrid(cur);
+  if (!cur.quali && champById(cur.champ).club) clubGrid(cur);
   var c = champById(cur.champ), tid = c.tracks[cur.race], tr = getTrack(tid), car = CARS[cur.car], o = S.owned[cur.car], q = cur.quali, cd = (cur.cond || [])[cur.race] || {};
   var notes = [];
   if (c.noMag) notes.push('Sin imán: el coche se cruza mucho más en las curvas.');
@@ -291,6 +296,7 @@ nativeChampAction = function (a, id) {
   var cur = S.current;
   if (a === 'quali') { if (!cur) return false; audioInit(); startSession('quali'); return true; }
   if (a === 'skip') { if (!cur) return false; finishQuali(0); return true; }
+  if (a === 'race' && cur && !cur.quali && champById(cur.champ).club) clubGrid(cur);
   if (a === 'race') { if (!cur || !cur.quali || cur.event) return false; audioInit(); startSession('race'); return true; }
   if (a === 'eventA' || a === 'eventB') { if (!cur) return false; var msg = chooseEvent(cur, a === 'eventA'); return msg; }
   if (a === 'setup') { if (!cur) return false; var c = champById(cur.champ); setupBack = 'champ'; setupTrack = c.tracks[cur.race]; show('setup'); return true; }
@@ -325,7 +331,8 @@ var NATIVE_API = {
     return { money: S.money, car: carBrief(S.active), season: S.season || 1, titles: CHAMPS.filter(function (c) { return S.results[c.id] === 1; }).length, totalChamps: CHAMPS.length,
       races: S.races || 0, earned: S.earned || 0, online: netOn(), pilotLvl: pilot().lvl, pilotPts: pilot().pts, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
       notice: S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
-      canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null };
+      canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null,
+      next: nextStep(), plan: planInfo(), planMsg: (function () { var m = S.planMsg || ''; if (m) { S.planMsg = ''; save(); } return m; })() };
   },
   homeAction: function (a) {
     if (a === 'tutorial') { audioInit(); startTutorial(); return true; }
@@ -376,7 +383,7 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
+      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
   },
   backup: function () { NATIVE.openBackup(); return true; },
   galleryExport: function (i) { var p = loadPhotos()[i]; return p ? !!NATIVE.savePhoto(p.d, p.n || 'Slot Racing') : false; },
@@ -392,13 +399,14 @@ var NATIVE_API = {
     return { ref: ref, driver: t.driver ? { name: t.driver.name, pay: t.driver.pay, stars: DRIVER_POOL.map(function (d) { return d.name; }).indexOf(t.driver.name) + 1 } : null,
       pool: DRIVER_POOL.map(function (d, i) { return { name: d.name, stars: i + 1, pay: d.pay, wage: Math.round(ref * d.pay), fee: Math.round(ref * d.pay * 2 / 10) * 10, hired: !!(t.driver && t.driver.name === d.name) }; }),
       mech: STAFF.mech.map(function (s, i) { return { level: i, label: s.label, wage: Math.round(ref * s.pay), on: (t.mech || 0) === i }; }),
-      eng: STAFF.eng.map(function (s, i) { return { level: i, label: s.label, wage: Math.round(ref * s.pay), on: (t.eng || 0) === i }; }), money: S.money };
+      eng: STAFF.eng.map(function (s, i) { return { level: i, label: s.label, wage: Math.round(ref * s.pay), on: (t.eng || 0) === i }; }), money: S.money, fac: facInfo() };
   },
   teamAction: function (a, x, y) {
     var t = S.team;
     if (a === 'hire') { var d = DRIVER_POOL.filter(function (q) { return q.name === x; })[0], fee = Math.round(refPrize() * d.pay * 2 / 10) * 10; if (S.money < fee) return 'No te llega el dinero'; S.money -= fee; t.driver = d; save(); checkAch('team'); return 'Has fichado a ' + d.name; }
     if (a === 'fire') { t.driver = null; save(); return 'Piloto despedido'; }
     if (a === 'staff') { t[x] = y; save(); return 'Hecho'; }
+    if (a === 'fac') return facBuy(x);
     return '';
   },
   pilot: function () { return nativePilot(); },
@@ -458,6 +466,7 @@ var NATIVE_API = {
     var standings = nativeStandings(cur);
     var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: 'Tú', carId: cur.car, car: CARS[cur.car].name, me: true } : { name: cur.rivals[o2.i - 1].name, carId: cur.rivals[o2.i - 1].car, car: CARS[cur.rivals[o2.i - 1].car].name, me: false }; });
     var cnotes = careerChampEnd(c, myPos, cur);
+    if (!c.quick && !c.friendly) try { cnotes = (cnotes || []).concat(planChampEnd(c, myPos)); } catch (e) { }
     S.current = null; var gone = returnRentals(); save();
     if (!c.friendly) checkAch('champ', { pos: myPos, c: c });
     if (myPos === 1) sfx('record');
@@ -495,7 +504,7 @@ var NATIVE_API = {
     var id = S.active, car = CARS[id], o = S.owned[id], su = setupFor(id, tid), t = getTrack(tid);
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
-      gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop' };
+      gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid) };
   },
   setupSet: function (tid, k, v) { var id = S.active, o = S.owned[id], su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
 };
@@ -598,3 +607,40 @@ startSession = function (mode, opt) {
     }
   }, 30); });
 };
+
+// v6.6: descripción de cada mejora del taller: la pieza que llevas, la siguiente y (con banco de pruebas) cuánto gana por vuelta
+function upgDesc(car, o, u, lv) {
+  var d = u.desc + '. Montado: ' + partName(u.id, lv) + '.';
+  if (lv >= UPG_MAX) return d;
+  d += ' Siguiente: ' + partName(u.id, lv + 1) + '.';
+  if (facLvl('bench')) {
+    try {
+      var tid = refTrack(), up1 = cloneUp(o.up); up1[u.id] = lv + 1;
+      var t0 = lapEst(car, o.up, tid, null, false), t1 = lapEst(car, up1, tid, null, false);
+      d += ' Banco de pruebas: ' + deltaTxt(t1 - t0) + ' en ' + getTrack(tid).name + '.';
+    } catch (e) { }
+  } else d += ' (Con el banco de pruebas del equipo verás cuánto gana por vuelta.)';
+  return d;
+}
+// v6.6: secciones de campeonatos con el calendario arriba y el siguiente desbloqueo de cada sección
+function sectionNext(list) {
+  var nx = list.filter(function (c) { return !champUnlocked(c) && c.req && champUnlocked(champById(c.req)); })[0];
+  return nx ? 'Siguiente: ' + nx.name + ' (sube al podio en ' + champById(nx.req).name + ')' : list.every(function (c) { return S.results[c.id] && S.results[c.id] <= 3; }) ? 'Sección completada 🏆' : '';
+}
+
+// v6.6: «qué cambia» en los reglajes: vuelta estimada y lo que gana o pierde cada ajuste vecino
+function setupEst(car, o, su, tid) {
+  try {
+    var cur = S.current && champById(S.current.champ), nm = cur && cur.tracks[S.current.race] === tid ? !!cur.noMag : false;
+    var base = { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel }, t0 = lapEst(car, o.up, tid, base, nm);
+    var with_ = function (k, v) { var x = JSON.parse(JSON.stringify(base)); x[k] = v; return lapEst(car, o.up, tid, x, nm) - t0; };
+    var laps = cur && cur.tracks[S.current.race] === tid && !cur.timed ? cur.laps : 0;
+    var best = laps ? (laps <= 6 ? 'B' : laps <= 14 ? 'M' : 'D') : '';
+    return {
+      lap: fmtT(t0),
+      mag: 'Un punto más bajo: ' + deltaTxt(with_('mag', base.mag + 1)) + ' · más alto: ' + deltaTxt(with_('mag', base.mag - 1)),
+      gear: 'Más corta: ' + deltaTxt(with_('gear', base.gear - 1)) + ' · más larga: ' + deltaTxt(with_('gear', base.gear + 1)),
+      tyre: ['B', 'M', 'D'].filter(function (c) { return c !== base.tyre; }).map(function (c) { return TYRE_C[c].n + ': ' + deltaTxt(with_('tyre', c)); }).join(' · ') + ' (1.ª vuelta)' + (best ? '. Para ' + laps + ' vueltas te conviene el ' + TYRE_C[best].n.toLowerCase() + '.' : '')
+    };
+  } catch (e) { return null; }
+}

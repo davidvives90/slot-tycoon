@@ -449,3 +449,33 @@ body.lefty #race.vtrig #btnFF{left:auto;right:150px}
 #showroom .srUp span.on{background:#E6F4EA;color:#1f6f3a}
 #showroom .srNote{font:500 13px var(--body);color:#3D4E63;margin:8px 0 4px}
 #showroom .cu-lbl{color:#3D4E63}
+
+/* v6.6: estrategia y carácter de los rivales en la lista */
+#hList em{font-style:normal;font:800 9px var(--body);border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}
+#hList em.tc{color:#fff}#hList em.tB{background:#E3141B}#hList em.tM{background:#e0a800;color:#0C1828}#hList em.tD{background:#eef1f5;color:#0C1828;border:1px solid #9aa5b1}#hList em.tQ{background:#7B2FC0}
+#hList em.tt{background:rgba(12,24,40,.12);color:#3D4E63}
+
+/* v6.6: marcador en dos capas. Fijo: posición, vuelta y gatillo. Al tocar la pista o al pasar por meta: sectores y rivales */
+#hList,#hSec{transition:opacity .25s}
+#race.hudmin:not(.hudx) #hList,#race.hudmin:not(.hudx) #hSec{opacity:0}
+#race.hudmin #mm{opacity:.72;transform:scale(.82);transform-origin:top right}
+#race.hudmin:not(.hudx) #mm{top:62px}
+
+/* v6.6: iconos propios (SVG) en lugar de emoji */
+svg.ic{display:inline-block;vertical-align:-3px;flex:none}
+
+/* v6.6: las pantallas web (creador de circuitos, campeonatos, buscador, vitrina) con el mismo aspecto que las nativas:
+   tarjetas blancas con borde fino, botones de altura fija sin mayúsculas forzadas y chips como los de Material */
+.card{background:#fff;border:1px solid #D3DDE8;border-radius:16px;box-shadow:0 1px 3px rgba(12,24,40,.08);color:var(--ink)}
+.card .meta{color:#5D6F86}
+.btn{min-height:44px;border-radius:22px;text-transform:none;font-style:normal;font-weight:700;letter-spacing:0;background:#E3141B;box-shadow:none;font-family:var(--body)}
+.btn:active{transform:none;filter:brightness(.92);box-shadow:none}
+.btn.small{min-height:34px;border-radius:17px;font-size:13px;padding:6px 14px}
+.btn.big{min-height:52px;border-radius:26px;font-size:17px}
+.btn.ghost{background:transparent;color:#E3141B;border:1px solid #9AA8B8;box-shadow:none}
+.btn.danger.ghost{background:transparent;color:#C62828;border-color:#E3A3A0}
+.btn[disabled]{background:#E6EBF1;color:#9AA8B8;box-shadow:none}
+.chip{border-radius:8px;min-height:32px;padding:6px 12px;border:1px solid #C4CDD8;background:#fff;color:#33445C;font-weight:600}
+.chip.on{background:#FCE4E4;border-color:#E3141B;color:#B70D13}
+.top .ttl{font-family:var(--disp)}
+input,select{min-height:40px;border-radius:10px;border:1px solid #C4CDD8;padding:0 12px;font:500 15px var(--body);background:#fff;color:var(--ink)}

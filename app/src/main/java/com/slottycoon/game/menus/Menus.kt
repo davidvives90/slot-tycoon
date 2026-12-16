@@ -87,6 +87,7 @@ fun SettingsRoute() {
                     ChoiceChips(listOf("vert" to "Vertical", "horiz" to "Horizontal"), d.jStr("ctl")) { set("ctl", it) }
                 }
             }
+            item { ToggleCard("Marcador completo siempre", "Apagado (recomendado): en carrera solo ves posición, vuelta y gatillo; los sectores y la lista de rivales salen al tocar la pista y al pasar por meta.", d.jBool("hudFull")) { set("hudFull", it) } }
             item { ToggleCard("Gatillo pulsado (todo o nada)", "Al tocar el gatillo vas siempre al 100 %. Al soltarlo, la potencia cae en una fracción de segundo: frenada fuerte pero progresiva. Más fácil de controlar, pero sin medio gas.", d.jBool("trigTap")) { set("trigTap", it) } }
             item { ToggleCard("Salida pro", "El semáforo acaba en verde. Si aprietas el gatillo con la luz roja, salida en falso: +3 s en carrera. Al salir verás tu tiempo de reacción.", d.jBool("proStart")) { set("proStart", it) } }
             item { ToggleCard("Modo zurdo", "Gatillo en la esquina izquierda y BOXES a la derecha.", d.jBool("lefty")) { set("lefty", it) } }
@@ -165,6 +166,20 @@ fun TeamRoute() {
             item {
                 SettingCard("Descuentos y reglajes", "El sueldo se paga en cada carrera.") {
                     d.jArr("eng").forEach { m -> StaffRow(m) { act("staff", "eng", m.jInt("level")) } }
+                }
+            }
+            item { SectionTitle("Instalaciones") }
+            items(d.jArr("fac"), key = { "f_" + it.jStr("id") }) { f ->
+                val lv = f.jInt("level"); val mx = f.jInt("max")
+                PitCard(Modifier.fillMaxWidth(), accent = if (lv > 0) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (lv > 0) 2.dp else 1.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(f.jStr("name"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            if (mx > 1) Text("Nivel $lv/$mx", color = Pit.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold) else if (lv > 0) Text("Instalado ✓", color = Pit.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(f.jStr("desc"), fontSize = 12.sp, color = Pit.Fog)
+                        if (lv < mx) Button(onClick = { act("fac", f.jStr("id")) }, enabled = d.jDbl("money") >= f.jDbl("cost")) { Text((if (lv == 0) "Construir" else "Mejorar") + " · " + formatMoney(f.jDbl("cost"))) }
+                    }
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }

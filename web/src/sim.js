@@ -42,16 +42,16 @@ function smooth01(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * 
 function buildTrack(def) {
   var solved = solveSegs(def.segs);
   var cx = [], cy = [], ch = [], ck = [], cz = [], gm = [], bank = [], mw = [], feat = [];
-  var x = 0, y = 0, h = 0, humps = [], changers = [];
+  var x = 0, y = 0, h = 0, humps = [], changers = [], cnum = [], curveNo = 0;
   var dig = !!def.digital, HALF = dig ? DIG_HALF : TRACK_HALF_STD, OFFS = dig ? DIG_OFFS : LANE_OFFS;
   solved.segs.forEach(function (s) {
     var len, k, o;
     if (s[0] === 'S') { len = s[1]; k = 0; o = s[2] || {}; } else { len = Math.abs(s[1]) * Math.PI / 180 * s[2]; k = (s[1] > 0 ? 1 : -1) / s[2]; o = s[3] || {}; }
     var n = Math.max(1, Math.round(len / SIM_DS)), st = len / n;
-    var i0 = cx.length;
+    var i0 = cx.length; if (s[0] === 'T') curveNo++;
     for (var i = 0; i < n; i++) {
       var u = (i + 0.5) / n;
-      cx.push(x); cy.push(y); ch.push(h); ck.push(k);
+      cx.push(x); cy.push(y); ch.push(h); ck.push(k); cnum.push(s[0] === 'T' ? curveNo : 0);
       var z = 0, g = 1, w = 1, f = '';
       if (o.bridge) { z = BRIDGE_H * (u < 0.42 ? smooth01(smooth01(u / 0.42)) : u > 0.58 ? smooth01(smooth01((1 - u) / 0.42)) : 1); f = 'bridge'; }
       if (o.hump) { z = 0.04 * Math.pow(Math.sin(Math.PI * u), 2); f = 'hump'; }
@@ -132,7 +132,7 @@ function buildTrack(def) {
   for (var i = 0; i < N; i++) { minx = Math.min(minx, cx[i]); maxx = Math.max(maxx, cx[i]); miny = Math.min(miny, cy[i]); maxy = Math.max(maxy, cy[i]); }
   humps.forEach(function (hp) { lanes.forEach(function (L) { if (!L.humpCap) L.humpCap = new Float32Array(N); for (var q2 = hp.i - 3; q2 <= hp.i + 3; q2++) L.humpCap[(q2 + N) % N] = hp.vj; }); });
   var hasUpper = cz.some(function (v) { return v > Z_SPLIT; });
-  return { def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, cross: cross, inCross: inCross, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
+  return { cnum: cnum, def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, cross: cross, inCross: inCross, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
     n: N, len: N * SIM_DS, lanes: lanes, bbox: [minx, miny, maxx, maxy], closeErr: Math.hypot(x - cx[0], y - cy[0]), endH: h };
 }
 
@@ -251,7 +251,7 @@ function makeRacer(opts) {
 }
 
 // Agarre en este momento: neumático gastado en carrera y daños lo bajan
-function racerGrip(r) { return r.st.grip * (r.tyreM || 1) * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg); }
+function racerGrip(r) { return r.st.grip * (r.tyreM || 1) * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg) * (typeof R !== 'undefined' && R && (R.oil || R.rainStart != null) ? eventGrip(r) : 1); }
 // v6.5: compuestos de neumático. g = agarre con el neumático nuevo; d = pérdida por vuelta; desde la vuelta c cae k más por vuelta.
 // Con estos números el blando gana en carreras cortas (≤6 vueltas), el medio en las medias (7-14) y el duro en las largas (15+).
 var TYRE_C = {
@@ -381,7 +381,7 @@ function stepRacer(r, track, dt, t, rnd) {
   var ev = null;
   if (abs > st.slideMax) {
     // demasiado cruzado: ¡fuera! Cuanto más rápido, más se rompe
-    r.offs++;
+    r.offs++; if (typeof R !== 'undefined' && R && R.track && R.track.cnum) (r.offLog || (r.offLog = [])).push(curveAt(R.track, r.idx));
     addDamage(r, 0.035 + 0.07 * Math.min(1, r.v / st.vmax));
     var sd = r.slide > 0 ? r.slideDir : -r.slideDir;
     var yaw0 = smp.h + r.slide * r.slideDir;

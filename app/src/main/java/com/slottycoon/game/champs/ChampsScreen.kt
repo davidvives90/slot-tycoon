@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.slottycoon.game.engine.ChampInfo
@@ -78,7 +79,7 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
             }
             if (data.season > 1) item(key = "season") { Text("Temporada ${data.season}: premios más altos y rivales más rápidos.", color = Pit.Gold, fontSize = 13.sp) }
             data.sections.forEach { sec ->
-                val open = sec.title in ui.expanded
+                val open = sec.plan || sec.title in ui.expanded
                 item(key = "h_" + sec.title) {
                     Row(Modifier.fillMaxWidth().clickable { actions.onToggleSection(sec.title) }, verticalAlignment = Alignment.CenterVertically) {
                         SectionTitle(sec.title, Modifier.weight(1f))
@@ -86,6 +87,9 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
                         if (!sec.custom) Text("$done/${sec.champs.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
                         Text(if (open) "  ▾" else "  ▸", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp))
                     }
+                }
+                if (sec.sub.isNotEmpty()) item(key = "s_" + sec.title) {
+                    Text(sec.sub, fontSize = 12.sp, color = if (sec.plan) Pit.Gold else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (sec.plan) FontWeight.SemiBold else FontWeight.Normal)
                 }
                 if (open) {
                     if (sec.custom) item(key = "create") {

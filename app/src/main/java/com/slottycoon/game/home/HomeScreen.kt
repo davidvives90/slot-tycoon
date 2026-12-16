@@ -34,7 +34,7 @@ fun HomeRoute() {
     val d = rpc.data ?: return
     var askTutorial by remember { mutableStateOf(false) }
     var askSeason by remember { mutableStateOf(false) }
-    var notice by remember(d.jStr("notice")) { mutableStateOf(d.jStr("notice")) }
+    var notice by remember(d.jStr("notice"), d.jStr("planMsg")) { mutableStateOf(d.jStr("notice").ifEmpty { d.jStr("planMsg") }) }
     LaunchedEffect(d.jBool("tutorialAsked")) {
         if (!d.jBool("tutorialAsked")) { askTutorial = true; engine.call("homeAction", "tutorialAsked") }
     }
@@ -59,67 +59,88 @@ fun HomeRoute() {
             }
         }
 
-        // coche activo
-        val car = d.jGet("car")
-        PitCard(Modifier.fillMaxWidth()) {
-            if (car == null) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Todavía no tienes coche", style = MaterialTheme.typography.titleMedium)
-                    RaceButton("Ir al concesionario", { go("dealer") }, Modifier.fillMaxWidth())
-                }
-            } else {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // siguiente paso: una sola cosa clara que hacer ahora
+        d.jGet("next")?.let { nx ->
+            PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CarIcon(car.jInt("id"), engine::carIcon, width = 150.dp, height = 84.dp)
-                        Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(car.jStr("name"), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            ClassBadge(car.jStr("clsName"), car.jStr("cls"))
-                            Text("${car.jInt("cv")} CV, ${car.jInt("kg")} kg", fontSize = 12.sp, color = Pit.Fog)
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Pit.Red.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                            SlotIcon(nx.jStr("icon").ifEmpty { "flag" }, Pit.Red)
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text("Siguiente paso", fontSize = 12.sp, color = Pit.Fog)
+                            Text(nx.jStr("title"), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    StatBars(car.jInts("bars"))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { go("garage") }, Modifier.weight(1f)) { Text("Garaje") }
-                        OutlinedButton(onClick = { go("shop") }, Modifier.weight(1f)) { Text("Taller") }
-                    }
+                    Text(nx.jStr("sub"), fontSize = 13.sp, color = Pit.Ink.copy(alpha = 0.75f))
+                    RaceButton(nx.jStr("btn"), {
+                        val act = nx.jStr("act")
+                        if (act.isNotEmpty()) scope.launch { engine.call("homeAction", act) } else go(nx.jStr("go").ifEmpty { "champs" })
+                    }, Modifier.fillMaxWidth())
                 }
             }
         }
 
-        // campeonato en curso
-        d.jGet("current")?.let { cur ->
-            PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("En curso", fontSize = 12.sp, color = Pit.Fog)
-                        Text(cur.jStr("name"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Carrera ${cur.jInt("race")} de ${cur.jInt("total")}", fontSize = 13.sp, color = Pit.Gold)
+        // calendario de la temporada: división y puntos
+        d.jGet("plan")?.let { pl ->
+            val goal = pl.jInt("goal")
+            PitCard(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { go("champs") }) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SlotIcon("calendar", Pit.Gold, size = 20.dp)
+                        Text("Calendario ${pl.jInt("n")} · División ${pl.jStr("div")}", Modifier.weight(1f).padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
+                        Text(if (goal > 0) "${pl.jInt("pts")}/$goal pts" else "${pl.jInt("pts")} pts", color = Pit.Gold, fontWeight = FontWeight.Bold)
                     }
-                    Button(onClick = { go("champ") }, colors = ButtonDefaults.buttonColors(containerColor = Pit.Red)) { Text("Continuar") }
+                    if (goal > 0) LinearProgressIndicator(progress = { (pl.jInt("pts").toFloat() / goal).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = Pit.Gold, trackColor = Color(0xFFE6EBF1))
+                    Text(pl.jArr("events").joinToString("  ·  ") { e -> (if (e.jBool("done")) "✓ " else "") + e.jStr("name") }, fontSize = 12.sp, color = Pit.Fog, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
 
-        RaceButton("Campeonatos", { go("champs") }, Modifier.fillMaxWidth())
-
-        val tiles = listOf(
-            Tile("🏎️", "Entrenar", "") { go("practice") },
-            Tile("⚡", "Carrera rápida", "") { go("quick") },
-            Tile("🏪", "Concesionario", "") { go("dealer") },
-            Tile("📅", "Reto del día", if (d.jBool("dailyDone")) "Hecho ✓" else "") { go("daily") },
-            Tile("🧑‍🚀", "Piloto", if (d.jInt("pilotPts") > 0) "${d.jInt("pilotPts")} punto(s) por repartir" else "Nivel ${d.jInt("pilotLvl")}") { go("pilot") },
-            Tile("🌍", "Online", if (d.jBool("online")) "Rankings y salas" else "Crea tu cuenta") { go("online") },
-            Tile("🤝", "Equipo", "") { go("team") },
-            Tile("🏆", "Logros", "") { go("ach") },
-            Tile("📸", "Fotos", "") { go("gallery") },
-            Tile("🛠️", "Crear circuito", "") { scope.launch { engine.openWeb("builder") } },
-            Tile("🎓", "Tutorial", if (d.jBool("tutorialDone")) "" else "+500 €") { scope.launch { engine.call("homeAction", "tutorial") } },
-            Tile("⚙️", "Ajustes", "") { go("settings") },
+        // los cuatro accesos principales
+        val car = d.jGet("car")
+        val cur0 = d.jGet("current")
+        val big = listOf(
+            Tile("flag", "Correr", if (cur0 != null) "${cur0.jStr("name")} · ${cur0.jInt("race")}/${cur0.jInt("total")}" else "Campeonatos") { go(if (cur0 != null) "champ" else "champs") },
+            Tile("car", "Garaje", car?.jStr("name") ?: "Sin coche") { go(if (car == null) "dealer" else "garage") },
+            Tile("helmet", "Piloto", if (d.jInt("pilotPts") > 0) "${d.jInt("pilotPts")} punto(s) por repartir" else "Nivel ${d.jInt("pilotLvl")}") { go("pilot") },
+            Tile("globe", "Online", if (d.jBool("online")) "Evento semanal y rankings" else "Crea tu cuenta") { go("online") },
         )
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        big.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { t -> BigTile(t, Modifier.weight(1f)) } }
+        }
+
+        // coche activo (compacto)
+        if (car != null) PitCard(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                CarIcon(car.jInt("id"), engine::carIcon, width = 110.dp, height = 62.dp)
+                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(car.jStr("name"), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ClassBadge(car.jStr("clsName"), car.jStr("cls"))
+                    Text("${car.jInt("cv")} CV, ${car.jInt("kg")} kg", fontSize = 12.sp, color = Pit.Fog)
+                }
+                OutlinedButton(onClick = { go("shop") }) { Text("Taller") }
+            }
+        }
+
+        Text("Más", style = MaterialTheme.typography.titleSmall, color = Pit.Fog, modifier = Modifier.padding(top = 4.dp))
+        val tiles = listOf(
+            Tile("stopwatch", "Entrenar", "") { go("practice") },
+            Tile("bolt", "Carrera rápida", "") { go("quick") },
+            Tile("store", "Concesionario", "") { go("dealer") },
+            Tile("wrench", "Taller", "") { go("shop") },
+            Tile("calendar", "Reto del día", if (d.jBool("dailyDone")) "Hecho ✓" else "") { go("daily") },
+            Tile("team", "Equipo", "") { go("team") },
+            Tile("medal", "Logros", "") { go("ach") },
+            Tile("camera", "Fotos", "") { go("gallery") },
+            Tile("build", "Crear circuito", "") { scope.launch { engine.openWeb("builder") } },
+            Tile("cap", "Tutorial", if (d.jBool("tutorialDone")) "" else "+500 €") { scope.launch { engine.call("homeAction", "tutorial") } },
+            Tile("gear", "Ajustes", "") { go("settings") },
+        )
+        tiles.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { t -> TileCard(t, Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
 
@@ -160,14 +181,25 @@ fun HomeRoute() {
 private class Tile(val icon: String, val label: String, val badge: String, val onClick: () -> Unit)
 
 @Composable
-private fun TileCard(t: Tile, modifier: Modifier) {
-    PitCard(modifier.height(76.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = t.onClick)) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(t.icon, fontSize = 24.sp)
-            Column(Modifier.padding(start = 10.dp)) {
-                Text(t.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 12.sp, color = Pit.Gold)
+private fun BigTile(t: Tile, modifier: Modifier) {
+    PitCard(modifier.height(96.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = t.onClick)) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            SlotIcon(t.icon, Pit.Red, size = 28.dp)
+            Column {
+                Text(t.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+@Composable
+private fun TileCard(t: Tile, modifier: Modifier) {
+    PitCard(modifier.height(78.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = t.onClick)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SlotIcon(t.icon, Pit.Ink, size = 22.dp)
+            Text(t.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            if (t.badge.isNotEmpty()) Text(t.badge, fontSize = 10.sp, color = Pit.Gold, maxLines = 1)
         }
     }
 }

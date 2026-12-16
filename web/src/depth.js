@@ -20,6 +20,12 @@ function roundPtsMul(cur) { var f = roundFmt(cur); return f === 'double' ? 2 : f
 function roundPrizeMul(cur) { return roundFmt(cur) === 'sprint' ? 0.6 : 1; }
 function roundLaps(cur, c) { return roundFmt(cur) === 'sprint' ? Math.max(3, Math.round(c.laps * 0.55)) : c.laps; }
 // parrilla invertida: la general al revés (sin clasificación)
+// modo Club: sin clasificación; en cada manga todos rotan de carril
+function clubGrid(cur) {
+  var ent = cur.pts.length, lanes = [], order = [];
+  for (var e = 0; e < ent; e++) { lanes.push((e + cur.race) % 4); order.push(e); }
+  cur.quali = { times: order.map(function () { return 0; }), order: order, lanes: lanes, picking: false, grid: false, club: true };
+}
 function reverseGrid(cur) {
   var c = champById(cur.champ), ent = cur.pts.length;
   var idx = [0]; for (var i = 1; i < ent; i++) idx.push(i);

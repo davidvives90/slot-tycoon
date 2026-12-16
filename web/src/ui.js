@@ -80,7 +80,7 @@ function carValue(id) {
   return Math.round((car.price * 0.5 + (o ? o.spent * 0.35 : 0)) / 10) * 10;
 }
 function eligible(c, car) { return c.model != null ? car.id === c.model : car.cls === c.cls; }
-function seasonPrize() { return 1 + 0.25 * Math.min(4, (S.season || 1) - 1); } // tope: x2 desde la temporada 5
+function seasonPrize() { return (1 + 0.25 * Math.min(4, (S.season || 1) - 1)) * (typeof divPrize === 'function' ? divPrize() : 1); } // tope: x2 desde la temporada 5
 function teamStandings(cur) {
   var mi = -1; cur.rivals.forEach(function (r, i) { if (r.mate) mi = i; }); if (mi < 0) return '';
   var me = cur.pts[0], mate = cur.pts[mi + 1], others = cur.rivals.map(function (r, i) { return i === mi ? -1 : cur.pts[i + 1]; }).sort(function (a, b) { return b - a; });
@@ -608,6 +608,7 @@ SCREENS.champ = function scrChamp(root) {
   var car = CARS[cur.car], o = S.owned[cur.car];
   ensureDepth(cur); rollEvent(cur);
   if (roundFmt(cur) === 'reverse' && !cur.quali) reverseGrid(cur);
+  if (!cur.quali && c.club) clubGrid(cur);
   var q = cur.quali, qHtml;
   if (q && q.picking) { show('quali'); return; }
   if (!q) qHtml = '<div class="card col"><div class="cn">Clasificación</div><div class="meta">' + (c.digital ? '2 vueltas en solitario. El orden decide la parrilla (2 coches por fila). La pole suma 1 punto.' : '2 vueltas en solitario por el carril azul. El orden de la clasificación decide quién elige carril primero. La pole suma 1 punto.') + '</div>' +
@@ -1100,7 +1101,7 @@ function startSession(mode, opt) {
     entrants.push({ name: 'Tú', car: CARS[cur.car], up: o.up, setup: setupFor(cur.car, track.def.id), wear: o.wear, isPlayer: true, custom: o.custom, lane: mode === 'quali' ? (c.digital ? 0 : 1) : cur.quali.lanes[0], fuel: tank * setupFor(cur.car, track.def.id).fuel });
     if (mode === 'race') cur.rivals.forEach(function (r, i) {
       var tr = TRAITS[r.trait];
-      entrants.push({ name: r.name, car: CARS[r.car], up: r.up, skill: r.skill, mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
+      entrants.push({ name: r.name, car: CARS[r.car], up: r.up, skill: Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
     });
     laps = mode === 'quali' ? 2 : c.laps;
     var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.night = cd.night; opt.dusk = cd.dusk;
@@ -1155,6 +1156,9 @@ function startSession(mode, opt) {
   if (mode === 'race') { var bi = 1; for (var i = 2; i < cur.pts.length; i++) if (cur.pts[i] > cur.pts[bi]) bi = i; R.bestRival = bi; }
   if (mode === 'tutorial') { var gk = track.def.id + '_' + p.lane + (nm ? '_nm' : ''); if (S.ghosts[gk]) R.ghost = S.ghosts[gk]; }
   if (opt.event) R.event = opt.event;
+  if (mode === 'race') raceEventsInit();
+  // instalaciones: el túnel de viento da algo de punta a tus coches
+  if (mode !== 'tutorial' && mode !== 'daily' && !opt.event && facLvl('tunnel')) R.racers.forEach(function (r) { if (r.isPlayer) r.st.vmax *= 1 + 0.006 * facLvl('tunnel'); });
   setEngineVoice(p.car.cls, p.up);
   if (mode === 'online') { R.at = opt.at; R.goDelay = 0; }
   if (mode === 'tutorial') { R.phase = 'race'; R.t = 0; }
@@ -1169,6 +1173,7 @@ function startSession(mode, opt) {
   $('hudLights').className = R.phase === 'lights' ? 'lights on' : 'lights'; $('hudLights').querySelectorAll('i').forEach(function (x) { x.className = ''; });
   $('pauseMenu').style.display = 'none'; $('replayBar').style.display = 'none';
   $('hList').style.display = mode === 'race' ? 'block' : 'none';
+  $('race').classList.toggle('hudmin', !S.hudFull); R.hudShowT = performance.now() + 5000;
   $('btnQuit').textContent = mode === 'race' ? 'Abandonar carrera' : mode === 'quali' ? 'Abandonar clasificación' : 'Salir';
   $('tut').style.display = mode === 'tutorial' ? 'block' : 'none';
   $('fuelBox').style.display = tank ? 'flex' : 'none';
@@ -1503,7 +1508,10 @@ function stepAll(h, silent) {
     if (r._lapped && !r.finished && r.lap < 0) { r.lap = 0; r.lapStart = R.t; }
     else if (r._lapped && !r.finished) {
       var lt = R.t - r.lapStart; r.lapStart = R.t; r.lap++;
-      if (r.lap > 1) { r.tyreLaps = (r.tyreLaps || 0) + 1; r.tyreM = tyreDegF(r.compound, r.tyreLaps) / tyreDegF(r.compound, 0); } // el neumático se degrada vuelta a vuelta
+      if (r.lap > 1) { r.tyreLaps = (r.tyreLaps || 0) + 1; r.tyreM = 1 - (1 - tyreDegF(r.compound, r.tyreLaps) / tyreDegF(r.compound, 0)) * (r.tyreDegK || 1); } // el neumático se degrada vuelta a vuelta
+      if (r.isPlayer && !silent && r.tyreM < 0.94 && !r.tyreWarned && R.phase === 'race') { r.tyreWarned = true; flash('🛞 Tu neumático ha perdido un ' + Math.round((1 - r.tyreM) * 100) + ' % de agarre', true); }
+      if (R.evs && r.lap > (R.leadLap || 0)) { R.leadLap = r.lap; raceEventsLap(r.lap); }
+      if (r.isPlayer && !silent) R.hudShowT = performance.now() + 3500; // al pasar por meta se ven un momento sectores y rivales
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
       r.lastLap = lt; if (!r.bestLap || lt < r.bestLap) r.bestLap = lt;
       var newFL = R.sessLap && lt < R.sessLap;
@@ -1548,7 +1556,7 @@ function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
-  if (R.event && p.offsLap === p.offs) { S.evBest = S.evBest || {}; var ek = R.event.id; if (!S.evBest[ek] || lt < S.evBest[ek]) { S.evBest[ek] = lt; save(); } }
+  if (R.event && p.offsLap === p.offs) { S.evBest = S.evBest || {}; var ek = R.event.id; if (!S.evBest[ek] || lt < S.evBest[ek]) { S.evBest[ek] = lt; save(); } planWeeklyRun(); }
   if (R.mode !== 'tutorial' && !R.event && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
   if (raceLike()) { // en carrera solo se avisa de la vuelta rápida; los récords se cuentan al terminar
     if (rec) { R.recordLap = lt; R.postRec = lt; }
@@ -1674,12 +1682,14 @@ function drawScene(dt, poses, followPose) {
 // escrituras al DOM solo cuando cambia el valor (cada escritura puede forzar un recálculo de la página)
 function setTxt(el, v) { v = String(v); if (el._t !== v) { el._t = v; el.textContent = v; } }
 function setCls(el, v) { if (el.className !== v) el.className = v; }
+function setCls2(el, c, on) { var has = el.classList.contains(c); if (has !== !!on) el.classList.toggle(c, !!on); }
 function setStyle(el, k, v) { var c = el._st || (el._st = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } }
 function draw(dt) {
   var cars = R.racers.map(function (r) { var ps = carPose(r, R.track); ps.r = r; ps.d = cam.p(ps.x, ps.y, 0)[2]; return ps; });
   drawScene(dt, { cars: cars, ghost: ghostPose() }, cars[0]);
   // HUD
   var p = R.player, pos = positions(), myPos = pos.indexOf(p) + 1;
+  setCls2($('race'), 'hudx', S.hudFull || performance.now() < (R.hudShowT || 0) || R.phase !== 'race');
   // el marcador (DOM) se rehace como mucho 10 veces por segundo, o al momento si cambia vuelta, posición, sector o estado
   var hnow = performance.now(), hkey = p.lap + '|' + myPos + '|' + p.sec + '|' + R.phase + '|' + (p.pitting ? 1 : 0) + (p.wantPit ? 1 : 0) + (p.aiDrive ? 1 : 0) + '|' + (R.sc > 0 ? 1 : 0) + (R.yellow > 0 ? 1 : 0);
   if (hnow - (R.hudT || 0) >= 100 || hkey !== R.hudK) {
@@ -1699,7 +1709,7 @@ function draw(dt) {
       var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
       hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
       pos.forEach(function (r, i) {
-        hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
+        hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + ' <em class="tc t' + (r.compound || 'M') + '" title="Neumático">' + (r.compound || 'M') + '</em>' + (r.trait && TRAITS[r.trait] ? '<em class="tt" title="' + TRAITS[r.trait].label + '">' + TRAITS[r.trait].label.slice(0, 3).toUpperCase() + '</em>' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
           '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
           '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
       });
@@ -1726,7 +1736,7 @@ function draw(dt) {
       var bp = $('btnPit'), pn = R.track.lanes[p.lane].n, pd = ((R.track.pit[0] - p.idx + pn) % pn) * SIM_DS;
       bp.className = p.pitting ? 'doing' : p.wantPit ? 'armed' : (R.tank && p.fuel < 1.6 && p.fuel < R.laps - p.lap - 0.05) || p.dmg > 0.3 || p.wearAdd > 0.45 ? 'hint' : '';
       if (p.aiDrive) { bp.className = 'armed'; bp.querySelector('b').textContent = '🔁 VOLANTE'; } else bp.querySelector('b').textContent = '🔧 BOXES';
-      endurPanel(); $('btnFF').style.display = p.aiDrive ? 'flex' : 'none'; $('btnFF').textContent = '⏩ x' + (R.ff || 1);
+      endurPanel(); $('btnFF').style.display = p.aiDrive ? 'flex' : 'none'; setTxt($('ffTxt'), 'x' + (R.ff || 1));
       $('pitTxt').textContent = p.aiDrive ? (p.swapWant ? 'Entrando a boxes…' : 'Tocar para volver') : p.pitting ? (p.wantPit ? 'En el box…' : 'Acelera') : p.wantPit ? 'Entrada en ' + pd.toFixed(1) + ' m' : 'Tocar para entrar';
     }
     if (R.track.changers.length) {
@@ -1853,7 +1863,7 @@ function endRace(abandon) {
   var mult = (replay ? 0.6 : 1) * seasonPrize();
   var fastest = R.racers.filter(function (r) { return r.bestLap; }).sort(function (a, b) { return a.bestLap - b.bestLap; })[0];
   var res = pos.map(function (r, i) {
-    var pts = Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur));
+    var pts = c.club ? r.lap : Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur)); // en el Club se suman vueltas
     cur.pts[r.ent] += pts;
     return { name: r.isPlayer ? 'Tú' : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
       stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
@@ -1901,6 +1911,8 @@ function endRace(abandon) {
   var extras = depthAfterRace(cur, c, pos, p, myPos, abandon), fmtWas = roundFmt(cur);
   // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
   var notes = [], sal = abandon ? 0 : teamSalary(c);
+  try { notes = notes.concat(raceReport(pos)); } catch (e) { }
+  if (!abandon) adaptAfterRace(cur, pos, pos[1] && pos[0].finishTime && pos[1].finishTime ? pos[1].finishTime - pos[0].finishTime : 0, pos.indexOf(R.player) + 1);
   if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));
   if (R.postRank) notes.push(R.postRank);
   if (sal) { S.money += sal; S.earned += sal; extras = (extras || []).concat([{ label: 'Sueldo de ' + teamById(S.career.contract.team).name, amount: sal }]); }
@@ -1987,6 +1999,8 @@ function boot() {
     else { R = null; show('home'); }
   };
   $('btnPit').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R && R.endur && R.player.aiDrive) { endurBack(); return; } if (pitAvailable() && !R.player.finished) { R.player.wantPit = !R.player.wantPit; sfx('click'); vibrate(20); if (R.player.wantPit) flash('🔧 Entrarás en boxes tras la meta', false, 'y'); } });
+  // tocar la pista (fuera del gatillo y los botones) muestra el marcador completo unos segundos
+  $('race').addEventListener('pointerdown', function (e) { if (!R || e.target.closest('#trigger,button,.modal')) return; R.hudShowT = performance.now() + 4000; });
   $('btnGhost').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); cycleGhost(); });
   $('btnFF').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R) R.ff = (R.ff || 1) >= 4 ? 1 : (R.ff || 1) * 2; });
   $('btnLane').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (R && R.player) { R.player.wantChange = !R.player.wantChange; sfx('click'); vibrate(20); } });

@@ -2,6 +2,62 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.6.0] - 2026-12-16
+
+### Menús
+- **Portada nueva:**
+  - Tarjeta «Siguiente paso» con lo que toca hacer ahora: comprar coche, tutorial, seguir el campeonato, repartir puntos o la próxima cita del calendario.
+  - Cuatro accesos grandes: Correr, Garaje, Piloto y Online. El resto, en «Más».
+- **Iconos propios** en lugar de emoji en la portada y en los botones de carrera.
+- **Campeonatos:** cada sección dice cuál es el siguiente que se desbloquea y qué hace falta.
+- Las pantallas web (creador de circuitos y de campeonatos, buscador, vitrina) tienen ya el mismo estilo que las nativas.
+
+### Temporada
+- **Calendario con divisiones** (Bronce, Plata, Oro y Élite):
+  - Unas 4 citas de campeonato, una resistencia y el evento semanal online.
+  - Los puestos dan puntos. Al acabar el calendario cobras un bonus y subes o bajas de división.
+  - Cada división sube los premios.
+
+### Información
+- **«Qué cambia» en los reglajes:** vuelta estimada y lo que gana o pierde cada ajuste (imán, piñón, compuesto). También dice qué compuesto conviene para las vueltas de la carrera.
+- **Taller con piezas reales:** cada nivel muestra la pieza montada y la siguiente. Con el banco de pruebas del equipo, también cuánto gana por vuelta en tu próximo circuito.
+- **Informe de carrera** en el resultado:
+  - Tu vuelta rápida frente a la mejor.
+  - Lo que pierdes por vuelta con el ganador.
+  - El sector donde más pierdes.
+  - En qué curvas te saliste.
+  - Cómo acabó tu neumático.
+- Los nombres de circuito ya no muestran la escala («×1,27»).
+
+### Carrera
+- **Marcador en dos capas:**
+  - Fijo: posición, vuelta y gatillo.
+  - Los sectores y la lista de rivales salen al tocar la pista y al pasar por meta.
+  - Minimapa más discreto.
+  - Hay un ajuste para verlo todo siempre.
+- La lista de rivales muestra el compuesto de cada uno (B/M/D) y su carácter (AGR, MET, NER, VET).
+- Aviso cuando tu neumático pierde agarre.
+- **Eventos en carrera:** aceite en una curva durante 2 vueltas y lluvia que empieza a mitad de carrera.
+- **Rivales con más carácter:**
+  - El veterano cuida los neumáticos.
+  - El agresivo los machaca.
+- **Dificultad adaptativa** dentro de cada campeonato: si ganas con mucha ventaja, los rivales mejoran un poco; si vas último, aflojan.
+- **Modo Club:**
+  - 4 mangas de 90 segundos.
+  - Cada piloto corre una manga en cada carril.
+  - Gana quien suma más vueltas.
+  - Tres campeonatos: Clásicos, Turismos y GT.
+
+### Equipo
+- **Instalaciones:**
+  - Túnel de viento: +0,6 % de punta por nivel.
+  - Simulador: +25 % de XP por nivel.
+  - Banco de pruebas: tiempo por vuelta de cada mejora.
+
+### Comunidad
+- Filtro de palabras malsonantes al publicar circuitos y campeonatos.
+- El buscador solo repinta la lista al cambiar un filtro.
+
 ## [6.5.0] - 2026-12-16
 
 ### Control

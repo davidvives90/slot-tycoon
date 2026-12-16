@@ -340,6 +340,10 @@ var CHAMPS = [
   { id: 'vel_gt', cup: 'vel', name: 'Copa Velocidad GT', cls: 'GT', req: 'gtopen', fee: 9000, tracks: ['superoval@2.42', 'trioval@2.72', 'autodromo@2.75', 'monza@2.17', 'pasillo@2.15'], laps: 9, lvl: 0.7, skill: 0.96, prize: 11000, bonus: 40000 },
   { id: 'tec_f', cup: 'tec', name: 'Copa Técnica Fórmula', cls: 'F', req: 'fclas', fee: 38000, tracks: ['montecarlo@3.60', 'embudo@3.60', 'granpremio@3.60', 'tobogan@3.60', 'pasillo@3.48'], laps: 9, lvl: 0.8, skill: 0.97, prize: 50000, bonus: 180000 },
   // ----- Resistencia (v6.1): «24 horas» reducidas con noche, lluvia variable, neumáticos y relevos -----
+  // v6.6: modo Club, como en los clubes de slot: 4 mangas de 90 s y cada piloto corre una en cada carril; gana quien sume más vueltas
+  { id: 'club_cla', cup: 'club', club: true, name: 'Club: mangas de Clásicos', cls: 'CLA', fee: 400, tracks: ['salon', 'salon', 'salon', 'salon'], laps: 999, timed: 90, lvl: 0.35, skill: 0.93, prize: 700, bonus: 2600 },
+  { id: 'club_tur', cup: 'club', club: true, name: 'Club: mangas de Turismos', cls: 'TUR', req: 'clapro', fee: 900, tracks: ['mesa', 'mesa', 'mesa', 'mesa'], laps: 999, timed: 90, lvl: 0.45, skill: 0.94, prize: 1500, bonus: 5200 },
+  { id: 'club_gt', cup: 'club', club: true, name: 'Club: mangas de GT', cls: 'GT', req: 'gtopen', fee: 3000, tracks: ['salon@2.35', 'salon@2.35', 'salon@2.35', 'salon@2.35'], laps: 999, timed: 90, lvl: 0.6, skill: 0.95, prize: 4200, bonus: 14000 },
   { id: 'end_tur', cup: 'end', endur: true, name: '12 Horas de Turismos (5 min)', cls: 'TUR', req: 'tcr', fee: 2400, tracks: ['autodromo@1.67'], laps: 999, timed: 300, tank: 5, lvl: 0.55, skill: 0.94, prize: 6000, bonus: 9000 },
   { id: 'end_gt', cup: 'end', endur: true, name: '24 Horas GT (7 min)', cls: 'GT', req: 'gtopen', fee: 12000, tracks: ['autodromo@2.75'], laps: 999, timed: 420, tank: 5, lvl: 0.7, skill: 0.96, prize: 30000, bonus: 45000 },
   { id: 'end_pro', cup: 'end', endur: true, name: '24 Horas de Prototipos (8 min)', cls: 'PRO', req: 'lemans', fee: 26000, tracks: ['monza@2.98'], laps: 999, timed: 480, tank: 6, lvl: 0.75, skill: 0.97, prize: 60000, bonus: 90000 },

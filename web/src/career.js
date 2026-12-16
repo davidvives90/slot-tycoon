@@ -20,7 +20,7 @@ function pilot() {
 function xpForLevel(l) { return 120 + 80 * l; }
 // suma experiencia; devuelve los niveles subidos
 function addXP(n) {
-  var p = pilot(), ups = 0; p.xp += Math.max(0, Math.round(n));
+  var p = pilot(), ups = 0; n *= 1 + 0.25 * (typeof facLvl === 'function' ? facLvl('sim') : 0); p.xp += Math.max(0, Math.round(n));
   while (p.xp >= xpForLevel(p.lvl)) { p.xp -= xpForLevel(p.lvl); p.lvl++; p.pts++; ups++; }
   return ups;
 }
@@ -163,6 +163,8 @@ function addNemesis(c, rivals, pool, sea) {
 function applyTrait(r, opt) {
   if (r.trait === 'lluvia' && opt.rain) r.st.grip *= 1.12;
   if (r.trait === 'agresivo' && r.profile) for (var i = 0; i < r.profile.length; i++) r.profile[i] *= 1.012;
+  if (r.trait === 'veterano') r.tyreDegK = 0.5; // cuida los neumáticos: se le degradan la mitad
+  if (r.trait === 'agresivo') r.tyreDegK = 1.3; // y el agresivo los machaca
 }
 
 // ---------- datos para la pantalla nativa «Piloto» ----------

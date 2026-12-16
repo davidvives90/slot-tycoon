@@ -37,6 +37,7 @@ function champFromShared(row) {
 }
 function champPublish(c) {
   if (!netOn()) return Promise.reject(new Error('Crea tu cuenta en Online para publicar'));
+  if (!cleanName(c.name)) return Promise.reject(new Error('Cambia el nombre del campeonato: contiene palabras no permitidas'));
   var defs = [];
   c.tracks.forEach(function (t) { var td = trackDef(String(t).split('@')[0]); if (td && td.user) defs.push({ id: td.id, name: td.name, segs: td.segs, digital: !!td.digital, shared: td.shared || null }); });
   var d = { id: c.id, tracks: c.tracks, laps: c.laps, diff: c.diff, noMag: !!c.noMag, tank: c.tank || 0, digital: !!c.digital, friendly: !!c.friendly, weather: c.weather, light: c.light, model: c.model != null ? c.model : null, cls: c.cls || null, trackDefs: defs };
@@ -77,10 +78,18 @@ SCREENS.champfind = function scrChampFind(root) {
     (F.origin === 'comm' ? '<div class="cu-lbl">Orden</div>' + chips('sort', [['top', 'Más jugados'], ['rating', 'Mejor valorados'], ['new', 'Nuevos']]) : '') +
     '</div><div id="fres"></div>';
   bindNav(root);
-  root.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { F[b.getAttribute('data-k')] = JSON.parse(b.getAttribute('data-v')); F.q = root.querySelector('#fq').value.trim(); rerender(scrChampFind, root); }; });
-  root.querySelector('#fgo').onclick = function () { F.q = root.querySelector('#fq').value.trim(); rerender(scrChampFind, root); };
+  // los filtros solo repintan la lista de resultados (más rápido en móviles antiguos); cambiar el origen rehace la pantalla
+  root.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () {
+    var k = b.getAttribute('data-k'); F[k] = JSON.parse(b.getAttribute('data-v')); F.q = root.querySelector('#fq').value.trim();
+    if (k === 'origin') { rerender(scrChampFind, root); return; }
+    root.querySelectorAll('[data-k="' + k + '"]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    results();
+  }; });
+  root.querySelector('#fgo').onclick = function () { F.q = root.querySelector('#fq').value.trim(); results(); };
   root.querySelector('#fq').onkeydown = function (e) { if (e.key === 'Enter') root.querySelector('#fgo').onclick(); };
   var out = root.querySelector('#fres');
+  function results() {
+  out.innerHTML = '';
   // locales: oficiales y míos
   if (F.origin !== 'comm') {
     var list = [];
@@ -94,7 +103,7 @@ SCREENS.champfind = function scrChampFind(root) {
         extra: mine && c.shared ? '<div class="meta tiny">🌍 Publicado · código <b>' + esc(c.shared) + '</b>' + (c.author ? ' · de ' + esc(c.author) : '') + '</div>' : '',
         buttons: '<button class="btn small" data-a="go">Inscribirme</button>' + (pub ? '<button class="btn small ghost" data-a="pub">🌍 Publicar</button>' : '') + (c.shared && c.author !== (S.online && S.online.name) ? '<button class="btn small ghost" data-a="rate">★ Valorar</button>' : '')
       });
-      var pb = card.querySelector('[data-a=pub]'); if (pb) pb.onclick = function () { pb.disabled = true; champPublish(c).then(function (code) { sfx('buy'); infoBox('<b>¡Publicado!</b><br>Código: <b style="font-size:22px">' + code + '</b><br>Otros jugadores podrán encontrarlo en «Comunidad», jugarlo y valorarlo.', 'Genial'); rerender(scrChampFind, root); }, function (e) { pb.disabled = false; toast(e.message || 'Sin conexión'); }); };
+      var pb = card.querySelector('[data-a=pub]'); if (pb) pb.onclick = function () { pb.disabled = true; champPublish(c).then(function (code) { sfx('buy'); infoBox('<b>¡Publicado!</b><br>Código: <b style="font-size:22px">' + code + '</b><br>Otros jugadores podrán encontrarlo en «Comunidad», jugarlo y valorarlo.', 'Genial'); results(); }, function (e) { pb.disabled = false; toast(e.message || 'Sin conexión'); }); };
       var rb = card.querySelector('[data-a=rate]'); if (rb) rb.onclick = function () { rateChamp(c); };
       out.appendChild(card);
     });
@@ -113,12 +122,15 @@ SCREENS.champfind = function scrChampFind(root) {
         buttons: have ? '<button class="btn small" data-a="go">Inscribirme</button><button class="btn small ghost" data-a="rate">★ Valorar</button>' : '<button class="btn small" data-a="get">⬇ Guardar en mis campeonatos</button>'
       });
       var gb = card.querySelector('[data-a=get]');
-      if (gb) gb.onclick = function () { delete c._row; S.customs.push(c); save(); sfx('buy'); toast('Guardado en «Mis campeonatos»'); rerender(scrChampFind, root); };
+      if (gb) gb.onclick = function () { delete c._row; S.customs.push(c); save(); sfx('buy'); toast('Guardado en «Mis campeonatos»'); results(); };
       var rb = card.querySelector('[data-a=rate]'); if (rb) rb.onclick = function () { rateChamp(have || c); };
       out.appendChild(card);
     });
   }, function () { if (root.isConnected) out.innerHTML = '<p class="hint">Sin conexión: no se pueden cargar los campeonatos de la comunidad.</p>'; });
+  }
+  results();
 };
+
 function rateChamp(c) {
   if (!netOn()) { toast('Crea tu cuenta en Online para valorar'); return; }
   var m = modal('<p><b>Valora «' + esc(c.name) + '»</b></p><div class="chips" id="rs">' + [1, 2, 3, 4, 5].map(function (n) { return '<button class="chip" data-s="' + n + '">' + '★'.repeat(n) + '</button>'; }).join('') + '</div><button class="btn ghost" id="rc" style="width:100%">Cancelar</button>');
