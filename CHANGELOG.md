@@ -2,6 +2,37 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.9.0] - 2026-12-17
+
+### Resultados como una hoja oficial
+- Sin podio animado: al acabar se va directo a los resultados.
+- Clasificación primero, con tiempo total, intervalo con el de delante, diferencia con el líder y puntos. Los doblados salen como «+1 vuelta».
+- Tabla de ritmo: vuelta rápida, vuelta media, velocidad media y punta.
+- Tabla de mejores sectores. El mejor de la carrera sale en morado.
+- Los tiempos de más de un minuto salen en formato reloj (1:05.432) en todo el juego.
+
+### Tu nombre
+- En carrera, clasificaciones, standings y la marca encima de tu coche sale tu nombre de piloto, no «Tú».
+- Online pide un nombre de piloto antes de crear la cuenta. Quien aparecía como «Tú» o «Piloto 1234» puede poner el suyo, y ese cambio no gasta el cambio de nombre de cada 30 días.
+- Cambiar el nombre en el perfil también lo cambia online si allí tenías uno provisional.
+
+### Online
+- «Guardando en la nube…» ya no se queda en bucle. Las peticiones tienen un límite de 20 s y la pantalla controla bien varias tareas a la vez.
+- Evento semanal: cuenta cualquier vuelta limpia, también la primera. Antes solo subía desde la segunda y tu mejor vuelta local podía no llegar al ranking.
+- Se ve tu tiempo en la nube si es distinto del local, y un aviso si llevas el pulsador o la frenada automática, porque con ayudas no cuenta.
+- Monomarca: el evento semanal y las salas privadas monomarca usan el mismo coche de serie para todos. Solo cuentan los reglajes de cada uno y el pilotaje. Nuevo botón «Reglajes» para prepararlo.
+- El filtro por categoría de los rankings no llegaba a aplicarse.
+
+### Taller
+- Coche del equipo: el equipo lo desarrolla del nivel 1 al 5 con tus resultados. Cada carrera de campeonato suma puntos (25 si ganas, 18 si eres 2º…) y con 100 el equipo le monta más mejoras.
+- Coche de alquiler o de equipo: el taller enseña sus mejoras y deja hacer el mantenimiento.
+- Si tienes el potencial lleno, «Quitar» retira un nivel de una mejora, devuelve la mitad de lo que costó y deja sitio para otra.
+- El taller ya no se queda en blanco si falla algo.
+
+### Otros
+- El mensaje de la salida («Puedes apretar ya…») era azul oscuro sobre la pista y no se leía. Ahora es blanco con sombra.
+- Al comprar un coche de una categoría sin campeonatos desbloqueados, el juego te dice cuál tienes que ganar antes. Por ejemplo, un Fórmula necesita podio en Fórmula Clásica.
+
 ## [6.8.3] - 2026-12-17
 
 ### Derrape

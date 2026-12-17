@@ -96,6 +96,9 @@ function nativeAction(a, id) {
     S.money -= car.price; S.owned[id] = { up: {}, spent: 0, setup: {}, wear: { tyre: 0, braid: 0 }, custom: null };
     UPGRADES.forEach(function (u) { S.owned[id].up[u.id] = 0; });
     S.active = id; sfx('buy'); msg = '¡' + car.name + ' comprado!'; save(); checkAch('buy');
+    // v6.9: aviso si aún no tienes ningún campeonato de su categoría (p. ej. comprar un Fórmula sin haber desbloqueado sus campeonatos)
+    var cc = CHAMPS.filter(function (x) { return x.cls === car.cls && !x.hidden && !x.quick && (x.model == null || x.model === id); });
+    if (cc.length && !cc.some(champUnlocked)) { var first = cc.filter(function (x) { return x.req && champUnlocked(champById(x.req)); })[0] || cc[0]; msg += ' Aún no tienes campeonatos de su categoría: para el primero, «' + first.name + '», acaba en el podio de «' + (first.req ? champById(first.req).name : '') + '». Mientras, puedes usarlo en carreras rápidas, entrenamientos y online.'; }
   } else if (a === 'fav') {
     S.fav = S.fav || {}; if (S.fav[id]) delete S.fav[id]; else S.fav[id] = 1; save();
   } else if (a === 'use') {
@@ -130,8 +133,13 @@ if (NATIVE && NATIVE.setCatalog) window.addEventListener('load', function () { t
 NATIVE_SCREENS.shop = 1; NATIVE_SCREENS.champs = 1;
 // v6.8.1: el taller abierto desde un campeonato trabaja sobre el coche del campeonato, no sobre el activo
 var SHOP_CAR = null;
-function shopCarId() { return SHOP_CAR != null && S.owned[SHOP_CAR] ? SHOP_CAR : S.active; }
+var SPEC_CAR = null; // v6.9: reglajes de un coche monomarca que no tienes
+function shopCarId() { if (SPEC_CAR != null) return SPEC_CAR; return SHOP_CAR != null && S.owned[SHOP_CAR] ? SHOP_CAR : S.active; }
 function nativeShop() {
+  // v6.9: el taller nunca se queda en blanco: si algo falla, lo dice
+  try { return nativeShop0(); } catch (e) { console.warn('taller', e); return { carId: -1, error: 'No se ha podido abrir el taller de este coche (' + (e && e.message || 'error') + ')' }; }
+}
+function nativeShop0() {
   var id = shopCarId();
   if (id == null || !S.owned[id]) return { carId: -1 };
   var car = CARS[id], o = S.owned[id], used = upgradeTotal(o.up), st = carStats(car, o.up, null, o.wear);
@@ -142,14 +150,18 @@ function nativeShop() {
     upgrades: UPGRADES.filter(function (u) { return u.id !== 'mot'; }).map(function (u) { var lv = o.up[u.id] || 0; return { id: u.id, name: u.name, desc: upgDesc(car, o, u, lv), level: lv, max: UPG_MAX, cost: lv >= UPG_MAX ? 0 : upgCost(car, u.id, lv), gain: lv >= UPG_MAX ? '' : statGain(car, o.up, function (u2) { u2[u.id] = lv + 1; }), now: lv ? statGain(car, o.up, function () { }, function (u2) { u2[u.id] = 0; }) : '' }; }),
     cvBase: car.cv, cv: cvEff(car, o.up), kgBase: car.kg, kg: kgEff(car, o.up), accPct: Math.round((st.kAcc / carStats(car, {}).kAcc - 1) * 100), gripPct: Math.round((st.grip / carStats(car, {}).grip - 1) * 100),
     motor: motorInfo(car, o, motorOf(car, o.up)), legacyMot: !o.up.motor ? (o.up.mot || 0) : 0,
-    motors: motorList(car, o)
+    motors: motorList(car, o),
+    // v6.9: coche de alquiler o de equipo: se ven sus mejoras, pero no las eliges tú
+    locked: o.rented ? 'Coche de alquiler: lleva las mejoras que trae. Solo puedes cambiar neumáticos, trencillas y reparar.' : o.team ? 'Coche de ' + teamById(o.team).name + ': las mejoras las monta el equipo según tus resultados.' : '',
+    dev: o.team ? (function () { var d = teamDev(o, id); return { team: teamById(o.team).name, lvl: d.lvl, max: DEV_MAX, pts: d.pts, next: d.lvl >= DEV_MAX ? 0 : 100,
+      how: 'Cada carrera de campeonato con este coche suma desarrollo: 25 si ganas, 18 si eres 2º, 13 si eres 3º… Con 100 el equipo sube el coche un nivel y le monta más mejoras.' }; })() : null
   };
 }
 function nativeShopAction(a, key) {
   var id = shopCarId(), car = CARS[id], o = S.owned[id], msg = '';
   if (id == null || !o) return { ok: false, msg: 'Necesitas un coche', shop: nativeShop() };
-  if ((a === 'upgrade' || a === 'motor') && o.rented) return { ok: false, msg: 'Es un coche de alquiler: no se puede modificar', shop: nativeShop() };
-  if ((a === 'upgrade' || a === 'motor') && o.team) return { ok: false, msg: 'Las mejoras del coche del equipo las decide el equipo', shop: nativeShop() };
+  if ((a === 'upgrade' || a === 'motor' || a === 'downgrade') && o.rented) return { ok: false, msg: 'Es un coche de alquiler: no se puede modificar', shop: nativeShop() };
+  if ((a === 'upgrade' || a === 'motor' || a === 'downgrade') && o.team) return { ok: false, msg: 'Las mejoras del coche del equipo las decide el equipo', shop: nativeShop() };
   if (a === 'upgrade') {
     var lv = o.up[key] || 0; if (lv >= UPG_MAX) return { ok: false, msg: 'Ya está al máximo', shop: nativeShop() };
     if (upgradeTotal(o.up) >= car.pot) return { ok: false, msg: 'Este coche no admite más mejoras', shop: nativeShop() };
@@ -171,6 +183,12 @@ function nativeShopAction(a, key) {
     save();
     var dk = kmhOf(carStats(car, o.up).vmax, car.cls) - kmhOf(v0, car.cls);
     msg = 'Montado ' + m.brand + ' ' + m.name + ': ' + cv0 + ' → ' + cvEff(car, o.up) + ' CV' + (dk ? ', ' + (dk > 0 ? '+' : '−') + Math.abs(dk) + ' km/h de punta' : '');
+  } else if (a === 'downgrade') {
+    // v6.9: quitar un nivel de una mejora para liberar potencial y montar otra; se recupera la mitad de lo que costó
+    var lv2 = o.up[key] || 0; if (lv2 <= 0) return { ok: false, msg: 'No tiene esa mejora', shop: nativeShop() };
+    var back = Math.round(upgCost(car, key, lv2 - 1) * 0.5 / 10) * 10;
+    o.up[key] = lv2 - 1; S.money += back; o.spent = Math.max(0, (o.spent || 0) - back); save();
+    msg = 'Quitado un nivel de ' + UPGRADES.filter(function (u) { return u.id === key; })[0].name + ': recuperas ' + fmt(back) + '. Ya tienes potencial libre para otra mejora.';
   } else if (a === 'maint') {
     var mc = maintCost(car, key); if (S.money < mc) return { ok: false, msg: 'No te llega el dinero', shop: nativeShop() };
     S.money -= mc; o.wear[key] = 0; sfx('buy'); save(); msg = key === 'tyre' ? 'Neumáticos nuevos' : key === 'dmg' ? 'Coche reparado' : 'Trencillas nuevas';
@@ -245,7 +263,7 @@ function nativeMapPoints(tr) {
   return pts;
 }
 function nativeStandings(cur) {
-  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate, nem: !!r.nemesis }; }));
+  var rows = [{ n: myName(), car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait, mate: !!r.mate, nem: !!r.nemesis }; }));
   rows.sort(function (a, b) { return b.p - a.p; });
   return rows.map(function (r, i) { var h = r.me ? null : h2hOf(r.n); return { pos: i + 1, name: r.n, car: CARS[r.car].name, trait: (r.nem ? '⚔️ Némesis · ' : '') + (r.tr ? TRAITS[r.tr].label : ''), duels: h ? h.w + '–' + h.l : '', pts: r.p, me: !!r.me, mate: !!r.mate }; });
 }
@@ -279,6 +297,12 @@ function nativeChamp() {
     mods: (function () { var m = cur.mods || {}, l = []; if (m.pow) l.push('Motor rodado'); if (m.grip) l.push('Pista conocida'); if (m.wet) l.push('Neumáticos de lluvia'); if (m.bet) l.push('Apuesta: top ' + m.bet.top); if (m.provoke) l.push('Has picado a ' + m.provoke); return l; })()
   };
 }
+function resGap(res, i, j) {
+  if (i === 0 || j < 0) return '';
+  var a = res[i], b = res[j]; if (a.total == null) return '';
+  if (b.laps > a.laps) { var n = b.laps - a.laps; return '+' + n + (n > 1 ? ' vueltas' : ' vuelta'); }
+  return b.total != null ? fmtGap(a.total - b.total) : '';
+}
 function nativeResult() {
   var last = NATIVE_ARG.result; if (!last || !S.current) return { ok: false };
   var c = champById(S.current.champ);
@@ -291,7 +315,11 @@ function nativeResult() {
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
       return { pos: i + 1, name: r.name, car: r.car, color: r.color || LANE_COLORS[r.lane], me: !!r.me, total: r.total == null ? -1 : r.total, gap: r.gap == null ? -1 : r.gap,
-        best: r.best || 0, fastest: !!r.fl, sectors: r.secB.map(function (v) { return v || 0; }), secColors: r.secC.slice(), pts: r.pts, offs: r.offs || 0, stops: r.stops || 0, pen: r.pen || 0, top: r.top || 0 };
+        best: r.best || 0, fastest: !!r.fl, sectors: r.secB.map(function (v) { return v || 0; }), secColors: r.secC.slice(), pts: r.pts, offs: r.offs || 0, stops: r.stops || 0, pen: r.pen || 0, top: r.top || 0,
+        // v6.9: clasificación tipo F1, ya formateada: tiempo total, intervalo con el de delante y diferencia con el líder
+        tTotal: r.total == null ? 'Abandono' : fmtClock(r.total), tInt: resGap(last.res, i, i - 1), tLead: resGap(last.res, i, 0),
+        tBest: r.best ? fmtClock(r.best) : '--', tAvg: r.total && r.laps ? fmtClock(r.total / r.laps) : '--', kmh: r.kmh || 0, lapsDone: r.laps || 0,
+        tSec: r.secB.map(function (v) { return v ? v.toFixed(2) : '--'; }) };
     })
   };
 }
@@ -447,7 +475,7 @@ var NATIVE_API = {
     }
     var mine = k < NE && q.order[k] === 0 && q.lanes[0] == null; save();
     return { ok: true, track: tr.name, grid: !!q.grid, mine: mine,
-      rows: q.order.map(function (e, i) { var t = q.times[e], l = q.lanes[e]; return { pos: i + 1, name: e === 0 ? 'Tú' : cur.rivals[e - 1].name, time: t ? t.toFixed(3) : '', me: e === 0, pole: i === 0 && !!t,
+      rows: q.order.map(function (e, i) { var t = q.times[e], l = q.lanes[e]; return { pos: i + 1, name: e === 0 ? myName() : cur.rivals[e - 1].name, time: t ? t.toFixed(3) : '', me: e === 0, pole: i === 0 && !!t,
         slot: q.grid ? 'Fila ' + (Math.floor(i / 2) + 1) : (l == null ? '' : LANE_NAMES[l]), color: q.grid || l == null ? '' : LANE_COLORS[l] }; }),
       lanes: mine ? [0, 1, 2, 3].filter(function (l) { return !taken(l); }).map(function (l) {
         var L = tr.lanes[l], rmin = 1e9; for (var i = 0; i < L.n; i += 5) if (Math.abs(L.k[i]) > 0) rmin = Math.min(rmin, 1 / Math.abs(L.k[i]));
@@ -468,7 +496,7 @@ var NATIVE_API = {
     if (!c.quick && (!S.results[c.id] || myPos < S.results[c.id])) S.results[c.id] = myPos;
     var news = CHAMPS.filter(function (x) { return champUnlocked(x) && before.indexOf(x.id) < 0; }).map(function (x) { return x.name; });
     var standings = nativeStandings(cur);
-    var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: 'Tú', carId: cur.car, car: CARS[cur.car].name, me: true } : { name: cur.rivals[o2.i - 1].name, carId: cur.rivals[o2.i - 1].car, car: CARS[cur.rivals[o2.i - 1].car].name, me: false }; });
+    var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: myName(), carId: cur.car, car: CARS[cur.car].name, me: true } : { name: cur.rivals[o2.i - 1].name, carId: cur.rivals[o2.i - 1].car, car: CARS[cur.rivals[o2.i - 1].car].name, me: false }; });
     var cnotes = careerChampEnd(c, myPos, cur);
     if (!c.quick && !c.friendly) try { cnotes = (cnotes || []).concat(planChampEnd(c, myPos)); } catch (e) { }
     S.current = null; var gone = returnRentals(); save();
@@ -505,16 +533,16 @@ var NATIVE_API = {
   setup: function (tid) {
     if (shopCarId() == null) return { ok: false };
     tid = tid || setupTrack || TRACKS[0].id; setupTrack = tid;
-    var id = shopCarId(), car = CARS[id], o = S.owned[id], su = setupFor(id, tid), t = getTrack(tid);
+    var id = shopCarId(), car = CARS[id], o = carRec(id), su = setupFor(id, tid), t = getTrack(tid);
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
       gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid) };
   },
   shopFor: function () { SHOP_CAR = S.current && S.owned[S.current.car] ? S.current.car : null; return true; },
-  setupSet: function (tid, k, v) { var id = shopCarId(), o = S.owned[id], su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
+  setupSet: function (tid, k, v) { var id = shopCarId(), o = carRec(id), su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
 };
-function nativeCall(name, a, b, c) {
-  if (typeof a === 'string' && a.charAt(0) === '{') try { a = JSON.parse(a); } catch (e) { } var f = NATIVE_API[name]; if (!f) return null; return f(a, b, c); }
+function nativeCall(name, a, b, c, d) {
+  if (typeof a === 'string' && a.charAt(0) === '{') try { a = JSON.parse(a); } catch (e) { } var f = NATIVE_API[name]; if (!f) return null; return f(a, b, c, d); }
 
 // navegación desde Compose: abre otra pantalla (nativa si existe)
 function nativeGo(name, o) {
@@ -523,6 +551,7 @@ function nativeGo(name, o) {
   if (o.back) setupBack = o.back;
   if (o.tid) { setupTrack = o.tid; if (name === 'practice') SCREENS.practice.tid = o.tid; }
   if (name === 'setupBack') name = setupBack || 'shop';
+  if (name !== 'setup') SPEC_CAR = null;
   show(name); return true;
 }
 

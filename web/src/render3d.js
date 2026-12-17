@@ -1421,7 +1421,7 @@ function drawMarkers3D(g, poses) {
       g.fillStyle = '#2ecc71'; g.beginPath(); g.arc(p[0], p[1] - 10, 11, 0, 7); g.fill();
       g.beginPath(); g.moveTo(p[0] - 5, p[1] - 2); g.lineTo(p[0] + 5, p[1] - 2); g.lineTo(p[0], p[1] + 5); g.fill();
       g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1] - 10, 11, 0, 7); g.stroke();
-      g.fillStyle = '#fff'; g.font = '900 9px "Saira Condensed",system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TÚ', p[0], p[1] - 10);
+      g.fillStyle = '#fff'; g.font = '900 9px "Saira Condensed",system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(myTag(), p[0], p[1] - 10);
     } else {
       g.fillStyle = r.color || '#fff'; g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.fill();
       g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();

@@ -92,7 +92,14 @@ data class ShopState(
     val motor: MotorItem? = null,
     val legacyMot: Int = 0,
     val motors: List<MotorItem> = emptyList(),
+    val locked: String = "",
+    val dev: TeamDevInfo? = null,
+    val error: String = "",
 )
+
+/** v6.9: desarrollo del coche del equipo (nivel 1 a 5). */
+@Serializable
+data class TeamDevInfo(val team: String = "", val lvl: Int = 1, val max: Int = 5, val pts: Int = 0, val next: Int = 100, val how: String = "")
 
 @Serializable
 data class ShopResult(val ok: Boolean, val msg: String = "", val shop: ShopState)
@@ -185,6 +192,8 @@ data class ResultRow(
     val total: Double = -1.0, val gap: Double = -1.0, val best: Double = 0.0, val fastest: Boolean = false,
     val sectors: List<Double> = emptyList(), val secColors: List<String> = emptyList(),
     val pts: Int = 0, val offs: Int = 0, val stops: Int = 0, val pen: Double = 0.0, val top: Int = 0,
+    val tTotal: String = "", val tInt: String = "", val tLead: String = "", val tBest: String = "", val tAvg: String = "",
+    val kmh: Int = 0, val lapsDone: Int = 0, val tSec: List<String> = emptyList(),
 )
 @Serializable
 data class ResultView(

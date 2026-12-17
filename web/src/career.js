@@ -10,6 +10,16 @@ var PILOT_SKILLS = [
   { id: 'lluv', name: 'Lluvia', desc: 'Pierdes menos agarre con pista mojada: recupera 3 puntos de los 18 que se pierden, por nivel.' }
 ];
 var SKILL_MAX = 5;
+// v6.9: nombre del jugador en carreras y tablas (antes salía «Tú»)
+function myName() {
+  var n = S.pilot && S.pilot.name;
+  if (n && n !== 'Tú') return n;
+  if (S.online && S.online.name && S.online.name !== 'Tú') return S.online.name;
+  return 'Tú';
+}
+function hasName() { return myName() !== 'Tú'; }
+// iniciales para la marca encima de tu coche («DV»)
+function myTag() { if (!hasName()) return 'TÚ'; var w = myName().trim().split(/\s+/); return (w[0].charAt(0) + (w[1] ? w[1].charAt(0) : w[0].charAt(1) || '')).toUpperCase(); }
 function pilot() {
   if (!S.pilot) S.pilot = { name: 'Tú', num: 7, helmet: ['#E3141B', '#FFFFFF'], xp: 0, lvl: 1, pts: 0, sk: {}, rep: 0, wins: 0, podiums: 0, races: 0, titles: 0 };
   PILOT_SKILLS.forEach(function (k) { if (S.pilot.sk[k.id] == null) S.pilot.sk[k.id] = 0; });
@@ -53,6 +63,27 @@ var TEAMS = [
   { id: 'aurora', name: 'Aurora Endurance', cls: 'PRO', rep: 55, c1: '#0d47a1', c2: '#00e5ff' },
   { id: 'brio', name: 'Brío Fórmula', cls: 'F', rep: 70, c1: '#1b5e20', c2: '#ffd54f' }
 ];
+// ===== v6.9: desarrollo del coche del equipo (nivel 1 a 5) =====
+// El equipo invierte lo que ganas: cada carrera con su coche suma puntos de desarrollo según tu posición.
+// Con 100 puntos el coche sube un nivel y el equipo le monta las mejoras que tocan (no las paga el jugador).
+var DEV_MAX = 5, DEV_F = [0, 0.40, 0.52, 0.64, 0.76, 0.88], DEV_PTS = [25, 18, 13, 9, 6, 4, 3, 2];
+function teamDev(o, carId) {
+  if (!o || !o.team) return null;
+  if (!o.dev) { var used = upgradeTotal(o.up), p = CARS[carId] ? CARS[carId].pot : 0, f = p ? used / p : 0.5, l = 1; for (var i = 1; i <= DEV_MAX; i++) if (f >= DEV_F[i] - 0.02) l = i; o.dev = { lvl: l, pts: 0 }; }
+  return o.dev;
+}
+function teamDevAfterRace(carId, myPos, c) {
+  var o = S.owned[carId]; if (!o || !o.team || !c || c.quick || c.friendly) return '';
+  var d = teamDev(o, carId), car = CARS[carId], add = DEV_PTS[myPos - 1] || 2;
+  if (d.lvl >= DEV_MAX) return '';
+  d.pts += add;
+  if (d.pts < 100) return '🔧 Desarrollo del coche del equipo: +' + add + ' (' + d.pts + '/100 para el nivel ' + (d.lvl + 1) + ')';
+  d.pts -= 100; d.lvl++;
+  var before = carStats(car, o.up), nu = rivalUpgrades(car, DEV_F[d.lvl]);
+  for (var k in nu) o.up[k] = Math.max(o.up[k] || 0, nu[k]);
+  var dk = kmhOf(carStats(car, o.up).vmax, car.cls) - kmhOf(before.vmax, car.cls);
+  return '🔧 ¡' + teamById(o.team).name + ' sube tu coche al nivel ' + d.lvl + ' de ' + DEV_MAX + '! Nuevas mejoras montadas' + (dk > 0 ? ' (+' + dk + ' km/h de punta)' : '') + '.';
+}
 function teamById(id) { return TEAMS.filter(function (t) { return t.id === id; })[0]; }
 function champCls(c) { return c.model != null ? CARS[c.model].cls : c.cls; }
 function clsPrize(cls) {
@@ -82,7 +113,7 @@ function signTeam(id) {
   if (S.current) return 'Termina o abandona antes tu campeonato en curso';
   var of = teamOffers().filter(function (o) { return o.id === id; })[0], car = CARS[of.car];
   if (!car) return 'No hay coche disponible';
-  S.owned[car.id] = { up: rivalUpgrades(car, 0.55), spent: 0, setup: {}, wear: { tyre: 0, braid: 0 }, custom: { num: p.num, c1: t.c1, c2: t.c2 }, team: t.id };
+  S.owned[car.id] = { up: rivalUpgrades(car, DEV_F[1]), spent: 0, setup: {}, wear: { tyre: 0, braid: 0 }, custom: { num: p.num, c1: t.c1, c2: t.c2 }, team: t.id, dev: { lvl: 1, pts: 0 } };
   S.career.contract = { team: t.id, cls: t.cls, car: car.id, salary: of.salary, bonus: of.bonus, goalPos: of.goalPos, goal: of.goal, season: S.season || 1, done: false, races: 0, earned: 0 };
   S.active = car.id; save();
   return 'Has firmado con ' + t.name + '. Te dan un ' + car.name + '.';
@@ -183,7 +214,7 @@ function nativePilot() {
 function nativePilotAction(a, x, y) {
   var p = pilot();
   if (a === 'skill') { var s = p.sk[x]; if (p.pts <= 0) return 'No te quedan puntos'; if (s >= SKILL_MAX) return 'Ya está al máximo'; p.sk[x] = s + 1; p.pts--; save(); return 'Hecho'; }
-  if (a === 'name') { var nm = String(x || '').trim().slice(0, 18); if (!nm) return 'Escribe un nombre'; p.name = nm; save(); return 'Hecho'; }
+  if (a === 'name') { var nm = String(x || '').trim().slice(0, 20), bad = nameProblem(nm); if (bad) return bad; netSetName(nm); return 'Hecho'; } // v6.9: también en la nube si allí eras «Tú»
   if (a === 'num') { var n = Math.max(1, Math.min(99, parseInt(x, 10) || 7)); p.num = n; if (S.career.contract) { var o = S.owned[S.career.contract.car]; if (o && o.custom) o.custom.num = n; } save(); return 'Hecho'; }
   if (a === 'helmet') { p.helmet = [x || p.helmet[0], y || p.helmet[1]]; save(); return 'Hecho'; }
   if (a === 'sign') return signTeam(x);

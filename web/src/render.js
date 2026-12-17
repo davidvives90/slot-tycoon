@@ -726,7 +726,7 @@ function drawCar(g, cam, r, pose, num, dpr, ghost) {
     if (r.isPlayer) { g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(tp[0] - 5, yy + 7); g.lineTo(tp[0] + 5, yy + 7); g.lineTo(tp[0], yy + 13); g.fill(); }
     g.fillStyle = r.color || LANE_COLORS[r.lane]; g.beginPath(); g.arc(tp[0], yy, rad, 0, Math.PI * 2); g.fill();
     g.strokeStyle = r.isPlayer ? '#ffd54a' : '#000'; g.lineWidth = r.isPlayer ? 2 : 1; g.stroke();
-    if (r.isPlayer) { g.fillStyle = '#000'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TÚ', tp[0], yy + 0.5); }
+    if (r.isPlayer) { g.fillStyle = '#000'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(myTag(), tp[0], yy + 0.5); }
   }
 }
 

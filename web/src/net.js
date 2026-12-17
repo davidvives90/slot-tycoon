@@ -6,20 +6,36 @@ var NET_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJl
 var NET = { busy: false, msg: '', rank: null, rankKey: '', mine: null, wr: {}, lastSync: 0, dirty: false, room: null };
 
 function netRpc(fn, args) {
+  // v6.9: tiempo máximo de 20 s; antes una petición colgada (cambio de red) dejaba «Guardando en la nube…» para siempre
+  var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function () { ac.abort(); }, 20000) : 0;
   return fetch(NET_URL + '/rest/v1/rpc/' + fn, {
-    method: 'POST', headers: { 'apikey': NET_KEY, 'Authorization': 'Bearer ' + NET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {})
-  }).then(function (r) { return r.text().then(function (t) { var d = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((d && d.message) || ('Error ' + r.status)); return d; }); });
+    method: 'POST', headers: { 'apikey': NET_KEY, 'Authorization': 'Bearer ' + NET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}), signal: ac ? ac.signal : undefined
+  }).catch(function (e) { throw new Error(e && e.name === 'AbortError' ? 'Sin respuesta del servidor' : 'Sin conexión'); }).finally(function () { clearTimeout(to); }).then(function (r) { return r.text().then(function (t) { var d = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((d && d.message) || ('Error ' + r.status)); return d; }); });
 }
 function netOn() { return !!(S.online && S.online.id); }
 function netSecret() { var a = new Uint8Array(24); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; }); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
 function netTask(label, p) {
-  NET.busy = true; NET.msg = label + '…';
-  return p.then(function (r) { NET.busy = false; return r; }, function (e) { NET.busy = false; NET.msg = '⚠ ' + (e && e.message ? e.message : 'Sin conexión'); throw e; });
+  // v6.9: contador de tareas en marcha (antes, si una acababa, la otra seguía «en marcha» o al revés)
+  NET.jobs = (NET.jobs || 0) + 1; NET.busy = true; NET.msg = label + '…';
+  var done = function () { NET.jobs = Math.max(0, NET.jobs - 1); NET.busy = NET.jobs > 0; };
+  return p.then(function (r) { done(); if (NET.msg === label + '…') NET.msg = ''; return r; }, function (e) { done(); NET.msg = '⚠ ' + (e && e.message ? e.message : 'Sin conexión'); throw e; });
 }
 // ---------- cuenta ----------
+function placeholderName(n) { n = String(n || '').trim(); return /^(t[uú]|yo|piloto)$/i.test(n) || /^Piloto \d{4}$/.test(n); }
+function nameProblem(n) { n = String(n || '').trim(); if (n.length < 3) return 'Escribe tu nombre (mínimo 3 letras)'; if (n.length > 20) return 'Máximo 20 letras'; if (placeholderName(n)) return 'Elige tu nombre de piloto'; if (!cleanName(n)) return 'Ese nombre no está permitido'; return ''; }
+// v6.9: nombre de piloto obligatorio. Lo pone en el perfil y, si la cuenta online tenía uno provisional, también en la nube
+function netSetName(n) {
+  n = String(n || '').trim(); var bad = nameProblem(n); if (bad) { NET.msg = bad; return Promise.resolve(null); }
+  pilot().name = n; save();
+  if (netOn() && (placeholderName(S.online.name) || S.online.name !== n && !S.online.renamed)) return netTask('Guardando tu nombre', netRpc('sr_rename', { p_id: S.online.id, p_secret: S.online.secret, p_name: n }).then(function (nm) { S.online.name = nm; save(); NET.msg = '✅ Ahora eres ' + nm; netProfile(); return nm; }));
+  NET.msg = '✅ Ahora eres ' + n; return Promise.resolve(n);
+}
+function needName() { return !hasName() || placeholderName(myName()) || (netOn() && placeholderName(S.online.name)); }
 function netRegister(name) {
-  var sec = netSecret(), nm = (name || pilot().name || 'Piloto').slice(0, 24);
-  if (!cleanName(nm) || nm === 'Tú') nm = 'Piloto ' + (1000 + Math.floor(Math.random() * 9000));
+  var sec = netSecret(), nm = String(name || (hasName() ? myName() : '')).trim().slice(0, 20);
+  // v6.9: hace falta un nombre de verdad (antes se registraba como «Tú» o «Piloto 1234»)
+  var bad = nameProblem(nm); if (bad) { NET.msg = bad; return Promise.resolve(null); }
+  pilot().name = nm; save();
   return netTask('Creando cuenta', netRpc('sr_register', { p_name: nm, p_secret: sec }).then(function (id) {
     S.online = { id: id, secret: sec, name: nm }; save(); NET.msg = '✅ Cuenta creada. Guarda tu código de recuperación.';
     netProfile(); return id;
@@ -28,7 +44,7 @@ function netRegister(name) {
 function netProfile() {
   if (!netOn()) return Promise.resolve(false);
   var p = pilot();
-  return netRpc('sr_profile', { p_id: S.online.id, p_secret: S.online.secret, p_name: p.name !== 'Tú' ? p.name : S.online.name, p_pilot: { lvl: p.lvl, rep: p.rep, wins: p.wins, titles: p.titles, num: p.num, helmet: p.helmet } }).catch(function () { return false; });
+  return netRpc('sr_profile', { p_id: S.online.id, p_secret: S.online.secret, p_name: S.online.name, p_pilot: { lvl: p.lvl, rep: p.rep, wins: p.wins, titles: p.titles, num: p.num, helmet: p.helmet } }).catch(function () { return false; });
 }
 // código de recuperación: id + secreto (para jugar con la misma cuenta en otro móvil)
 function netCode() { return netOn() ? 'SR1-' + btoa(S.online.id + ':' + S.online.secret).replace(/=+$/, '') : ''; }
@@ -123,7 +139,7 @@ function roomCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ', s = ''; for (var i = 0
 function netRoomJoin(code, host, cfg) {
   var sb = netClient(); if (!sb) { NET.msg = '⚠ Sin módulo de tiempo real'; return; }
   netRoomLeave();
-  var me = { id: S.online ? S.online.id : 'anon-' + netSecret().slice(0, 8), name: pilot().name !== 'Tú' ? pilot().name : (S.online ? S.online.name : 'Piloto'), car: S.active, lvl: pilot().lvl };
+  var me = { id: S.online ? S.online.id : 'anon-' + netSecret().slice(0, 8), name: hasName() ? myName() : 'Piloto', car: S.active, lvl: pilot().lvl };
   var room = NET.room = { code: code, host: host, me: me, players: {}, cfg: cfg || null, started: false, ch: null, results: {} };
   room.players[me.id] = me;
   var ch = sb.channel('sr-room-' + code, { config: { broadcast: { self: false } } });
@@ -183,10 +199,10 @@ function onlineTick(dt) {
 function onlineFinish() {
   var room = NET.room, p = R.player;
   if (room) room.ch.send({ type: 'broadcast', event: 'fin', payload: { id: room.me.id, name: room.me.name, t: p.finishTime, best: p.bestLap || 0 } });
-  var rows = R.racers.map(function (r) { return { name: r.remote ? r.name : 'Tú', t: r.finished ? r.finishTime : null, prog: racerProgress(r, R.track) }; })
+  var rows = R.racers.map(function (r) { return { me: !r.remote, name: r.remote ? r.name : myName(), t: r.finished ? r.finishTime : null, prog: racerProgress(r, R.track) }; })
     .sort(function (a, b) { return (a.t || 1e9) - (b.t || 1e9) || b.prog - a.prog; });
   var html = '<b>Carrera online · sala ' + (room ? room.code : '') + '</b><br><br>' + rows.map(function (x, i) { return (i + 1) + 'º ' + esc(x.name) + (x.t ? ' · ' + fmtT(x.t) : ' · en pista'); }).join('<br>');
-  var won = rows[0] && rows[0].name === 'Tú';
+  var won = rows[0] && rows[0].me;
   if (p.bestLap) html += '<br><br>Tu vuelta rápida: ' + fmtT(p.bestLap);
   if (R.postRec) html += '<br>🏆 ¡Nuevo récord del circuito! ' + fmtT(R.postRec);
   if (R.postRank) html += '<br>' + esc(R.postRank);
@@ -205,13 +221,14 @@ function nativeOnline() {
   TRACKS.forEach(function (t) { if (!t.user) keys[t.id] = 1; });
   var room = NET.room, rk = NET.rankKey.split('|');
   return {
-    on: netOn(), name: S.online ? S.online.name : '', code: netCode(), saved: S.online && S.online.saved ? String(S.online.saved).slice(0, 16).replace('T', ' ') : '', busy: NET.busy, msg: NET.msg,
+    on: netOn(), name: S.online ? S.online.name : '', needName: needName(), pilotName: hasName() && !placeholderName(myName()) ? myName() : '', code: netCode(), saved: S.online && S.online.saved ? String(S.online.saved).slice(0, 16).replace('T', ' ') : '', busy: NET.busy, msg: NET.msg,
     tracks: Object.keys(keys).sort(function (a, b) { return (S.records[b] ? 1 : 0) - (S.records[a] ? 1 : 0) || (a < b ? -1 : 1); }).slice(0, 120).map(function (k) { return { id: k, name: trackName(k), mine: S.records[k] ? fmtT(S.records[k]) : '' }; }),
     rankTrack: rk[0] || '', rankTrackName: rk[0] ? trackName(rk[0]) : '', rankLane: rk[1] === '' || rk[1] == null ? -1 : +rk[1],
     rank: (NET.rank || []).map(function (r) { return { pos: r.pos, lapId: r.lap_id, pid: r.player_id || '', helmet: r.helmet && r.helmet.length ? r.helmet.slice(0, 2) : ['#9AA8B8', '#ffffff'], name: r.name, lvl: r.lvl, car: CARS[r.car] ? CARS[r.car].name : '?', cls: CLASSES[r.cls] ? CLASSES[r.cls].name : r.cls, lane: LANE_NAMES[r.lane] || '', laneId: r.lane, time: fmtT(r.lap_time), setup: setupSummary(r.setup), up: upSummary(r.up), ghost: !!r.has_ghost, me: !!(S.online && r.player_id === S.online.id) }; }),
     mine: (NET.mine || []).map(function (r) { return { track: trackName(r.track), lane: LANE_NAMES[r.lane] || '', time: fmtT(r.lap_time), car: CARS[r.car] ? CARS[r.car].name : '', pos: r.pos, total: r.total }; }),
     room: room ? { code: room.code, host: room.host, started: room.started, track: room.cfg ? trackName(room.cfg.tid) : '', laps: room.cfg ? room.cfg.laps : 0,
-      players: Object.keys(room.players).map(function (id) { var p = room.players[id]; return { name: p.name + (id === room.me.id ? ' (tú)' : ''), car: CARS[p.car] ? CARS[p.car].name : '', lane: LANE_NAMES[p.lane] || '' }; }) } : null,
+      spec: room.cfg && room.cfg.spec != null && CARS[room.cfg.spec] ? CARS[room.cfg.spec].name : '',
+      players: Object.keys(room.players).map(function (id) { var p = room.players[id]; return { name: p.name + (id === room.me.id ? ' (tú)' : ''), car: room.cfg && room.cfg.spec != null && CARS[room.cfg.spec] ? CARS[room.cfg.spec].name : CARS[p.car] ? CARS[p.car].name : '', lane: LANE_NAMES[p.lane] || '' }; }) } : null,
     activeCar: S.active != null && CARS[S.active] ? CARS[S.active].name : '', lanes: LANE_NAMES.slice(0, 4),
     canRename: !!S.online && !(S.online.renamed && Date.now() - S.online.renamed < 30 * 86400000), helmet: (pilot().helmet || ['#E3141B', '#ffffff']).slice(0, 2),
     ev: nativeEvent()
@@ -219,6 +236,7 @@ function nativeOnline() {
 }
 function nativeOnlineAction(a, x, y, z) {
   if (a === 'register') { netRegister(x); return ''; }
+  if (a === 'setName') { netSetName(x); return ''; }
   if (a === 'upload') { netUpload(false); return ''; }
   if (a === 'restore') { netRestore(x).then(function (ok) { if (ok) { try { nativeGo('home'); } catch (e) { } } }); return ''; }
   if (a === 'ranking') { netRanking(x, y === '' || y == null || +y < 0 ? null : +y, z || null); return ''; }
@@ -229,7 +247,9 @@ function nativeOnlineAction(a, x, y, z) {
   if (a === 'report') { netReport(x, y).then(function () { NET.msg = 'Gracias: lo revisaremos. Con 3 denuncias deja de mostrarse.'; }, function () { }); return 'Denuncia enviada'; }
   if (a === 'evRun') { var ev = weekEvent(0); audioInit(); startSession('practice', { tid: ev.tid, lane: ev.lane, rain: ev.rain, night: ev.tod === 'night', dusk: ev.tod === 'dusk', event: ev }); return ''; }
   if (a === 'evRank') { evLoadTop(true); return ''; }
-  if (a === 'roomCreate') { if (S.active == null) return 'Necesitas un coche'; netRoomJoin(roomCode(), true, { tid: x, laps: Math.max(2, Math.min(20, +y || 5)) }); return ''; }
+  if (a === 'evSetup') { var e2 = weekEvent(0); SPEC_CAR = e2.car; SHOP_CAR = null; setupBack = 'online'; setupTrack = e2.tid; show('setup'); return ''; }
+  if (a === 'roomSetup') { var rc = NET.room && NET.room.cfg; if (!rc) return 'Sin sala'; SPEC_CAR = rc.spec != null ? rc.spec : null; SHOP_CAR = null; if (SPEC_CAR == null && S.active == null) return 'Necesitas un coche'; setupBack = 'online'; setupTrack = rc.tid; show('setup'); return ''; }
+  if (a === 'roomCreate') { if (S.active == null) return 'Necesitas un coche'; netRoomJoin(roomCode(), true, { tid: x, laps: Math.max(2, Math.min(20, +y || 5)), spec: z === true || z === 'true' ? S.active : null }); return ''; }
   if (a === 'roomJoin') { if (S.active == null) return 'Necesitas un coche'; var c = String(x || '').trim().toUpperCase(); if (c.length !== 4) return 'El código tiene 4 letras'; netRoomJoin(c, false, null); return ''; }
   if (a === 'roomStart') return netRoomStart();
   if (a === 'roomLeave') { netRoomLeave(); NET.msg = ''; return ''; }
@@ -295,8 +315,8 @@ function evPrizeFor(pos, total) {
 // premio de la semana pasada: se cobra una vez, al abrir Online
 function evCheckPrize() {
   var last = weekEvent(-1); S.evClaim = S.evClaim || {}; S.evBest = S.evBest || {};
-  if (!netOn() || S.evClaim[last.id] || !S.evBest[last.id] || NET.evChecking) return;
-  NET.evChecking = true;
+  if (!netOn() || S.evClaim[last.id] || !S.evBest[last.id] || NET.evChecking || NET.evChecked) return;
+  NET.evChecking = true; NET.evChecked = true; // una vez por sesión: si no salías en el ranking no se repite en bucle
   netTask('Comprobando el evento anterior', netRpc('sr_my_ranks', { p_id: S.online.id })).then(function (rows) {
     NET.evChecking = false; NET.msg = '';
     var me = (rows || []).filter(function (x) { return x.track === last.key && x.lane === last.lane; })[0];
@@ -323,8 +343,10 @@ function nativeEvent() {
   return {
     title: 'Semana ' + ev.week + ' · ' + trackName(ev.tid), car: car.name, cls: CLASSES[ev.cls].name, lane: LANE_NAMES[ev.lane] || '',
     cond: (ev.rain ? '🌧 lluvia' : '☀ seco') + ' · ' + ({ day: 'de día', dusk: 'al atardecer', night: 'de noche' })[ev.tod],
-    left: dd ? dd + ' d ' + hh + ' h' : hh + ' h', best: S.evBest[ev.id] ? fmtT(S.evBest[ev.id]) : '',
+    left: dd ? dd + ' d ' + hh + ' h' : hh + ' h', best: (function () { var mine = (NET.evTop || []).filter(function (r) { return r.player_id === me; })[0], b = S.evBest[ev.id];
+      if (mine && (!b || +mine.lap_time <= b + 0.0005)) return fmtT(+mine.lap_time); return b ? fmtT(b) + (mine ? ' (en la nube: ' + fmtT(+mine.lap_time) + ')' : '') : ''; })(),
     top: (NET.evTop || []).map(function (r) { return { pos: r.pos, name: r.name, time: fmtT(r.lap_time), me: r.player_id === me }; }),
+    warn: S.trigTap || (+S.assist || 0) >= 3 ? 'Tienes activado ' + (S.trigTap ? 'el botón pulsador' : 'la frenada automática') + ': tus vueltas no cuentan para el ranking. Desactívalo en Ajustes.' : '',
     prizes: '1º ' + fmt(6000) + ' · podio ' + fmt(3000) + ' · top 10 ' + fmt(1500) + ' · mejor 25 % ' + fmt(800) + ' · por participar ' + fmt(300),
     last: lc ? 'Semana ' + last.week + ': quedaste ' + lc.pos + 'º de ' + lc.total + ' (+' + fmt(lc.money) + ', +' + lc.xp + ' XP)' : ''
   };

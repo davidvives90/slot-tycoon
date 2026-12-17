@@ -244,7 +244,7 @@ function raceReportData(pos) {
   var p = R.player, cls = p.car.cls, rows = [];
   var byBest = R.racers.filter(function (r) { return r.bestLap; }).slice().sort(function (a, b) { return a.bestLap - b.bestLap; });
   var fl = byBest[0];
-  var name = function (r) { return r.isPlayer ? 'Tú' : r.name.split(' ')[0]; };
+  var name = function (r) { return r.isPlayer ? myName().split(' ')[0] : r.name.split(' ')[0]; };
   if (p.bestLap && fl) rows.push({ k: 'Vuelta rápida', you: fmtT(p.bestLap), ref: fl === p ? 'la mejor' : fmtT(fl.bestLap) + ' · ' + name(fl), d: fl === p ? '🏆' : '+' + (p.bestLap - fl.bestLap).toFixed(3), good: fl === p });
   var win = pos[0];
   if (win !== p && win.finishTime && p.finishTime && p.lap > 1) rows.push({ k: 'Ritmo por vuelta', you: '', ref: 'vs ' + name(win), d: '+' + ((p.finishTime - win.finishTime) / Math.max(1, p.lap)).toFixed(2) + ' s', good: false });

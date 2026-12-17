@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 
 interface ShopActions {
     fun onUpgrade(id: String)
+    fun onDowngrade(id: String)
     fun onMaint(part: String)
     fun onMotor(id: String)
     fun onSetup()
@@ -35,6 +36,7 @@ class ShopViewModel(app: Application) : AndroidViewModel(app), ShopActions {
     suspend fun icon(id: Int, w: Int, h: Int): ImageBitmap? = engine.carIcon(id, w, h)
 
     override fun onUpgrade(id: String) = run("upgrade", id)
+    override fun onDowngrade(id: String) = run("downgrade", id)
     override fun onMaint(part: String) = run("maint", part)
     override fun onMotor(id: String) = run("motor", id)
     override fun onSetup() { viewModelScope.launch { engine.go("setup", "{\"back\":\"shop\"}") } }

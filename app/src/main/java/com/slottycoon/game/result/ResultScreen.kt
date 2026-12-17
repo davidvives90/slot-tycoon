@@ -94,6 +94,11 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     if (v.format.isNotEmpty()) Text(v.format, style = MaterialTheme.typography.titleSmall, color = Pit.Gold)
                 }
             }
+            // v6.9: sin podio animado: la clasificación completa va primero, como en una hoja oficial de F1
+            item(key = "rt") { SectionTitle(if (v.timed) "Clasificación" else "Clasificación · ${v.laps} vueltas") }
+            item(key = "cls") { ClassTable(v.rows) }
+            item(key = "pace") { PaceTable(v.rows) }
+            item(key = "secs") { SectorTable(v.rows) }
             item(key = "prize") {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -113,11 +118,6 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { v.notes.forEach { Text(it, fontSize = 13.sp) } }
                 }
-            }
-            item(key = "rt") { SectionTitle(if (v.timed) "Clasificación" else "Clasificación, ${v.laps} vueltas") }
-            items(v.rows, key = { "r" + it.pos }) { RowCard(it) }
-            item(key = "legend") {
-                Text("Morado: lo mejor de la carrera. Verde: mejor personal. Los sectores son los mejores parciales de cada piloto.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item(key = "wear") {
                 PitCard(Modifier.fillMaxWidth()) {
@@ -143,38 +143,110 @@ private fun Line(label: String, value: String, color: Color, big: Boolean = fals
     }
 }
 
+// ===== v6.9: hoja de clasificación tipo F1 =====
+private val Ink = Color(0xFF0C1828)
+private val Mute = Color(0xFF6B7C90)
+
 @Composable
-private fun RowCard(r: ResultRow) {
-    PitCard(Modifier.fillMaxWidth(), accent = if (r.me) Pit.Red else Color(0xFFD3DDE8), accentWidth = if (r.me) 2.dp else 1.dp) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${r.pos}", style = MaterialTheme.typography.headlineSmall, color = posColor(r.pos), modifier = Modifier.width(30.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(parseHex(r.color)))
-                    Text("  " + r.name, fontWeight = if (r.me) FontWeight.Bold else FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                val extra = buildList {
-                    add(r.car)
-                    if (r.top > 0) add("punta ${r.top} km/h")
-                    if (r.offs > 0) add("${r.offs} " + if (r.offs > 1) "salidas" else "salida")
-                    if (r.stops > 0) add("${r.stops} " + if (r.stops > 1) "paradas" else "parada")
-                    if (r.pen > 0) add("+${r.pen.toInt()} s de sanción")
-                }
-                Text(extra.joinToString(", "), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    r.sectors.forEachIndexed { k, s ->
-                        val c = secColor(r.secColors.getOrNull(k) ?: "")
-                        Text(if (s > 0) String.format(Locale.ROOT, "%.2f", s) else "--", fontSize = 10.sp, color = Color(0xFF0C1828), fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(c).padding(horizontal = 4.dp))
-                    }
+private fun TableCard(title: String, header: List<Pair<String, Float>>, content: @Composable () -> Unit) {
+    PitCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+            if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                header.forEachIndexed { k, (h, w) ->
+                    Text(h, Modifier.weight(w), fontSize = 10.sp, color = Mute, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
+                        textAlign = if (k <= 1) TextAlign.Start else TextAlign.End, maxLines = 1)
                 }
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(if (r.total < 0) "Abandono" else t3(r.total), style = MaterialTheme.typography.titleMedium)
-                if (r.gap >= 0) Text("+" + t3(r.gap), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("VR " + (if (r.best > 0) t3(r.best) else "--"), fontSize = 11.sp, color = if (r.fastest) Color(0xFF8E3FD6) else MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("+${r.pts} pts", fontSize = 12.sp, color = Pit.Gold, textAlign = TextAlign.End)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun TRow(me: Boolean, even: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
+        .background(if (me) Pit.Red.copy(alpha = 0.10f) else if (even) Color(0xFFF1F5F9) else Color.Transparent)
+        .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.Cell(t: String, w: Float, bold: Boolean = false, color: Color = Ink, start: Boolean = false, size: Int = 12) =
+    Text(t, Modifier.weight(w), fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, color = color,
+        textAlign = if (start) TextAlign.Start else TextAlign.End, maxLines = 1, overflow = TextOverflow.Clip)
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.NameCell(r: ResultRow, w: Float, sub: Boolean) {
+    Row(Modifier.weight(w), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).height(if (sub) 26.dp else 16.dp).background(parseHex(r.color)))
+        Column(Modifier.padding(start = 6.dp)) {
+            Text(r.name, fontSize = 12.sp, fontWeight = if (r.me) FontWeight.Black else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Ink)
+            if (sub) {
+                val extra = buildList {
+                    add(r.car)
+                    if (r.offs > 0) add("${r.offs} " + if (r.offs > 1) "salidas" else "salida")
+                    if (r.stops > 0) add("${r.stops} " + if (r.stops > 1) "paradas" else "parada")
+                    if (r.pen > 0) add("+${r.pen.toInt()} s sanción")
+                }
+                Text(extra.joinToString(" · "), fontSize = 10.sp, color = Mute, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
+
+@Composable
+private fun ClassTable(rows: List<ResultRow>) {
+    TableCard("", listOf("POS" to 0.55f, "PILOTO" to 2.6f, "TIEMPO" to 1.5f, "INT." to 1.25f, "LÍDER" to 1.25f, "PTS" to 0.7f)) {
+        rows.forEachIndexed { i, r ->
+            TRow(r.me, i % 2 == 1) {
+                Text("${r.pos}", Modifier.weight(0.55f), fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 18.sp, color = posColor(r.pos))
+                NameCell(r, 2.6f, true)
+                Cell(r.tTotal.ifEmpty { if (r.total < 0) "Abandono" else t3(r.total) }, 1.5f, bold = i == 0)
+                Cell(r.tInt.ifEmpty { if (i == 0) "" else "--" }, 1.25f, color = Mute, size = 11)
+                Cell(r.tLead.ifEmpty { if (i == 0) "Líder" else "--" }, 1.25f, color = if (i == 0) Pit.Gold else Mute, size = 11)
+                Cell("${r.pts}", 0.7f, bold = true, color = Pit.Gold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaceTable(rows: List<ResultRow>) {
+    TableCard("Ritmo de carrera", listOf("" to 0.0001f, "PILOTO" to 2.6f, "V. RÁPIDA" to 1.45f, "V. MEDIA" to 1.35f, "MEDIA" to 1.2f, "PUNTA" to 1.1f)) {
+        rows.forEachIndexed { i, r ->
+            TRow(r.me, i % 2 == 1) {
+                Spacer(Modifier.weight(0.0001f))
+                NameCell(r, 2.6f, false)
+                Cell(r.tBest.ifEmpty { if (r.best > 0) t3(r.best) else "--" }, 1.45f, bold = r.fastest, color = if (r.fastest) Color(0xFF8E3FD6) else Ink)
+                Cell(r.tAvg.ifEmpty { "--" }, 1.35f)
+                Cell(if (r.kmh > 0) "${r.kmh}" else "--", 1.2f, color = Mute)
+                Cell(if (r.top > 0) "${r.top}" else "--", 1.1f, color = Mute)
+            }
+        }
+        Text("Media y punta en km/h a escala real. V. media: tiempo total entre vueltas.", fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun SectorTable(rows: List<ResultRow>) {
+    val n = rows.maxOfOrNull { it.sectors.size } ?: 0
+    if (n == 0) return
+    TableCard("Mejores sectores", listOf("" to 0.0001f, "PILOTO" to 2.6f) + (1..n).map { "S$it" to 1.3f }) {
+        rows.forEachIndexed { i, r ->
+            TRow(r.me, i % 2 == 1) {
+                Spacer(Modifier.weight(0.0001f))
+                NameCell(r, 2.6f, false)
+                for (k in 0 until n) {
+                    val s = r.tSec.getOrNull(k) ?: r.sectors.getOrNull(k)?.let { if (it > 0) String.format(Locale.ROOT, "%.2f", it) else "--" } ?: "--"
+                    val c = r.secColors.getOrNull(k) ?: ""
+                    Box(Modifier.weight(1.3f), contentAlignment = Alignment.CenterEnd) {
+                        Text(s, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (c == "p") Color.White else Ink,
+                            modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(if (c == "p") secColor(c) else Color.Transparent).padding(horizontal = 4.dp, vertical = 1.dp))
+                    }
+                }
+            }
+        }
+        Text("En morado, el mejor tiempo de la carrera en cada sector.", fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+

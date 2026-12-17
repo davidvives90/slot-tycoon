@@ -56,7 +56,10 @@ function load() {
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 
 function fmt(n) { return Math.round(n).toLocaleString('es-ES') + ' €'; }
-function fmtT(t) { if (!t) return '--.---'; return t.toFixed(3) + ' s'; }
+// v6.9: a partir del minuto, formato de reloj (1:05.123) en vez de 65.123 s
+function fmtClock(t) { if (!t && t !== 0) return '--'; if (t < 59.9995) return t.toFixed(3); var m = Math.floor(t / 60), s = t - m * 60; if (s >= 59.9995) { m++; s = 0; } return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); }
+function fmtT(t) { if (!t) return '--.---'; return t < 59.9995 ? t.toFixed(3) + ' s' : fmtClock(t); }
+function fmtGap(d) { return '+' + fmtClock(Math.max(0, d)); }
 function $(id) { return document.getElementById(id); }
 function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -88,7 +91,10 @@ function teamStandings(cur) {
   return '<div class="card"><div class="grow"><div class="cn">🤝 Campeonato de equipos</div><div class="meta">Tu equipo: <b>' + (me + mate) + ' pts</b> (tú ' + me + ' + ' + esc(cur.rivals[mi].name.split(' ')[0]) + ' ' + mate + ') · Mejor pareja rival: ' + best2 + ' pts</div></div></div>';
 }
 function champUnlocked(c) { return !c.req || (S.results[c.req] && S.results[c.req] <= 3); }
-function setupFor(id, tid) { var o = S.owned[id], s0 = (o && o.setup[tid]) || {}; return { mag: s0.mag || 0, gear: s0.gear || 0, tyre: s0.tyre || 'M', fuel: s0.fuel || 1, qtyre: !!s0.qtyre }; }
+// v6.9: monomarca online: reglajes guardados también para coches que no tienes (evento semanal y salas monomarca)
+function specRec(id) { S.specSetup = S.specSetup || {}; S.specSetup[id] = S.specSetup[id] || {}; return { up: {}, wear: { tyre: 0, braid: 0, dmg: 0 }, setup: S.specSetup[id], spec: true }; }
+function carRec(id) { return S.owned[id] || specRec(id); }
+function setupFor(id, tid) { var o = carRec(id), s0 = (o && o.setup[tid]) || {}; return { mag: s0.mag || 0, gear: s0.gear || 0, tyre: s0.tyre || 'M', fuel: s0.fuel || 1, qtyre: !!s0.qtyre }; }
 function playerStats(id, tid, nm) { var o = S.owned[id]; return carStats(CARS[id], o.up, setupFor(id, tid), o.wear, { noMag: nm }); }
 function curveThr(x) {
   var a = S.trigMin || 0.03, b = S.trigMax || 1;
@@ -576,7 +582,7 @@ SCREENS.sponsor = function (root) {
 
 function h2hOf(name) { return S.h2h[name] || { w: 0, l: 0 }; }
 function standingsHTML(cur) {
-  var rows = [{ n: 'Tú', car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait }; }));
+  var rows = [{ n: myName(), car: cur.car, p: cur.pts[0], me: true }].concat(cur.rivals.map(function (r, i) { return { n: r.name, car: r.car, p: cur.pts[i + 1], tr: r.trait }; }));
   rows.sort(function (a, b) { return b.p - a.p; });
   return '<table class="tbl"><tr><th>#</th><th>Piloto</th><th>Coche</th><th>Duelos</th><th>Pts</th></tr>' + rows.map(function (r, i) {
     var h = r.me ? null : h2hOf(r.n);
@@ -681,7 +687,7 @@ SCREENS.quali = function scrQuali(root) {
   }
   var mine = k < NE && q.order[k] === 0 && q.lanes[0] == null;
   var rows = q.order.map(function (e, i) {
-    var nm = e === 0 ? 'Tú' : cur.rivals[e - 1].name, t = q.times[e];
+    var nm = e === 0 ? myName() : cur.rivals[e - 1].name, t = q.times[e];
     return '<tr class="' + (e === 0 ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(nm) + (i === 0 && t ? ' <span class="badge">POLE +1</span>' : '') + '</td><td class="mono">' + (t ? t.toFixed(3) : 'sin tiempo') + '</td><td>' + (q.grid ? 'Fila ' + (Math.floor(i / 2) + 1) : q.lanes[e] != null ? '<i class="ln" style="background:' + LANE_COLORS[q.lanes[e]] + '"></i>' + LANE_NAMES[q.lanes[e]] : '—') + '</td></tr>';
   }).join('');
   root.innerHTML = topbar('Clasificación', null) + '<div class="card"><div class="grow"><div class="cn big">' + esc(tr.name) + '</div><div class="meta">' + (q.grid ? 'Parrilla de salida: el más rápido sale delante.' : 'El más rápido elige carril primero.') + '</div></div></div>' +
@@ -1100,7 +1106,7 @@ function startSession(mode, opt) {
   if (mode === 'race' || mode === 'quali') {
     c = champById(cur.champ); track = getTrack(c.tracks[cur.race]); nm = !!c.noMag; tank = mode === 'race' ? (c.tank || 0) : 0;
     var o = S.owned[cur.car];
-    entrants.push({ name: 'Tú', car: CARS[cur.car], up: o.up, setup: setupFor(cur.car, track.def.id), wear: o.wear, isPlayer: true, custom: o.custom, lane: mode === 'quali' ? (c.digital ? 0 : 1) : cur.quali.lanes[0], fuel: tank * setupFor(cur.car, track.def.id).fuel });
+    entrants.push({ name: myName(), car: CARS[cur.car], up: o.up, setup: setupFor(cur.car, track.def.id), wear: o.wear, isPlayer: true, custom: o.custom, lane: mode === 'quali' ? (c.digital ? 0 : 1) : cur.quali.lanes[0], fuel: tank * setupFor(cur.car, track.def.id).fuel });
     if (mode === 'race') cur.rivals.forEach(function (r, i) {
       var tr = TRAITS[r.trait];
       entrants.push({ name: r.name, car: CARS[r.car], up: r.up, skill: Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
@@ -1109,21 +1115,22 @@ function startSession(mode, opt) {
     var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.night = cd.night; opt.dusk = cd.dusk;
   } else if (mode === 'daily') {
     var dc = dailyChallenge(); track = getTrack(dc.tid); opt.rain = dc.rain; opt.night = dc.night; opt.dusk = dc.dusk;
-    entrants.push({ name: 'Tú', car: CARS[dc.car], up: dc.up, isPlayer: true, lane: 1 });
+    entrants.push({ name: myName(), car: CARS[dc.car], up: dc.up, isPlayer: true, lane: 1 });
     laps = 3;
   } else if (mode === 'practice') {
     track = getTrack(opt.tid); var o2 = S.owned[S.active]; nm = !!opt.noMag;
-    if (opt.event) entrants.push({ name: 'Tú', car: CARS[opt.event.car], up: {}, isPlayer: true, lane: opt.lane }); // evento semanal: todos con el mismo coche de serie
-    else entrants.push({ name: 'Tú', car: CARS[S.active], up: o2.up, setup: setupFor(S.active, opt.tid), wear: o2.wear, isPlayer: true, custom: o2.custom, lane: opt.lane });
+    if (opt.event) entrants.push({ name: myName(), car: CARS[opt.event.car], up: {}, setup: setupFor(opt.event.car, opt.tid), isPlayer: true, lane: opt.lane }); // evento semanal: mismo coche de serie; solo cambian los reglajes y el piloto
+    else entrants.push({ name: myName(), car: CARS[S.active], up: o2.up, setup: setupFor(S.active, opt.tid), wear: o2.wear, isPlayer: true, custom: o2.custom, lane: opt.lane });
     laps = 9999;
   } else if (mode === 'online') { // carrera en directo: tu coche + los de los demás jugadores (sus posiciones llegan por la red)
-    track = getTrack(opt.tid); var o3 = S.owned[S.active];
-    entrants.push({ name: 'Tú', car: CARS[S.active], up: o3.up, setup: setupFor(S.active, opt.tid), wear: o3.wear, isPlayer: true, custom: o3.custom, lane: opt.lane });
-    Object.keys(opt.room.players).forEach(function (id) { var pl = opt.room.players[id]; if (id === opt.room.me.id) return; entrants.push({ name: pl.name, car: CARS[pl.car] || CARS[0], up: {}, lane: pl.lane == null ? 0 : pl.lane, remote: true, netId: id, skill: 0.9 }); });
+    track = getTrack(opt.tid); var o3 = S.owned[S.active], spec = opt.room.cfg && opt.room.cfg.spec != null ? opt.room.cfg.spec : null;
+    if (spec != null) entrants.push({ name: myName(), car: CARS[spec], up: {}, setup: setupFor(spec, opt.tid), isPlayer: true, lane: opt.lane }); // sala monomarca
+    else entrants.push({ name: myName(), car: CARS[S.active], up: o3.up, setup: setupFor(S.active, opt.tid), wear: o3.wear, isPlayer: true, custom: o3.custom, lane: opt.lane });
+    Object.keys(opt.room.players).forEach(function (id) { var pl = opt.room.players[id]; if (id === opt.room.me.id) return; entrants.push({ name: pl.name, car: spec != null ? CARS[spec] : CARS[pl.car] || CARS[0], up: {}, lane: pl.lane == null ? 0 : pl.lane, remote: true, netId: id, skill: 0.9 }); });
     laps = opt.laps || 5;
   } else { // tutorial: Mini de préstamo
     track = getTrack(opt.tid);
-    entrants.push({ name: 'Tú', car: CARS[0], up: {}, isPlayer: true, lane: opt.lane });
+    entrants.push({ name: myName(), car: CARS[0], up: {}, isPlayer: true, lane: opt.lane });
     laps = 3;
   }
   var racers = entrants.map(function (e, i) {
@@ -1573,7 +1580,7 @@ function onPlayerLap(lt) {
   var p = R.player, tid = R.track.def.id;
   if (R.mode !== 'tutorial') saveLaneRecord(tid, p, lt);
   var rec = R.recordLap && lt < R.recordLap;
-  if (R.event && p.offsLap === p.offs) { S.evBest = S.evBest || {}; var ek = R.event.id; if (!S.evBest[ek] || lt < S.evBest[ek]) { S.evBest[ek] = lt; save(); } planWeeklyRun(); }
+  if (R.event && p.offsLap === p.offs && !R.aided) { S.evBest = S.evBest || {}; var ek = R.event.id; if (!S.evBest[ek] || lt < S.evBest[ek]) { S.evBest[ek] = lt; save(); } planWeeklyRun(); }
   if (R.mode !== 'tutorial' && !R.event && (!S.records[tid] || lt < S.records[tid])) { S.records[tid] = lt; S.recInfo = S.recInfo || {}; S.recInfo[tid] = { car: p.car.id, lane: p.lane, up: JSON.parse(JSON.stringify(p.up || {})), d: Date.now() }; save(); }
   if (raceLike()) { // en carrera solo se avisa de la vuelta rápida; los récords se cuentan al terminar
     if (rec) { R.recordLap = lt; R.postRec = lt; }
@@ -1591,7 +1598,7 @@ function onPlayerLap(lt) {
     var gk = tid + '_' + p.lane + (R.noMag ? '_nm' : ''), gh = S.ghosts[gk];
     var cleanG = R.mode === 'practice' && p.lap >= 2 && R.ghostRec.length > 10 && p.offsLap === p.offs ? { t: lt, car: p.car.id, s: R.ghostRec.slice() } : null;
     if (cleanG) { S.ghostsCar = S.ghostsCar || {}; var gc = S.ghostsCar[gk + '_c' + p.car.id]; if (!gc || lt < gc.t) { S.ghostsCar[gk + '_c' + p.car.id] = cleanG; save(); } }
-    if (cleanG) netLap(p, lt, cleanG);
+    if (cleanG || (R.event && p.offsLap === p.offs)) netLap(p, lt, cleanG); // v6.9: en el evento cuenta cualquier vuelta limpia, también la primera
     if (R.mode === 'practice' && p.lap >= 2 && R.ghostRec.length > 10 && p.offsLap === p.offs && (!gh || lt < gh.t)) {
       if (gh && gh.imported) checkAch('ghost');
       S.ghosts[gk] = { t: lt, car: p.car.id, s: R.ghostRec.slice() }; save(); practiceGhost();
@@ -1609,7 +1616,7 @@ function onPlayerLap(lt) {
 // diferencia con el líder (texto)
 function gapText(r, leader) {
   if (r === leader) return 'Líder';
-  if (r.finished && leader.finished) return '+' + (r.finishTime - leader.finishTime).toFixed(3);
+  if (r.finished && leader.finished) return fmtGap(r.finishTime - leader.finishTime);
   var dk = leader.lastK - r.lastK;
   if (dk >= CP_PER_LAP) return '+' + Math.floor(dk / CP_PER_LAP) + ' V';
   var ft = R.cpFirst[r.lastK];
@@ -1620,7 +1627,7 @@ function raceLike() { return !!R && (R.mode === 'race' || R.mode === 'online'); 
 // aviso de vuelta rápida de la carrera (de cualquier piloto), arriba, debajo del marcador
 function fastLapAnnounce(r, lt) {
   var el = $('fastAnn'); if (!el) return;
-  el.innerHTML = '<i style="background:' + (r.color || '#8e44ad') + '"></i><span>VUELTA RÁPIDA</span><b>' + esc(r.isPlayer ? 'Tú' : r.name) + '</b><em>' + fmtT(lt) + '</em>';
+  el.innerHTML = '<i style="background:' + (r.color || '#8e44ad') + '"></i><span>VUELTA RÁPIDA</span><b>' + esc(r.isPlayer ? myName() : r.name) + '</b><em>' + fmtT(lt) + '</em>';
   el.className = ''; void el.offsetWidth; el.className = 'show' + (r.isPlayer ? ' me' : '');
   if (r.isPlayer) { sfx('record'); vibrate(40); }
   clearTimeout(fastLapAnnounce.t); fastLapAnnounce.t = setTimeout(function () { el.className = ''; }, 2600);
@@ -1726,7 +1733,7 @@ function draw(dt) {
       var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
       hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
       pos.forEach(function (r, i) {
-        hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? 'Tú' : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + ' <em class="tc t' + (r.compound || 'M') + '" title="Neumático">' + (r.compound || 'M') + '</em>' + (r.trait && TRAITS[r.trait] ? '<em class="tt" title="' + TRAITS[r.trait].label + '">' + TRAITS[r.trait].label.slice(0, 3).toUpperCase() + '</em>' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
+        hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? myName().split(' ')[0] : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + ' <em class="tc t' + (r.compound || 'M') + '" title="Neumático">' + (r.compound || 'M') + '</em>' + (r.trait && TRAITS[r.trait] ? '<em class="tt" title="' + TRAITS[r.trait].label + '">' + TRAITS[r.trait].label.slice(0, 3).toUpperCase() + '</em>' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
           '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
           '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
       });
@@ -1883,8 +1890,8 @@ function endRace(abandon) {
   var res = pos.map(function (r, i) {
     var pts = c.club ? r.lap : Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur)); // en el Club se suman vueltas
     cur.pts[r.ent] += pts;
-    return { name: r.isPlayer ? 'Tú' : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
-      stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
+    return { name: r.isPlayer ? myName() : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
+      stops: r.stops, laps: r.lap, kmh: r.finishTime && r.lap ? kmhOf(R.track.lanes[r.lane].len * r.lap / r.finishTime, r.car.cls) : 0, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
   });
   var myPos = pos.indexOf(p) + 1;
   var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) * (R.aidMul || 1) / 10) * 10;
@@ -1930,6 +1937,7 @@ function endRace(abandon) {
   // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
   var notes = [], sal = abandon ? 0 : teamSalary(c);
   try { R.reportData = raceReportData(pos); } catch (e) { console.warn('informe', e); }
+  if (!abandon) { var dv = teamDevAfterRace(cur.car, myPos, c); if (dv) notes.push(dv); } // v6.9: el equipo desarrolla su coche con tus resultados
   if (R.aided) notes.push('🛟 Carrera con ayudas: premio y XP −' + Math.round((1 - (R.aidMul || 0.85)) * 100) + ' %');
   if (!abandon) adaptAfterRace(cur, pos, pos[1] && pos[0].finishTime && pos[1].finishTime ? pos[1].finishTime - pos[0].finishTime : 0, pos.indexOf(R.player) + 1);
   if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));
@@ -1949,8 +1957,7 @@ function endRace(abandon) {
   var last = { mate: mateInfo, wages: wages, timed: !!R.timed, track: R.track.name, res: res, myPos: myPos, prize: prize, replay: replay, laps: R.laps, spon: spon, dmg: { now: o.wear.dmg || 0, race: p.dmg, hits: p.hits }, wear: { t: o.wear.tyre, b: o.wear.braid }, extras: extras, fmt: fmtWas, notes: notes, report: R.reportData || null };
   save(); netAutoSync();
   var toResults = function () { R = null; if (!c.friendly) checkAch('race', achRace); show('result', last); };
-  // v6.4: podio en 3D con los tres primeros antes de los resultados
-  if (!abandon && R.is3d && G3 && S.podium !== false) { try { podium3D(pos, toResults); return; } catch (e) { console.warn('podio', e); } }
+  // v6.9: sin podio animado; se va directo a la hoja de resultados
   toResults();
 }
 
@@ -1988,7 +1995,7 @@ SCREENS.final = function (root) {
   if (!c.quick && (!S.results[c.id] || myPos < S.results[c.id])) S.results[c.id] = myPos;
   var news = CHAMPS.filter(function (x) { return champUnlocked(x) && before.indexOf(x.id) < 0; });
   var standings = standingsHTML(cur);
-  var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: 'Tú', car: cur.car, me: true } : { name: cur.rivals[o2.i - 1].name, car: cur.rivals[o2.i - 1].car }; });
+  var podium = order.slice(0, 3).map(function (o2) { return o2.i === 0 ? { name: myName(), car: cur.car, me: true } : { name: cur.rivals[o2.i - 1].name, car: cur.rivals[o2.i - 1].car }; });
   S.current = null; save();
   if (!c.friendly) checkAch('champ', { pos: myPos, c: c });
   if (myPos === 1) sfx('record');
