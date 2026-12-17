@@ -262,7 +262,7 @@ function nativeChamp() {
   return {
     active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,
     track: { name: tr.name, country: tr.def.real ? tr.def.country : '', km: tr.def.real ? tr.def.km : 0, length: +tr.len.toFixed(1), record: S.records[tid] ? fmtT(S.records[tid]) : '', map: nativeMapPoints(tr) },
-    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
+    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : roundLaps(cur, c), minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
     banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
     sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
     car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },

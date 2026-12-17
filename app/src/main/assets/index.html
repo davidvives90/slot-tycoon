@@ -1449,10 +1449,14 @@ function stepRacer(r, track, dt, t, rnd) {
   // DERRAPE: ángulo de la cola (r.slide, con signo respecto a slideDir) como muelle-amortiguador.
   // Con exceso de velocidad tira hacia un ángulo objetivo; sin exceso vuelve suave, con un leve contravolante.
   // pequeño margen: hasta un 5,5 % por encima del límite el coche aún no abre la cola (v6.8: antes 4 %)
-  var ex = ratio - 1.055, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
+  // v6.8.3: zona de trazada limpia. Entre el límite y un 12 % de exceso de carga (≈6 % de velocidad) el coche no abre la cola: solo
+  // arrastra (pierde algo de velocidad y gasta goma). Por encima, el ángulo crece de forma progresiva (cuadrática
+  // al principio): un poco de exceso = un derrape leve; solo yendo muy fuerte se cruza de verdad y se sale.
+  var over = ratio - 1, ex = ratio - 1.12, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
+  if (over > 0 && ex <= 0) { r.v *= 1 - over * 0.9 * dt; r.wearAdd += ds / L.len * 0.012 * r.tyreF * over * 6; }
   if (ex > 0 && Math.abs(r.slide) < 0.02 && Math.abs(r.slideW) < 0.3) r.slideDir = kd;
   var kS, kD, tA;
-  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain * 0.85); kS = 15; kD = 6.2; } // v6.8.1: un 15 % menos de ángulo
+  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, st.driftGain * 0.85 * ex * ex / (ex + 0.1)); kS = 15; kD = 6.2; }
   else { tA = 0; kS = 15 * st.recover * (1 + Math.max(0, -ex) * 0.5); kD = 2 * 0.72 * Math.sqrt(kS); }
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;
@@ -5607,7 +5611,7 @@ SCREENS.champ = function scrChamp(root) {
   root.innerHTML = topbar(esc(c.name), 'home') +
     '<div class="card"><div class="grow"><div class="meta">Carrera ' + (cur.race + 1) + ' de ' + c.tracks.length + '</div><div class="cn big">' + esc(tr.name) + '</div>' + (tr.def.real ? '<div class="meta">🌍 ' + esc(tr.def.country) + ' · ' + tr.def.km + ' km reales</div>' : '') +
     (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : cd.dusk ? '🌇 Atardecer' : '🌤 Mañana') + '</div>'; })() +
-    '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : c.laps + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
+    '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : roundLaps(cur, c) + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
     (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes: en carrera pulsa 🔧 BOXES y el coche entra solo en la zona PIT, justo después de la meta. Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
     banter(cur) +
     (roundFmt(cur) !== 'normal' ? '<div class="card"><div class="grow"><div class="cn">' + FORMATS[roundFmt(cur)].label + '</div><div class="meta">' + FORMATS[roundFmt(cur)].desc + '</div></div></div>' : '') +
@@ -6519,7 +6523,7 @@ function stepAll(h, silent) {
       if (r.isPlayer && !silent) R.hudShowT = performance.now() + 3500; // al pasar por meta se ven un momento sectores y rivales
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
       r.lastLap = lt; var wasBest = !r.bestLap || lt < r.bestLap; if (wasBest) r.bestLap = lt;
-      telLap(r, wasBest && r.lap > 1);
+      telLap(r, wasBest || !r.telBest); // v6.8.3: también la 1ª vuelta si es la mejor (en sprints de 3 vueltas a veces lo es); el filtro de tramos descarta vueltas incompletas
       var newFL = R.sessLap && lt < R.sessLap;
       if (!R.sessLap || lt < R.sessLap) R.sessLap = lt;
       if (newFL && !silent && raceLike()) fastLapAnnounce(r, lt);
@@ -9007,7 +9011,7 @@ function nativeChamp() {
   return {
     active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,
     track: { name: tr.name, country: tr.def.real ? tr.def.country : '', km: tr.def.real ? tr.def.km : 0, length: +tr.len.toFixed(1), record: S.records[tid] ? fmtT(S.records[tid]) : '', map: nativeMapPoints(tr) },
-    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
+    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : roundLaps(cur, c), minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
     banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
     sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
     car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },

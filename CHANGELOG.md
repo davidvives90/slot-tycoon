@@ -2,6 +2,16 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.8.3] - 2026-12-17
+
+### Derrape
+- Zona de trazada limpia: si entras en la curva hasta un 6 % por encima de su velocidad límite, el coche no se cruza. Solo arrastra: pierde un poco de velocidad y gasta algo más de neumático.
+- Por encima de esa zona, el ángulo crece poco a poco: si te pasas un poco, derrapa un poco. Solo se cruza de verdad cuando entras muy rápido.
+
+### Errores corregidos
+- Las mangas sprint (55 % de las vueltas) mostraban en el campeonato las vueltas de una carrera normal: ponía 6 y se corrían 3.
+- La telemetría no salía si tu vuelta rápida era la primera, algo habitual en los sprints de 3 vueltas.
+
 ## [6.8.2] - 2026-12-17
 
 ### Botón pulsador

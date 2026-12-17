@@ -367,10 +367,14 @@ function stepRacer(r, track, dt, t, rnd) {
   // DERRAPE: ángulo de la cola (r.slide, con signo respecto a slideDir) como muelle-amortiguador.
   // Con exceso de velocidad tira hacia un ángulo objetivo; sin exceso vuelve suave, con un leve contravolante.
   // pequeño margen: hasta un 5,5 % por encima del límite el coche aún no abre la cola (v6.8: antes 4 %)
-  var ex = ratio - 1.055, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
+  // v6.8.3: zona de trazada limpia. Entre el límite y un 12 % de exceso de carga (≈6 % de velocidad) el coche no abre la cola: solo
+  // arrastra (pierde algo de velocidad y gasta goma). Por encima, el ángulo crece de forma progresiva (cuadrática
+  // al principio): un poco de exceso = un derrape leve; solo yendo muy fuerte se cruza de verdad y se sale.
+  var over = ratio - 1, ex = ratio - 1.12, kd = smp.k > 0 ? 1 : smp.k < 0 ? -1 : r.slideDir;
+  if (over > 0 && ex <= 0) { r.v *= 1 - over * 0.9 * dt; r.wearAdd += ds / L.len * 0.012 * r.tyreF * over * 6; }
   if (ex > 0 && Math.abs(r.slide) < 0.02 && Math.abs(r.slideW) < 0.3) r.slideDir = kd;
   var kS, kD, tA;
-  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, ex * st.driftGain * 0.85); kS = 15; kD = 6.2; } // v6.8.1: un 15 % menos de ángulo
+  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(1.7, st.driftGain * 0.85 * ex * ex / (ex + 0.1)); kS = 15; kD = 6.2; }
   else { tA = 0; kS = 15 * st.recover * (1 + Math.max(0, -ex) * 0.5); kD = 2 * 0.72 * Math.sqrt(kS); }
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;

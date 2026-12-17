@@ -618,7 +618,7 @@ SCREENS.champ = function scrChamp(root) {
   root.innerHTML = topbar(esc(c.name), 'home') +
     '<div class="card"><div class="grow"><div class="meta">Carrera ' + (cur.race + 1) + ' de ' + c.tracks.length + '</div><div class="cn big">' + esc(tr.name) + '</div>' + (tr.def.real ? '<div class="meta">🌍 ' + esc(tr.def.country) + ' · ' + tr.def.km + ' km reales</div>' : '') +
     (function () { var cd = (cur.cond || [])[cur.race] || {}; return '<div class="meta cond">' + (cd.rain ? '🌧 Lluvia (−18 % agarre)' : '☀️ Seco') + ' · ' + (cd.night ? '🌙 Noche' : cd.dusk ? '🌇 Atardecer' : '🌤 Mañana') + '</div>'; })() +
-    '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : c.laps + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
+    '<div class="meta">' + (c.timed ? 'Resistencia ' + Math.round(c.timed / 60) + ' min' : roundLaps(cur, c) + ' vueltas') + ' · Cuerda ' + tr.len.toFixed(1) + ' m' + (S.records[tid] ? ' · Récord ' + fmtT(S.records[tid]) : '') + '</div>' +
     (c.noMag || c.tank ? '<div class="meta">' + champBadges(c) + (c.tank ? 'Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes: en carrera pulsa 🔧 BOXES y el coche entra solo en la zona PIT, justo después de la meta. Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.' : '') + '</div>' : '') + '</div>' + miniMap(tr, 120, 80) + '</div>' +
     banter(cur) +
     (roundFmt(cur) !== 'normal' ? '<div class="card"><div class="grow"><div class="cn">' + FORMATS[roundFmt(cur)].label + '</div><div class="meta">' + FORMATS[roundFmt(cur)].desc + '</div></div></div>' : '') +
@@ -1530,7 +1530,7 @@ function stepAll(h, silent) {
       if (r.isPlayer && !silent) R.hudShowT = performance.now() + 3500; // al pasar por meta se ven un momento sectores y rivales
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
       r.lastLap = lt; var wasBest = !r.bestLap || lt < r.bestLap; if (wasBest) r.bestLap = lt;
-      telLap(r, wasBest && r.lap > 1);
+      telLap(r, wasBest || !r.telBest); // v6.8.3: también la 1ª vuelta si es la mejor (en sprints de 3 vueltas a veces lo es); el filtro de tramos descarta vueltas incompletas
       var newFL = R.sessLap && lt < R.sessLap;
       if (!R.sessLap || lt < R.sessLap) R.sessLap = lt;
       if (newFL && !silent && raceLike()) fastLapAnnounce(r, lt);
