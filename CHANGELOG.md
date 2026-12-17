@@ -2,6 +2,13 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.8.2] - 2026-12-17
+
+### Botón pulsador
+- Ya no frena solo. Antes, con el botón pulsado, un limitador cortaba el gas antes de cada curva y se podía dar la vuelta sin soltar. Ahora es todo o nada: pulsado es gas a fondo y hay que soltar para frenar.
+- Única ayuda: el coche aguanta un 15 % más cruzado antes de salirse.
+- Como ayuda menos, el premio y la XP bajan un 5 % (antes un 15 %). La frenada automática sigue en −15 %. Las vueltas con pulsador siguen sin contar para los rankings.
+
 ## [6.8.1] - 2026-12-16
 
 ### Errores corregidos

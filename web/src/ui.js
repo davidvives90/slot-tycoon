@@ -1159,6 +1159,7 @@ function startSession(mode, opt) {
   if (mode === 'tutorial') { var gk = track.def.id + '_' + p.lane + (nm ? '_nm' : ''); if (S.ghosts[gk]) R.ghost = S.ghosts[gk]; }
   if (opt.event) R.event = opt.event;
   R.aided = !!S.trigTap || (+S.assist || 0) >= 3; // pulsador o frenada automática = carrera con ayudas
+  R.aidMul = (+S.assist || 0) >= 3 ? 0.85 : S.trigTap ? 0.95 : 1; // v6.8.2: el pulsador ya no frena solo, castiga menos
   if (mode === 'race') raceEventsInit();
   // instalaciones: el túnel de viento da algo de punta a tus coches
   if (mode !== 'tutorial' && mode !== 'daily' && !opt.event && facLvl('tunnel')) R.racers.forEach(function (r) { if (r.isPlayer) r.st.vmax *= 1 + 0.006 * facLvl('tunnel'); });
@@ -1477,15 +1478,10 @@ function stepAll(h, silent) {
     if (r.remote) return; // coche de otro jugador: lo mueve la red
     if (r.finished) { r.throttle = 0.25; }
     else if (r.isPlayer && !r.aiDrive) {
-      if (S.trigTap) { // gatillo pulsado: todo o nada al acelerar; al soltar, el motor cae rápido pero no de golpe (frenada agresiva y gradual)
+      if (S.trigTap) { // v6.8.2 pulsador puro: pulsado = gas a fondo, soltado = freno. Sin limitador: hay que levantar antes de las curvas
+        r.tapAid = true; // única ayuda: algo más de margen de derrape antes de salirse (sim.js)
         R.tapT = input.thr > 0.04 ? 1 : (R.tapT || 0) * Math.exp(-h * 11);
         r.throttle = R.tapT < 0.03 ? 0 : R.tapT;
-        // es una ayuda: con el botón pulsado, un limitador no deja pasar del 95 % de la velocidad límite de lo que viene (como un control de tracción)
-        if (input.thr > 0.04 && !r.off) {
-          var pfT = playerProf(r.lane), LpT = R.track.lanes[r.lane], mnT = 99, ahT = Math.round((0.08 + r.v * 0.18) / SIM_DS);
-          for (var qT = 0; qT < ahT; qT += 3) mnT = Math.min(mnT, pfT[(r.idx + qT) % LpT.n]);
-          if (r.v > mnT * 0.95) r.throttle = r.v > mnT * 0.99 ? 0 : 0.25;
-        }
       } else r.throttle = curveThr(input.thr);
       if (S.assist >= 3 && !r.off) { // frenada automática
         var pf = playerProf(r.lane), Lp = R.track.lanes[r.lane], mn = 99, ah = Math.round((0.1 + r.v * 0.2) / SIM_DS);
@@ -1891,7 +1887,7 @@ function endRace(abandon) {
       stops: r.stops, laps: r.lap, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
   });
   var myPos = pos.indexOf(p) + 1;
-  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) * (R.aided ? 0.85 : 1) / 10) * 10;
+  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) * (R.aidMul || 1) / 10) * 10;
   S.money += prize; S.earned += prize; S.races++;
   // patrocinador
   // equipo: premio del compañero (50 %) y sueldos del personal
@@ -1934,7 +1930,7 @@ function endRace(abandon) {
   // carrera profesional: sueldo del equipo, experiencia y estadísticas del piloto
   var notes = [], sal = abandon ? 0 : teamSalary(c);
   try { R.reportData = raceReportData(pos); } catch (e) { console.warn('informe', e); }
-  if (R.aided) notes.push('🛟 Carrera con ayudas (pulsador o frenada automática): premio y XP −15 %');
+  if (R.aided) notes.push('🛟 Carrera con ayudas: premio y XP −' + Math.round((1 - (R.aidMul || 0.85)) * 100) + ' %');
   if (!abandon) adaptAfterRace(cur, pos, pos[1] && pos[0].finishTime && pos[1].finishTime ? pos[1].finishTime - pos[0].finishTime : 0, pos.indexOf(R.player) + 1);
   if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));
   if (R.postRank) notes.push(R.postRank);

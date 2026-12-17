@@ -93,7 +93,7 @@ fun SettingsRoute() {
                 }
             }
             item { ToggleCard("Marcador completo siempre", "Apagado (recomendado): en carrera solo ves posición, vuelta y gatillo; los sectores y la lista de rivales salen al tocar la pista y al pasar por meta.", d.jBool("hudFull")) { set("hudFull", it) } }
-            item { ToggleCard("Botón pulsador (ayuda)", "Cuenta como AYUDA. El gatillo pasa a ser un botón: pulsado = gas a fondo, soltar = frenada rápida y progresiva. Como no hay medio gas, un limitador no te deja pasar de la velocidad límite de cada curva. Con ayudas (este botón o la frenada automática) cobras un 15 % menos de premios y XP, y tus vueltas no cuentan para los rankings mundiales ni el evento semanal.", d.jBool("trigTap")) { set("trigTap", it) } }
+            item { ToggleCard("Botón pulsador (ayuda)", "El gatillo pasa a ser un botón: pulsado = gas a fondo, suelta para frenar antes de las curvas. Ayuda leve: el coche aguanta algo más cruzado antes de salirse. Cobras un 5 % menos de premios y XP, y tus vueltas no cuentan para los rankings mundiales ni el evento semanal.", d.jBool("trigTap")) { set("trigTap", it) } }
             item { ToggleCard("Salida pro", "El semáforo acaba en verde. Si aprietas el gatillo con la luz roja, salida en falso: +3 s en carrera. Al salir verás tu tiempo de reacción.", d.jBool("proStart")) { set("proStart", it) } }
             item { ToggleCard("Modo zurdo", "Gatillo en la esquina izquierda y BOXES a la derecha.", d.jBool("lefty")) { set("lefty", it) } }
             item { ToggleCard("Sonido", "", d.jBool("sound")) { set("sound", it) } }

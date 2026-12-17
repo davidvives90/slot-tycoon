@@ -379,7 +379,7 @@ function stepRacer(r, track, dt, t, rnd) {
   r.wearAdd += ds / L.len * 0.012 * r.tyreF * (0.8 + 7 * Math.min(0.4, abs) + 0.6 * r.dmg);
   if (abs > 0.015) r.v *= 1 - Math.min(0.5, (0.08 + abs * 0.75 + Math.max(0, ex) * 0.45) * dt);
   var ev = null;
-  if (abs > st.slideMax) {
+  if (abs > st.slideMax * (r.tapAid ? 1.15 : 1)) { // con el pulsador, un 15 % más de margen antes de salirse
     // demasiado cruzado: ¡fuera! Cuanto más rápido, más se rompe
     r.offs++; if (typeof R !== 'undefined' && R && R.track && R.track.cnum) (r.offLog || (r.offLog = [])).push(curveAt(R.track, r.idx));
     addDamage(r, 0.035 + 0.07 * Math.min(1, r.v / st.vmax));
