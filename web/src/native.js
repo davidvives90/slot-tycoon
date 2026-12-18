@@ -280,7 +280,7 @@ function nativeChamp() {
   return {
     active: true, quick: !!c.quick, name: c.name, race: cur.race + 1, total: c.tracks.length, money: S.money,
     track: { name: tr.name, country: tr.def.real ? tr.def.country : '', km: tr.def.real ? tr.def.km : 0, length: +tr.len.toFixed(1), record: S.records[tid] ? fmtT(S.records[tid]) : '', map: nativeMapPoints(tr) },
-    rain: !!cd.rain, night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : roundLaps(cur, c), minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
+    rain: !!cd.rain, forecast: c.timed ? '' : wxForecast(cd.wx || (cd.rain ? { start: 1, wins: [[0, 1.01]], kind: 'wet' } : null), roundLaps(cur, c)), twoComp: roundFmt(cur) === 'two', night: !!cd.night, dusk: !!cd.dusk, laps: c.timed ? 0 : roundLaps(cur, c), minutes: c.timed ? Math.round(c.timed / 60) : 0, digital: !!c.digital, notes: notes,
     banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
     sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
     car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },
@@ -417,6 +417,8 @@ var NATIVE_API = {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
       ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
   },
+  mandos: function () { return nativeMandos(); },
+  mandoAction: function (a, id, k, v) { return nativeMandoAction(a, id, k, v); },
   backup: function () { NATIVE.openBackup(); return true; },
   galleryExport: function (i) { var p = loadPhotos()[i]; return p ? !!NATIVE.savePhoto(p.d, p.n || 'Slot Racing') : false; },
   setSetting: function (k, v) {
@@ -536,7 +538,9 @@ var NATIVE_API = {
     var id = shopCarId(), car = CARS[id], o = carRec(id), su = setupFor(id, tid), t = getTrack(tid);
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
-      gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid) };
+      gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid),
+      // v6.10: previsión de la carrera del campeonato si es este circuito
+      forecast: (function () { var cur = S.current; if (!cur || setupBack !== 'champ') return ''; var c = champById(cur.champ); if (!c || c.timed || c.tracks[cur.race] !== tid) return ''; var cd = (cur.cond || [])[cur.race] || {}; return wxForecast(cd.wx || (cd.rain ? { start: 1, wins: [[0, 1.01]], kind: 'wet' } : null), roundLaps(cur, c)) + (roundFmt(cur) === 'two' ? '\nRegla: dos compuestos de seco obligatorios (si no llueve).' : ''); })() };
   },
   shopFor: function () { SHOP_CAR = S.current && S.owned[S.current.car] ? S.current.car : null; return true; },
   setupSet: function (tid, k, v) { var id = shopCarId(), o = carRec(id), su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }

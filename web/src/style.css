@@ -392,6 +392,11 @@ body.lefty #race.vtrig #fps{left:auto;right:8px}
 .lights i.go{background:radial-gradient(#b9ffc0,#00c853);box-shadow:0 0 16px #00e676}
 
 /* resistencia: panel de neumático/relevo encima de BOXES y avance rápido mientras conduce el compañero */
+#tyrePanel{position:absolute;z-index:5;display:none;flex-direction:column;gap:5px;right:10px;bottom:calc(222px + env(safe-area-inset-bottom))}
+#tyrePanel button{min-width:150px;padding:7px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:rgba(12,24,40,.82);color:#fff;font:700 12px system-ui,sans-serif;text-align:left}
+#tyrePanel button.on{background:#ffb300;color:#2b1d00;border-color:#fff}
+#race.vtrig #tyrePanel{right:auto;left:12px;bottom:calc(126px + env(safe-area-inset-bottom))}
+body.lefty #race.vtrig #tyrePanel{left:auto;right:12px}
 #pitPanel{position:absolute;z-index:5;display:none;flex-direction:column;gap:6px;right:10px;bottom:calc(222px + env(safe-area-inset-bottom))}
 #pitPanel button{min-width:118px;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:rgba(12,24,40,.82);color:#fff;font:700 13px system-ui,sans-serif;text-align:left}
 #pitPanel button.on{background:#ffb300;color:#2b1d00;border-color:#fff}
@@ -429,7 +434,7 @@ body.lefty #race.vtrig #btnFF{left:auto;right:150px}
 #loader .lh{margin-top:18px;font:500 14px/1.35 var(--body);color:#3D4E63;min-height:38px}
 
 /* v6.4: podio */
-#race.podium #hud,#race.podium #hSec,#race.podium #hList,#race.podium #mm,#race.podium #trigger,#race.podium #btnPit,#race.podium #btnLane,#race.podium #fuelBox,#race.podium #assist,#race.podium #flag,#race.podium #hMsg,#race.podium #lapAnn,#race.podium #fastAnn,#race.podium #hudLights,#race.podium #btnGhost,#race.podium #btnFF,#race.podium #pitPanel,#race.podium #trapTag,#race.podium #replayBar,#race.podium #tut{display:none!important}
+#race.podium #hud,#race.podium #hSec,#race.podium #hList,#race.podium #mm,#race.podium #trigger,#race.podium #btnPit,#race.podium #btnLane,#race.podium #fuelBox,#race.podium #assist,#race.podium #flag,#race.podium #hMsg,#race.podium #lapAnn,#race.podium #fastAnn,#race.podium #hudLights,#race.podium #btnGhost,#race.podium #btnFF,#race.podium #pitPanel,#race.podium #tyrePanel,#race.podium #trapTag,#race.podium #replayBar,#race.podium #tut{display:none!important}
 #podBar{display:none;position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:8;flex-direction:column;gap:10px;align-items:stretch}
 #podBar .pt{display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.94);border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px rgba(12,24,40,.25)}
 #podBar .pt span{font:800 17px var(--disp);font-style:italic;color:#0C1828}

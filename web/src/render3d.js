@@ -1194,7 +1194,11 @@ function setup3D(track, W, H, dpr, opts) {
   });
   // pista: canto de plástico, bordes grises, asfalto con árido y juntas entre tramos
   var plastic = new THREE.MeshStandardMaterial({ color: '#8f959e', roughness: 0.55 });
-  scene.add(mesh3(trackRibbon(track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 2, 0.003, null, 1), plastic, true, true));
+  // v6.10: en las curvas peraltadas la base de plástico de ancho completo quedaba por encima del asfalto inclinado
+  // (se veía la curva gris clara). Ahí solo se ponen los dos bordes; el asfalto cubre el centro.
+  var noBank = function (i) { return !track.bank[i]; }, isBank = function (i) { var n = track.n; return !!(track.bank[i] || track.bank[(i + 2) % n] || track.bank[(i - 2 + n) % n]); };
+  scene.add(mesh3(trackRibbon(track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 2, 0.003, noBank, 1), plastic, true, true));
+  [1, -1].forEach(function (sd) { scene.add(mesh3(trackRibbon(track, sd * (TRACK_HALF + 0.035), sd * (TRACK_HALF - 0.006), 2, 0.003, isBank, 1), plastic, true, true)); });
   [1, -1].forEach(function (sd) { var wgeo = wallRibbon(track, sd * (TRACK_HALF + 0.035), -0.004, 0.003, 2); var wm = mesh3(wgeo, new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: 0.6, side: THREE.DoubleSide }), true); scene.add(wm); });
   var asphalt = macroPatch(new THREE.MeshStandardMaterial({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: opts.rain ? 0.3 : 0.86, metalness: opts.rain ? 0.15 : 0, color: opts.rain ? '#9aa0aa' : '#ffffff' }), T.macroAsph, 0.6, 0.7);
   scene.add(mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 2, 0.0035, null, 0.5), asphalt, false, true));

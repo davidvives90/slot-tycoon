@@ -2,6 +2,39 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.10.0] - 2026-12-18
+
+### Neumáticos y meteorología
+- Cinco neumáticos para elegir: slick blando, medio y duro, rayado (intermedio para pista húmeda) y tacos (lluvia, barro y nieve). Con la pista mojada los slicks pierden hasta un 30 % de agarre.
+- Las carreras de campeonato traen previsión del tiempo: seco, lluvia toda la carrera, chaparrón a mitad o pista que se seca. Se ve en la ficha de la carrera y en la puesta a punto, con las vueltas en que lloverá.
+- Durante la carrera la pista se moja y se seca poco a poco. El marcador muestra la humedad y avisa si llevas el neumático equivocado; la radio avisa una vuelta antes de que llueva.
+- Desde 4 vueltas se puede parar en BOXES a cambiar neumático en cualquier carrera. La IA cambia a lluvia y vuelve a slicks cuando toca.
+- Nuevo formato de manga «Dos compuestos»: hay que usar dos compuestos de seco distintos. Si no, +20 s. No se aplica si llueve.
+- El desgaste se nota más según avanza la carrera: un 40 % más de degradación, hasta −22 % de agarre con el neumático gastado, y el derrape gasta bastante más.
+- La lluvia ya no llega por sorpresa: va en la previsión.
+
+### Mandos
+- Nuevo apartado «Mando» en Ajustes, con seis mandos:
+  - Mando de caja.
+  - Resistencias de 25 Ω (agresivo), 45 Ω y 90 Ω (suave).
+  - Electrónico de 2 ruedas: sensibilidad y freno regulables.
+  - Electrónico de competición: además, choke y antipatinaje.
+- Cada mando cambia cuándo entra la potencia y cuánto frena.
+
+### Curvas cerradas
+- Las horquillas agarran bastante más. En Montecarlo, con el Superkart, a un 37 % de potencia ya no derrapa y a un 44 % derrapa un poco. Antes se salía a partir del 30 %.
+- Los récords anteriores se hicieron con el agarre antiguo.
+
+### Rankings mundiales
+- Todos los tiempos registrados en una tabla. Cada cabecera filtra por circuito, clase, potencia y carril; por defecto se ve todo.
+- Al tocar una fila se ven los reglajes y se puede correr contra la sombra.
+- El circuito de la sala privada se elige ahora en su propia tarjeta.
+
+### Errores corregidos
+- Curvas peraltadas: la base gris de la pista quedaba por encima del asfalto y la curva se veía de otro color.
+- La lluvia no empezaba a caer hasta que se apagaba el semáforo.
+- En los resultados, la última columna (puntos y punta) quedaba demasiado justa.
+
 ## [6.9.0] - 2026-12-17
 
 ### Resultados como una hoja oficial

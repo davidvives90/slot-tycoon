@@ -150,9 +150,9 @@ private val Mute = Color(0xFF6B7C90)
 @Composable
 private fun TableCard(title: String, header: List<Pair<String, Float>>, content: @Composable () -> Unit) {
     PitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)) {
             if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, bottom = 4.dp)) {
                 header.forEachIndexed { k, (h, w) ->
                     Text(h, Modifier.weight(w), fontSize = 10.sp, color = Mute, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
                         textAlign = if (k <= 1) TextAlign.Start else TextAlign.End, maxLines = 1)
@@ -167,7 +167,7 @@ private fun TableCard(title: String, header: List<Pair<String, Float>>, content:
 private fun TRow(me: Boolean, even: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
         .background(if (me) Pit.Red.copy(alpha = 0.10f) else if (even) Color(0xFFF1F5F9) else Color.Transparent)
-        .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+        .padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 @Composable
@@ -196,7 +196,7 @@ private fun androidx.compose.foundation.layout.RowScope.NameCell(r: ResultRow, w
 
 @Composable
 private fun ClassTable(rows: List<ResultRow>) {
-    TableCard("", listOf("POS" to 0.55f, "PILOTO" to 2.6f, "TIEMPO" to 1.5f, "INT." to 1.25f, "LÍDER" to 1.25f, "PTS" to 0.7f)) {
+    TableCard("", listOf("POS" to 0.55f, "PILOTO" to 2.6f, "TIEMPO" to 1.5f, "INT." to 1.25f, "LÍDER" to 1.25f, "PTS" to 0.85f)) {
         rows.forEachIndexed { i, r ->
             TRow(r.me, i % 2 == 1) {
                 Text("${r.pos}", Modifier.weight(0.55f), fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 18.sp, color = posColor(r.pos))
@@ -204,7 +204,7 @@ private fun ClassTable(rows: List<ResultRow>) {
                 Cell(r.tTotal.ifEmpty { if (r.total < 0) "Abandono" else t3(r.total) }, 1.5f, bold = i == 0)
                 Cell(r.tInt.ifEmpty { if (i == 0) "" else "--" }, 1.25f, color = Mute, size = 11)
                 Cell(r.tLead.ifEmpty { if (i == 0) "Líder" else "--" }, 1.25f, color = if (i == 0) Pit.Gold else Mute, size = 11)
-                Cell("${r.pts}", 0.7f, bold = true, color = Pit.Gold)
+                Cell("${r.pts}", 0.85f, bold = true, color = Pit.Gold)
             }
         }
     }
@@ -212,15 +212,15 @@ private fun ClassTable(rows: List<ResultRow>) {
 
 @Composable
 private fun PaceTable(rows: List<ResultRow>) {
-    TableCard("Ritmo de carrera", listOf("" to 0.0001f, "PILOTO" to 2.6f, "V. RÁPIDA" to 1.45f, "V. MEDIA" to 1.35f, "MEDIA" to 1.2f, "PUNTA" to 1.1f)) {
+    TableCard("Ritmo de carrera", listOf("" to 0.0001f, "PILOTO" to 2.6f, "V. RÁPIDA" to 1.45f, "V. MEDIA" to 1.35f, "MEDIA" to 1.15f, "PUNTA" to 1.25f)) {
         rows.forEachIndexed { i, r ->
             TRow(r.me, i % 2 == 1) {
                 Spacer(Modifier.weight(0.0001f))
                 NameCell(r, 2.6f, false)
                 Cell(r.tBest.ifEmpty { if (r.best > 0) t3(r.best) else "--" }, 1.45f, bold = r.fastest, color = if (r.fastest) Color(0xFF8E3FD6) else Ink)
                 Cell(r.tAvg.ifEmpty { "--" }, 1.35f)
-                Cell(if (r.kmh > 0) "${r.kmh}" else "--", 1.2f, color = Mute)
-                Cell(if (r.top > 0) "${r.top}" else "--", 1.1f, color = Mute)
+                Cell(if (r.kmh > 0) "${r.kmh}" else "--", 1.15f, color = Mute)
+                Cell(if (r.top > 0) "${r.top}" else "--", 1.25f, color = Mute)
             }
         }
         Text("Media y punta en km/h a escala real. V. media: tiempo total entre vueltas.", fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))

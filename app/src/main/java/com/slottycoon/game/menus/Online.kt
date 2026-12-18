@@ -2,6 +2,8 @@ package com.slottycoon.game.menus
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +18,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slottycoon.game.engine.*
@@ -40,6 +43,10 @@ fun OnlineRoute() {
     var lane by remember { mutableIntStateOf(-1) }
     var laps by remember { mutableIntStateOf(5) }
     var spec by remember { mutableStateOf(false) }
+    var fTrack by remember { mutableStateOf("") }
+    var fCls by remember { mutableStateOf("") }
+    var fPow by remember { mutableStateOf("") }
+    var fLane by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<Long?>(null) }
     var showMine by remember { mutableStateOf(false) }
     var renameDlg by remember { mutableStateOf(false) }
@@ -132,46 +139,72 @@ fun OnlineRoute() {
                 }
             }
             // ---- rankings ----
+            // v6.10: todos los tiempos registrados en una tabla; cada cabecera filtra (por defecto, sin filtros)
             item { SectionTitle("Rankings mundiales") }
+            val all = d.jArr("all")
             item {
-                SettingCard("Circuito y carril", "Mejor vuelta de cada jugador, con su coche, reglajes y mejoras.") {
-                    OutlinedButton(onClick = { trackDlg = true }, Modifier.fillMaxWidth()) { Text(trackName.ifEmpty { "Elegir circuito" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    val lanes = listOf("-1" to "Todos") + d.jArr("lanes").mapIndexed { i, l -> i.toString() to l.jText }
-                    ChoiceChips(lanes, lane.toString()) { lane = it.toInt() }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { act("ranking", track, lane, null) }, enabled = d.jBool("on") || true) { Text("Ver ranking") }
-                        if (d.jBool("on")) OutlinedButton(onClick = { showMine = true; act("mine") }) { Text("Mis puestos") }
+                val tracksF = all.map { it.jStr("trackId") to it.jStr("track") }.distinct().sortedBy { it.second }
+                val clsF = all.map { it.jStr("clsId") to it.jStr("cls") }.distinct().sortedBy { it.second }
+                val powF = listOf("p1" to "Hasta 150 CV", "p2" to "151 a 300 CV", "p3" to "301 a 500 CV", "p4" to "Más de 500 CV")
+                val laneF = d.jArr("lanes").mapIndexed { i, l -> i.toString() to l.jText }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HeadFilter("Circuito", tracksF, fTrack) { fTrack = it }
+                    HeadFilter("Clase", clsF, fCls) { fCls = it }
+                    HeadFilter("Potencia", powF, fPow) { fPow = it }
+                    HeadFilter("Carril", laneF, fLane) { fLane = it }
+                    if (fTrack + fCls + fPow + fLane != "") TextButton(onClick = { fTrack = ""; fCls = ""; fPow = ""; fLane = "" }) { Text("Quitar filtros") }
+                }
+            }
+            val shown = all.filter { r ->
+                val cv = r.jInt("cv")
+                (fTrack == "" || r.jStr("trackId") == fTrack) && (fCls == "" || r.jStr("clsId") == fCls) && (fLane == "" || r.jInt("laneId").toString() == fLane) &&
+                    (fPow == "" || (fPow == "p1" && cv <= 150) || (fPow == "p2" && cv in 151..300) || (fPow == "p3" && cv in 301..500) || (fPow == "p4" && cv > 500))
+            }.sortedWith(compareBy({ it.jStr("track") }, { it.jInt("laneId") }, { it.jDbl("t") }))
+            val posOf = HashMap<Long, Int>().also { m -> val c = HashMap<String, Int>(); shown.forEach { r -> val g = r.jStr("trackId") + "|" + r.jInt("laneId"); c[g] = (c[g] ?: 0) + 1; m[r.jDbl("lapId").toLong()] = c[g]!! } }
+            item {
+                PitCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, bottom = 4.dp)) {
+                            listOf("#" to 0.45f, "PILOTO · COCHE" to 2.3f, "CIRCUITO · CARRIL" to 2.1f, "CV" to 0.7f, "TIEMPO" to 1.15f).forEachIndexed { k, (h, w) ->
+                                Text(h, Modifier.weight(w), fontSize = 10.sp, color = Pit.Fog, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = if (k >= 3) TextAlign.End else TextAlign.Start)
+                            }
+                        }
+                        if (!d.jBool("allLoaded")) Text("Cargando tiempos…", fontSize = 12.sp, color = Pit.Fog, modifier = Modifier.padding(8.dp))
+                        else if (shown.isEmpty()) Text("No hay tiempos con estos filtros.", fontSize = 12.sp, color = Pit.Fog, modifier = Modifier.padding(8.dp))
+                        shown.take(400).forEachIndexed { i, r ->
+                            val id = r.jDbl("lapId").toLong(); val pos = posOf[id] ?: 0
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
+                                .background(if (r.jBool("me")) Pit.Red.copy(alpha = 0.10f) else if (i % 2 == 1) Color(0xFFF1F5F9) else Color.Transparent)
+                                .clickable { open = if (open == id) null else id }.padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("$pos", Modifier.weight(0.45f), fontWeight = FontWeight.Black, fontSize = 14.sp, color = if (pos <= 3) Pit.Gold else Pit.Fog)
+                                    Column(Modifier.weight(2.3f)) {
+                                        Text(r.jStr("name"), fontSize = 12.sp, fontWeight = if (r.jBool("me")) FontWeight.Black else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(r.jStr("car"), fontSize = 10.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Column(Modifier.weight(2.1f)) {
+                                        Text(r.jStr("track"), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(r.jStr("lane") + " · " + r.jStr("cls"), fontSize = 10.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text("${r.jInt("cv")}", Modifier.weight(0.7f), fontSize = 11.sp, color = Pit.Fog, textAlign = TextAlign.End)
+                                    Text(r.jStr("time"), Modifier.weight(1.15f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 1)
+                                }
+                                if (open == id) {
+                                    Text("Reglajes: " + r.jStr("setup"), fontSize = 11.sp)
+                                    Text("Mejoras: " + r.jStr("up"), fontSize = 11.sp)
+                                    if (r.jBool("ghost")) Button(onClick = { act("ghost", id, r.jStr("trackId"), r.jInt("laneId")) }) { Text("👻 Correr contra su sombra") }
+                                    if (!r.jBool("me") && d.jBool("on")) TextButton(onClick = { act("report", "player", r.jStr("pid")) }) { Text("⚑ Denunciar nombre inapropiado", fontSize = 12.sp, color = Pit.Fog) }
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { act("allLaps") }) { Text("↻ Actualizar") }
+                            if (d.jBool("on")) OutlinedButton(onClick = { showMine = true; act("mine") }) { Text("Mis puestos") }
+                        }
+                        Text("${shown.size} tiempos. El puesto se cuenta por circuito y carril. Toca una fila para ver reglajes y su sombra.", fontSize = 10.sp, color = Pit.Fog, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
-            val rows = d.jArr("rank")
-            if (rows.isNotEmpty()) {
-                item { Text(d.jStr("rankTrackName") + if (d.jInt("rankLane") >= 0) " · carril " + d.jArr("lanes").getOrNull(d.jInt("rankLane"))?.jText.orEmpty() else "", fontWeight = FontWeight.SemiBold) }
-                items(rows, key = { "rk" + it.jStr("lapId") }) { r ->
-                    val id = r.jDbl("lapId").toLong()
-                    PitCard(Modifier.fillMaxWidth().clickable { open = if (open == id) null else id }, accent = if (r.jBool("me")) Pit.Red else if (r.jInt("pos") <= 3) Pit.Gold else Color(0xFFD3DDE8)) {
-                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${r.jInt("pos")}", fontWeight = FontWeight.Black, fontSize = 16.sp, color = if (r.jInt("pos") <= 3) Pit.Gold else Pit.Fog, modifier = Modifier.width(30.dp))
-                                HelmetDot(r.jArr("helmet").map { it.jText }, 22.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(r.jStr("name") + " · nivel ${r.jInt("lvl")}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${r.jStr("car")} · ${r.jStr("cls")} · ${r.jStr("lane")}", fontSize = 11.sp, color = Pit.Fog, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
-                                Text(r.jStr("time"), fontWeight = FontWeight.Black, fontSize = 15.sp)
-                            }
-                            if (open == id) {
-                                Text("Reglajes: " + r.jStr("setup"), fontSize = 12.sp)
-                                Text("Mejoras: " + r.jStr("up"), fontSize = 12.sp)
-                                if (r.jBool("ghost")) Button(onClick = { act("ghost", id, d.jStr("rankTrack"), r.jInt("laneId")) }) { Text("👻 Correr contra su sombra") }
-                                else Text("Esta vuelta no tiene sombra (se hizo fuera de entrenamiento).", fontSize = 12.sp, color = Pit.Fog)
-                                if (!r.jBool("me") && d.jBool("on")) TextButton(onClick = { act("report", "player", r.jStr("pid")) }) { Text("⚑ Denunciar nombre inapropiado", fontSize = 12.sp, color = Pit.Fog) }
-                            }
-                        }
-                    }
-                }
-            } else item { Text("Elige un circuito y pulsa «Ver ranking». Tus vueltas se suben solas al mejorar tu marca con cada coche y carril; las de entrenamiento llevan su sombra.", fontSize = 12.sp, color = Pit.Fog) }
             val mine = d.jArr("mine")
             if (showMine && mine.isNotEmpty()) {
                 item { SectionTitle("Mis puestos") }
@@ -195,7 +228,8 @@ fun OnlineRoute() {
             item { SectionTitle("Carrera en directo") }
             val room = d.jGet("room")
             if (room == null) item {
-                SettingCard("Sala privada (2 a 4 jugadores)", if (spec) "Monomarca: todos con un ${d.jStr("activeCar").ifEmpty { "coche" }} de serie, sin mejoras. Solo cuentan los reglajes de cada uno y el pilotaje." else "Cada uno corre con su coche activo (${d.jStr("activeCar").ifEmpty { "ninguno" }}). Crea una sala en el circuito elegido arriba y pasa el código.") {
+                SettingCard("Sala privada (2 a 4 jugadores)", if (spec) "Monomarca: todos con un ${d.jStr("activeCar").ifEmpty { "coche" }} de serie, sin mejoras. Solo cuentan los reglajes de cada uno y el pilotaje." else "Cada uno corre con su coche activo (${d.jStr("activeCar").ifEmpty { "ninguno" }}). Elige circuito, crea la sala y pasa el código.") {
+                    OutlinedButton(onClick = { trackDlg = true }, Modifier.fillMaxWidth()) { Text("Circuito: " + trackName.ifEmpty { "elegir" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Monomarca (mismo coche para todos)", Modifier.weight(1f), fontSize = 14.sp)
                         Switch(checked = spec, onCheckedChange = { spec = it })
@@ -296,5 +330,19 @@ private fun HelmetDot(cols: List<String>, size: androidx.compose.ui.unit.Dp) {
     fun col(h: String?) = runCatching { Color(android.graphics.Color.parseColor(h ?: "#9AA8B8")) }.getOrDefault(Color(0xFF9AA8B8))
     Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(col(cols.getOrNull(0))), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().height(size / 4).background(col(cols.getOrNull(1))))
+    }
+}
+
+/** v6.10: cabecera con filtro desplegable. "" = todos. */
+@Composable
+private fun HeadFilter(label: String, opts: List<Pair<String, String>>, sel: String, onSel: (String) -> Unit) {
+    var exp by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(selected = sel != "", onClick = { exp = true },
+            label = { Text(label + ": " + (opts.firstOrNull { it.first == sel }?.second ?: "Todos") + " ▾", maxLines = 1, fontSize = 12.sp) })
+        DropdownMenu(expanded = exp, onDismissRequest = { exp = false }) {
+            DropdownMenuItem(text = { Text("Todos") }, onClick = { onSel(""); exp = false })
+            opts.forEach { (k, v) -> DropdownMenuItem(text = { Text(v) }, onClick = { onSel(k); exp = false }) }
+        }
     }
 }

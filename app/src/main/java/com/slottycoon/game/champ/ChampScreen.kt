@@ -107,7 +107,7 @@ fun ChampScreen(
                             Text(v.track.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             if (v.track.country.isNotEmpty()) Text("${v.track.country}, ${v.track.km} km reales", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                (if (v.rain) "🌧 Lluvia, 18 % menos agarre" else "☀️ Seco") + "   " + (if (v.night) "🌙 Noche" else if (v.dusk) "🌇 Atardecer" else "🌤 Mañana"),
+                                (v.forecast.ifEmpty { if (v.rain) "🌧 Lluvia" else "☀️ Seco" }) + (if (v.twoComp) "\n🛞 Dos compuestos de seco obligatorios (parada en boxes)" else "") + "\n" + (if (v.night) "🌙 Noche" else if (v.dusk) "🌇 Atardecer" else "🌤 Mañana"),
                                 fontSize = 13.sp, color = if (v.rain || v.night || v.dusk) Pit.Braid else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(

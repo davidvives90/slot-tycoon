@@ -89,6 +89,21 @@ function netRanking(track, lane, cls) {
     NET.rank = rows || []; NET.rankKey = k; NET.msg = ''; return rows;
   }));
 }
+// v6.10: todas las vueltas registradas (la tabla del ranking filtra en el móvil por circuito, clase, potencia y carril)
+function netAllLaps(force) {
+  if (NET.allBusy || (!force && NET.all && Date.now() - NET.allAt < 120000)) return;
+  NET.allBusy = true;
+  netTask('Cargando tiempos', netRpc('sr_laps_all', { p_track: null, p_limit: 1500 })).then(function (rows) { NET.all = Array.isArray(rows) ? rows : []; NET.allAt = Date.now(); NET.allBusy = false; }, function () { NET.allBusy = false; });
+}
+function allLapsData() {
+  var me = S.online && S.online.id, cnt = {};
+  return (Array.isArray(NET.all) ? NET.all : []).map(function (r) {
+    var c = CARS[r.car], g = r.track + '|' + r.lane; cnt[g] = (cnt[g] || 0) + 1;
+    return { lapId: r.lap_id, pid: r.player_id || '', me: r.player_id === me, name: r.name, trackId: r.track, track: trackName(r.track), laneId: r.lane, lane: LANE_NAMES[r.lane] || '',
+      car: c ? c.name : '?', clsId: r.cls, cls: CLASSES[r.cls] ? CLASSES[r.cls].name : r.cls, cv: c ? cvEff(c, r.up || {}) : 0, t: +r.lap_time, time: fmtT(+r.lap_time), pos: cnt[g],
+      ghost: !!r.has_ghost, setup: setupSummary(r.setup), up: upSummary(r.up) };
+  });
+}
 function netMine() {
   if (!netOn()) return Promise.resolve([]);
   return netTask('Cargando tus puestos', netRpc('sr_my_ranks', { p_id: S.online.id }).then(function (rows) { NET.mine = rows || []; NET.msg = ''; return rows; }));
@@ -231,7 +246,8 @@ function nativeOnline() {
       players: Object.keys(room.players).map(function (id) { var p = room.players[id]; return { name: p.name + (id === room.me.id ? ' (tú)' : ''), car: room.cfg && room.cfg.spec != null && CARS[room.cfg.spec] ? CARS[room.cfg.spec].name : CARS[p.car] ? CARS[p.car].name : '', lane: LANE_NAMES[p.lane] || '' }; }) } : null,
     activeCar: S.active != null && CARS[S.active] ? CARS[S.active].name : '', lanes: LANE_NAMES.slice(0, 4),
     canRename: !!S.online && !(S.online.renamed && Date.now() - S.online.renamed < 30 * 86400000), helmet: (pilot().helmet || ['#E3141B', '#ffffff']).slice(0, 2),
-    ev: nativeEvent()
+    ev: nativeEvent(),
+    all: (netAllLaps(false), allLapsData()), allLoaded: !!NET.all
   };
 }
 function nativeOnlineAction(a, x, y, z) {
@@ -239,6 +255,7 @@ function nativeOnlineAction(a, x, y, z) {
   if (a === 'setName') { netSetName(x); return ''; }
   if (a === 'upload') { netUpload(false); return ''; }
   if (a === 'restore') { netRestore(x).then(function (ok) { if (ok) { try { nativeGo('home'); } catch (e) { } } }); return ''; }
+  if (a === 'allLaps') { netAllLaps(true); return ''; }
   if (a === 'ranking') { netRanking(x, y === '' || y == null || +y < 0 ? null : +y, z || null); return ''; }
   if (a === 'mine') { netMine(); return ''; }
   if (a === 'ghost') { netRaceGhost(+x, y, +z).catch(function () { }); return ''; }

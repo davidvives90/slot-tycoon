@@ -157,6 +157,8 @@ data class ChampView(
     val money: Double = 0.0,
     val track: TrackView = TrackView(),
     val rain: Boolean = false,
+    val forecast: String = "",
+    val twoComp: Boolean = false,
     val night: Boolean = false,
     val dusk: Boolean = false,
     val laps: Int = 0,

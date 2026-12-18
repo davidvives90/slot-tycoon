@@ -60,6 +60,9 @@ function buildTrack(def) {
       if (o.bank) { g = 1.2; f = 'bank'; }
       if (o.mud) { g = 0.74; f = 'mud'; }
       if (o.merge) { w = u < 0.38 ? 1 - smooth01(u / 0.38) : u > 0.62 ? smooth01((u - 0.62) / 0.38) : 0; f = 'merge'; }
+      // v6.10: las curvas cerradas agarran más (R1 ×1,9; R2 ×1,3; R3 y R4 igual): antes el límite en una horquilla
+      // estaba en el 20-29 % de la punta y un 35-40 % de gatillo era imposible de trazar
+      if (k) g *= tightGrip(Math.abs(k));
       cz.push(z); gm.push(g); bank.push(o.bank ? 1 : 0); mw.push(w); feat.push(f);
       if (k === 0) { x += st * Math.cos(h); y += st * Math.sin(h); }
       else {
@@ -216,6 +219,8 @@ function rivalUpgrades(car, frac) {
   return up;
 }
 
+function tightGrip(k) { return 1 + 0.9 * Math.max(0, Math.min(1, (k - 1.6) / (1 / 0.3 - 1.6))); }
+
 // Perfil de velocidad de la IA para un carril
 function aiProfile(L, st, skill) {
   var n = L.n, p = new Float32Array(n);
@@ -251,13 +256,15 @@ function makeRacer(opts) {
 }
 
 // Agarre en este momento: neumático gastado en carrera y daños lo bajan
-function racerGrip(r) { return r.st.grip * (r.tyreM || 1) * (1 - 0.14 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg) * (typeof R !== 'undefined' && R && (R.oil || R.rainStart != null) ? eventGrip(r) : 1); }
+// v6.10: el desgaste pesa más (hasta −22 %) y la pista mojada depende del neumático montado (wxGrip, weather.js)
+function racerGrip(r) { return r.st.grip * (r.tyreM || 1) * (1 - 0.22 * Math.min(1, r.wearAdd)) * (1 - 0.12 * r.dmg) * (typeof R !== 'undefined' && R && R.oil ? eventGrip(r) : 1) * (r.wxTyres && typeof R !== 'undefined' && R && R.wx ? wxGrip(r) : 1); }
 // v6.5: compuestos de neumático. g = agarre con el neumático nuevo; d = pérdida por vuelta; desde la vuelta c cae k más por vuelta.
 // Con estos números el blando gana en carreras cortas (≤6 vueltas), el medio en las medias (7-14) y el duro en las largas (15+).
 var TYRE_C = {
-  B: { g: 1.03, d: 0.009, c: 3, k: 0.013, w: 1.7, n: 'Blando' },
-  M: { g: 1.0, d: 0.0018, c: 8, k: 0.007, w: 1, n: 'Medio' },
-  D: { g: 0.981, d: 0.0004, c: 22, k: 0.003, w: 0.55, n: 'Duro' },
+  // v6.10: degradación un 40 % mayor para que se note según avanza la carrera
+  B: { g: 1.03, d: 0.0126, c: 3, k: 0.018, w: 1.7, n: 'Blando' },
+  M: { g: 1.0, d: 0.0025, c: 8, k: 0.0098, w: 1, n: 'Medio' },
+  D: { g: 0.981, d: 0.0006, c: 22, k: 0.0042, w: 0.55, n: 'Duro' },
   Q: { g: 1.06, d: 0.03, c: 1, k: 0.035, w: 2.5, n: 'Clasificación' }
 };
 function tyreDegF(c, laps) { var t = TYRE_C[c] || TYRE_C.M; return Math.max(0.7, t.g - t.d * laps - t.k * Math.max(0, laps - t.c)); }
@@ -307,7 +314,7 @@ function stepRacer(r, track, dt, t, rnd) {
     if (r.mistakeT > 0) { r.mistakeT -= dt; tgt *= r.mistake; }
     else if (rnd() < dt * (1 - r.skill) * 0.9 * (r.mistakeMul || 1) * (r.pressure ? 1.8 : 1) && Math.abs(L.k[(pi + 40) % n]) > 0.1) { r.mistake = 1.04 + rnd() * 0.09; r.mistakeT = 0.6; }
     // estrategia de boxes
-    if ((r.fuelOn || r.repairable) && !r.finished) {
+    if ((r.fuelOn || r.repairable || r.pitPlan) && !r.finished) {
       var left = r.raceLaps - r.lap - r.s / L.len;
       if (!r.pitPlan && r.fuelOn && r.fuel < left * 1.02 && r.fuel < 1.4 && left > 0.3) r.pitPlan = true;
       if (!r.pitPlan && r.repairable && (r.dmg > 0.3 || r.wearAdd > 0.45) && left > 2.5) r.pitPlan = true;
@@ -339,7 +346,7 @@ function stepRacer(r, track, dt, t, rnd) {
   var target = thr * st.vmax * dmgP;
   var massF = r.fuelOn ? 1 + Math.max(0, r.fuel) * 0.018 : 1; // el depósito lleno pesa
   if (r.airT > 0) { r.airT -= dt; thr = 0; target = r.v; } // en el aire: las ruedas no empujan
-  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) : st.kBrake / Math.sqrt(massF) * (target - r.v) - 0.15;
+  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) : st.kBrake * (r.brakeMul || 1) / Math.sqrt(massF) * (target - r.v) - 0.15; // v6.10: freno del mando
   // pendientes del puente: cuesta arriba frena, cuesta abajo empuja
   var i1 = (r.idx + 1) % L.n; a -= 2.4 * (L.z[i1] - L.z[r.idx]) / SIM_DS;
   if (target > r.v && r.v < 0.25) a = Math.max(a, st.kAcc * 0.6 * thr); // arranque
@@ -380,7 +387,7 @@ function stepRacer(r, track, dt, t, rnd) {
   r.slide += r.slideW * dt;
   var abs = Math.abs(r.slide);
   // neumático: se gasta al rodar y mucho más cuanto más derrapas (y si va tocado, roza)
-  r.wearAdd += ds / L.len * 0.012 * r.tyreF * (0.8 + 7 * Math.min(0.4, abs) + 0.6 * r.dmg);
+  r.wearAdd += ds / L.len * 0.012 * r.tyreF * (0.8 + 11 * Math.min(0.45, abs) + 0.6 * r.dmg); // v6.10: a más derrape, más desgaste
   if (abs > 0.015) r.v *= 1 - Math.min(0.5, (0.08 + abs * 0.75 + Math.max(0, ex) * 0.45) * dt);
   var ev = null;
   if (abs > st.slideMax * (r.tapAid ? 1.15 : 1)) { // con el pulsador, un 15 % más de margen antes de salirse
@@ -403,7 +410,7 @@ function stepRacer(r, track, dt, t, rnd) {
     var pf = r.pitF || 1; // mecánicos: boxes más rápidos
     if (r.fuelOn) r.fuel = Math.min(r.tank, r.fuel + 2.2 * pf * dt);
     if (r.repairable) { r.dmg = Math.max(0, r.dmg - 0.22 * pf * dt); r.wearAdd = Math.max(0, r.wearAdd - 0.35 * pf * dt); }
-    if (needTyre) { r.tyreT = (r.tyreT || 0) + dt * pf; if (r.tyreT > 1.4) { r.tyreType = r.tyreWant; r.tyreWant = null; r.tyreT = 0; r.wearAdd = 0; r.tyreLaps = 0; r.tyreM = 1; } }
+    if (needTyre) { r.tyreT = (r.tyreT || 0) + dt * pf; if (r.tyreT > 1.4) { if (r.wxTyres) wxSwapTyre(r, r.tyreWant); r.tyreType = r.tyreWant; r.tyreWant = null; r.tyreT = 0; r.wearAdd = 0; r.tyreLaps = 0; r.tyreM = 1; } }
     if (needSwap) { r.swapT = (r.swapT || 0) + dt; if (r.swapT > 2.2) { r.swapWant = false; r.swapT = 0; r.swapDone = true; } }
   } else if (r.v > 0.1) r.pitting = false;
   if (lapped) ev = ev || 'lap';

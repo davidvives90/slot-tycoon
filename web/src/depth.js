@@ -3,7 +3,8 @@ var FORMATS = {
   normal: { label: '', desc: '' },
   sprint: { label: 'Sprint', desc: 'Carrera corta: algo más de media distancia, mitad de puntos y 60 % del premio.' },
   reverse: { label: 'Parrilla invertida', desc: 'Sin clasificación: la general al revés decide la salida. El líder sale el último.' },
-  double: { label: 'Doble puntuación', desc: 'Última carrera: los puntos valen el doble.' }
+  double: { label: 'Doble puntuación', desc: 'Última carrera: los puntos valen el doble.' },
+  two: { label: 'Dos compuestos', desc: 'Obligatorio usar dos compuestos de seco distintos (blando, medio o duro): hay que parar en boxes. Si no, +20 s. Si llueve, no se aplica.' }
 };
 function ensureDepth(cur) {
   if (!cur || cur.fmt) return;
@@ -11,6 +12,7 @@ function ensureDepth(cur) {
   if (!c.quick && !c.timed && n >= 3) {
     f[n - 1] = 'double';
     if (n >= 4) f[1 + Math.floor(Math.random() * (n - 2))] = 'reverse';
+    if (n >= 4 && c.laps >= 8) { var cd2 = []; for (var j = 1; j < n - 1; j++) if (f[j] === 'normal') cd2.push(j); if (cd2.length) f[cd2[Math.floor(Math.random() * cd2.length)]] = 'two'; } // v6.10
     if (n >= 5) { var cand = []; for (var i = 1; i < n - 1; i++) if (f[i] === 'normal') cand.push(i); if (cand.length) f[cand[Math.floor(Math.random() * cand.length)]] = 'sprint'; }
   }
   cur.fmt = f; cur.news = cur.news || []; cur.mods = null; cur.event = null; cur.evRace = -1;

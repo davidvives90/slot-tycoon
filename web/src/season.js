@@ -167,7 +167,7 @@ function raceEventsInit() {
   R.evs = [];
   var rnd = Math.random;
   if (R.laps >= 5 && rnd() < 0.3) R.evs.push({ t: 'oil', at: 1 + Math.floor(rnd() * (R.laps - 3)), dur: 2 });
-  if (!R.rain && R.laps >= 6 && rnd() < 0.12) R.evs.push({ t: 'rain', at: Math.floor(R.laps * (0.35 + rnd() * 0.25)) });
+  // v6.10: la lluvia ya no es una sorpresa: va en la previsión de la carrera (weather.js)
 }
 function raceEventsLap(lead) {
   if (!R.evs) return;

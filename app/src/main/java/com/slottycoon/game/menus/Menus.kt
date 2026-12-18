@@ -44,8 +44,10 @@ fun SettingsRoute() {
     GameScreenScaffold("Ajustes", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // v6.10: mandos de slot (resistencia y electrónicos regulables)
+            item { MandosCard(snackbar) }
             item {
-                SettingCard("Respuesta del gatillo", "Progresiva da más control a poca tensión; agresiva entrega potencia antes.") {
+                SettingCard("Respuesta del gatillo", "Solo con el mando de caja. Progresiva da más control a poca tensión; agresiva entrega potencia antes.") {
                     ChoiceChips(listOf("lin" to "Lineal", "prog" to "Progresiva", "agr" to "Agresiva"), d.jStr("trig")) { set("trig", it) }
                 }
             }
@@ -553,4 +555,57 @@ private fun ColorDot(hex: String, on: Boolean, onPick: () -> Unit) {
         Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(if (on) Pit.Ink else Color(0xFFD3DDE8)).clickable(onClick = onPick).padding(3.dp),
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(50)).background(parseHex(hex))) }
+}
+
+/** v6.10: elegir, comprar y regular el mando. */
+@Composable
+private fun MandosCard(snackbar: SnackbarHostState) {
+    val engine = rememberEngine()
+    val scope = rememberCoroutineScope()
+    val rpc = rememberRpc { call("mandos") }
+    val d = rpc.data ?: return
+    fun act(a: String, id: String, k: String = "", v: Double = 0.0) {
+        scope.launch { val m = engine.call("mandoAction", a, id, k, v)?.toString().orEmpty().trim('"'); rpc.reload(); if (m.isNotEmpty() && m != "null") snackbar.showSnackbar(m) }
+    }
+    val set = d.jGet("set")
+    SettingCard("Mando", "Cambia cómo entra la potencia y cómo frena el coche. Menos ohmios: la potencia entra antes. Más ohmios: más control con poco gatillo. Los electrónicos se regulan.") {
+        d.jArr("list").forEach { m ->
+            val on = m.jBool("on"); val owned = m.jBool("owned")
+            PitCard(Modifier.fillMaxWidth(), accent = if (on) Pit.Red else Color(0xFFD3DDE8), accentWidth = if (on) 2.dp else 1.dp) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(m.jStr("name"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(m.jStr("type"), fontSize = 11.sp, color = Pit.Fog)
+                        }
+                        when {
+                            on -> Text("En uso", color = Color(0xFF12A150), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            owned -> OutlinedButton(onClick = { act("use", m.jStr("id")) }) { Text("Usar") }
+                            else -> Button(onClick = { act("buy", m.jStr("id")) }) { Text(formatMoney(m.jDbl("price"))) }
+                        }
+                    }
+                    Text(m.jStr("desc"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (on && set != null) {
+                        val adj = m.jArr("adj").map { it.jText }
+                        if ("sens" in adj) MandoSlider("Sensibilidad", "Suave", "Agresivo", set.jDbl("sens").toFloat(), 0.5f..1.8f, invert = true) { act("set", m.jStr("id"), "sens", it.toDouble()) }
+                        if ("brake" in adj) MandoSlider("Freno", "Flojo", "Fuerte", set.jDbl("brake").toFloat(), 0.6f..1.2f) { act("set", m.jStr("id"), "brake", it.toDouble()) }
+                        if ("choke" in adj) MandoSlider("Choke (potencia máxima)", "70 %", "100 %", set.jDbl("choke").toFloat(), 0.7f..1f) { act("set", m.jStr("id"), "choke", it.toDouble()) }
+                        if ("anti" in adj) MandoSlider("Antipatinaje", "Nada", "Máximo", set.jDbl("anti").toFloat(), 0f..1f) { act("set", m.jStr("id"), "anti", it.toDouble()) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MandoSlider(label: String, lo: String, hi: String, value: Float, range: ClosedFloatingPointRange<Float>, invert: Boolean = false, onDone: (Float) -> Unit) {
+    // con «invert», a la derecha del todo está el valor más bajo (exponente bajo = potencia antes = más agresivo)
+    var v by remember(value) { mutableFloatStateOf(if (invert) range.start + range.endInclusive - value else value) }
+    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(lo, fontSize = 10.sp, color = Pit.Fog)
+        Slider(v, { v = it }, Modifier.weight(1f).padding(horizontal = 6.dp), valueRange = range, onValueChangeFinished = { onDone(if (invert) range.start + range.endInclusive - v else v) })
+        Text(hi, fontSize = 10.sp, color = Pit.Fog)
+    }
 }

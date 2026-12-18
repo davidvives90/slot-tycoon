@@ -345,8 +345,10 @@ fun SetupRoute() {
             item { StepCard("Altura del imán", "Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán." + estOf("mag"), "Alto", "Bajo", su.jInt("mag")) { set("mag", it) } }
             item { StepCard("Relación piñón / corona", "Corta: sale disparado de las curvas. Larga: más punta en las rectas." + estOf("gear"), "Corta", "Larga", su.jInt("gear")) { set("gear", it) } }
             item {
-                SettingCard("Compuesto de neumático", "Blando: +3 % de agarre, pero cae rápido a partir de la 4.ª vuelta (ideal hasta 6 vueltas). Medio: aguanta hasta unas 14 vueltas. Duro: −2 % de agarre, casi no se degrada (carreras de 15 vueltas o más)." + estOf("tyre")) {
-                    ChoiceChips(listOf("B" to "Blando", "M" to "Medio", "D" to "Duro"), su.jStr("tyre")) { set("tyre", it) }
+                // v6.10: tipos de neumático (slicks, rayado y tacos) y previsión de la carrera
+                val fc = d.jStr("forecast")
+                SettingCard("Neumático de salida", (if (fc.isNotEmpty()) "Previsión: $fc\n\n" else "") + "Slicks: blando (+3 % de agarre, se gasta antes), medio y duro (−2 %, casi no se gasta). Rayado: para pista húmeda, un 5 % peor en seco. Tacos: para mucha lluvia, barro o nieve; en seco es lento y se destroza. Con lluvia, los slicks pierden hasta un 30 %. En carreras de 4 vueltas o más puedes cambiar de neumático en BOXES." + estOf("tyre")) {
+                    ChoiceChips(listOf("B" to "🔴 Blando", "M" to "🟡 Medio", "D" to "⚪ Duro", "I" to "🟢 Rayado", "W" to "🔵 Tacos"), su.jStr("tyre")) { set("tyre", it) }
                 }
             }
             if (d.jBool("hp")) item {
