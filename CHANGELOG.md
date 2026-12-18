@@ -2,6 +2,28 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.14.0
+
+### Rally de tramos (tierra)
+- 5 tramos nuevos de tierra, de salida a meta (unos 50-60 s): Pinar, El Cortal, Sierra, La Rambla y Volcán. Mucho más curvados, con curvas largas y horquillas.
+- La pista es de tierra de verdad: sin bordes de plástico ni pianos, con roderas y un solo carril.
+- En tierra se derrapa mucho más: la cola se abre antes y con más ángulo, y hay más margen antes de salirse.
+- Los neumáticos de rally agarran más en tierra que los de circuito.
+- Crono contra crono: los rivales corren el tramo a la vez pero no se ven. Cada ~10 s hay un parcial con tu puesto y la diferencia con el mejor.
+- Campeonatos nuevos: Rally de Tierra Novel, Nacional de Tramos y Raid por Tramos.
+
+### Dragster
+- Rectas de 1/8 de milla, 1/4 de milla y media milla, con meta al final de la recta.
+- Árbol de luces ámbar → verde. Cuenta tu tiempo de reacción y, si sales antes, luz roja.
+- Si aprietas a fondo con el coche parado, las ruedas patinan: hay que dosificar la salida.
+- Al acabar ves el ET, la velocidad en meta y la reacción.
+- Campeonatos nuevos: Drag de Calle, Drag GT y Top Fuel Scalextric.
+
+### Elegir disciplina
+- En Entrenar y en Campeonatos eliges Circuito, Rally o Dragster.
+- Los tramos y el dragster no tienen clasificación: se va directo a la carrera.
+- En entrenamiento, al acabar el tramo o la pasada vuelves a la salida para repetir, y se guardan tus récords.
+
 ## 6.13.0
 
 ### Online

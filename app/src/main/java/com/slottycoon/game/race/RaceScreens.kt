@@ -107,6 +107,11 @@ fun PracticeRoute() {
             req = buildJsonObject { put("tid", t); put("lane", l); put("nm", n); put("rain", r); put("tod", ni) }
         }
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // v6.14: disciplina (circuito, tramo de rally o dragster)
+            item {
+                ChoiceChips(listOf("circuito" to tr("🏁 Circuito"), "rally" to tr("🏔 Rally"), "drag" to tr("🚦 Dragster")), d.jStr("disc").ifEmpty { "circuito" }) { req = buildJsonObject { put("disc", it); put("rain", rain); put("tod", tod) } }
+            }
+            if (d.jStr("discHelp").isNotEmpty()) item { Text(d.jStr("discHelp"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item { TrackCard(d.jGet("track"), d.jStr("record")) { picking = true } }
             item {
                 PitCard(Modifier.fillMaxWidth()) {

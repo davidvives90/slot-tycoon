@@ -215,9 +215,9 @@ function nativeChampInfo(c, custom) {
 }
 function nativeChamps() {
   var cur = S.current && champById(S.current.champ);
-  var CUPS = [[null, 'Temporada oficial'], ['club', 'Modo Club · mangas por carriles'], ['end', 'Resistencia · 24 horas con relevos'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
+  var CUPS = [['stage', '🏔 Rally de tramos (tierra)'], ['drag', '🏁 Dragster'], [null, 'Temporada oficial'], ['club', 'Modo Club · mangas por carriles'], ['end', 'Resistencia · 24 horas con relevos'], ['vel', 'Copas de velocidad'], ['ral', 'Copas de rally'], ['tec', 'Copas técnicas'], ['real', 'Circuitos del mundo']];
   var sections = [{ title: 'Mis campeonatos', custom: true, champs: S.customs.map(function (c) { return nativeChampInfo(c, true); }) }];
-  CUPS.forEach(function (cp) { var list = CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }); sections.push({ title: cp[1], custom: false, sub: sectionNext(list), champs: list.map(function (c) { return nativeChampInfo(c, false); }) }); });
+  CUPS.forEach(function (cp) { var list = CHAMPS.filter(function (c) { return (c.cup || null) === cp[0] && !c.hidden; }); sections.push({ title: cp[1], custom: false, disc: cp[0] === 'stage' ? 'rally' : cp[0] === 'drag' ? 'drag' : '', sub: sectionNext(list), champs: list.map(function (c) { return nativeChampInfo(c, false); }) }); });
   // calendario de la temporada, arriba del todo
   var P = planInfo(), pc = planEnsure().events.filter(function (e) { return e.t === 'champ'; }).map(function (e) { var ch = champById(e.id); if (!ch) return null; var inf = nativeChampInfo(ch, false), dn = S.plan.done[e.id]; if (dn) inf.badges = ['✓ ' + dn.pos + 'º · +' + dn.pts + ' pts'].concat(inf.badges); return inf; }).filter(Boolean);
   var wk = P.events.filter(function (e) { return e.type === 'weekly'; })[0];
@@ -272,6 +272,7 @@ function nativeChamp() {
   ensureDepth(cur); rollEvent(cur);
   if (roundFmt(cur) === 'reverse' && !cur.quali) reverseGrid(cur);
   if (!cur.quali && champById(cur.champ).club) clubGrid(cur);
+  if (!cur.quali && champDisc(champById(cur.champ)) !== 'circuito') discQuali(champById(cur.champ)); // v6.14: sin clasificación
   var c = champById(cur.champ), tid = c.tracks[cur.race], tr = getTrack(tid), car = CARS[cur.car], o = S.owned[cur.car], q = cur.quali, cd = (cur.cond || [])[cur.race] || {};
   var notes = [];
   if (c.noMag) notes.push('Sin imán: el coche se cruza mucho más en las curvas.');
@@ -284,7 +285,7 @@ function nativeChamp() {
     banter: cur.rivals.length ? (function () { var d = document.createElement('div'); d.innerHTML = banter(cur); return { who: d.querySelector('.meta').textContent, line: d.querySelector('.qt').textContent }; })() : null,
     sponsor: sp ? { name: sp.name, color: sp.color, goal: nativeStrip(GOALS[sp.goal]), bonus: sp.bonus || 0 } : null,
     car: { id: cur.car, name: car.name, bars: (function () { var b = statBars(playerStats(cur.car, tid, c.noMag)); return [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)]; })(), tyre: o.wear.tyre || 0, braid: o.wear.braid || 0 },
-    quali: q ? { done: true, pos: q.order.indexOf(0) + 1, text: c.digital ? 'Sales en la fila ' + (Math.floor(q.order.indexOf(0) / 2) + 1) : 'Carril ' + LANE_NAMES[q.lanes[0]], laneColor: c.digital ? '' : LANE_COLORS[q.lanes[0]] }
+    quali: q ? { done: true, pos: q.order.indexOf(0) + 1, text: tr.stage ? 'Tramo: crono contra crono, sin parrilla' : c.digital ? 'Sales en la fila ' + (Math.floor(q.order.indexOf(0) / 2) + 1) : 'Carril ' + LANE_NAMES[q.lanes[0]], laneColor: c.digital ? '' : LANE_COLORS[q.lanes[0]] }
       : { done: false, pos: 0, text: c.digital ? '2 vueltas en solitario. El orden decide la parrilla, dos coches por fila. La pole suma 1 punto.' : '2 vueltas en solitario por el carril azul. Quien clasifica antes elige carril antes. La pole suma 1 punto.', laneColor: '' },
     standings: nativeStandings(cur),
     team: c.quick ? '' : nativeStrip(teamStandings(cur)),
@@ -328,7 +329,7 @@ nativeChampAction = function (a, id) {
   // v6.13: tras una carrera online, «Siguiente» vuelve a la sala
   if (a === 'next' && NATIVE_ARG.result && NATIVE_ARG.result.online) { NATIVE_ARG.result = null; show('online'); return true; }
   var cur = S.current;
-  if (a === 'quali') { if (!cur) return false; audioInit(); startSession('quali'); return true; }
+  if (a === 'quali') { if (!cur) return false; if (champDisc(champById(cur.champ)) !== 'circuito') { finishQuali(0); return true; } audioInit(); startSession('quali'); return true; }
   if (a === 'skip') { if (!cur) return false; finishQuali(0); return true; }
   if (a === 'race' && cur && !cur.quali && champById(cur.champ).club) clubGrid(cur);
   if (a === 'race') { if (!cur || !cur.quali || cur.event) return false; audioInit(); startSession('race'); return true; }
@@ -377,7 +378,7 @@ var NATIVE_API = {
     return false;
   },
   tracks: function (filter) {
-    var groups = trackGroups().map(function (g) { return { title: g[0], tracks: TRACKS.filter(g[1]).filter(function (t) { return !filter || (filter === 'analog' ? !t.digital : t.digital); }).map(trackBrief) }; });
+    var groups = trackGroups().map(function (g) { return { title: g[0], tracks: (g[2] || TRACKS).filter(g[1]).filter(function (t) { return !filter || (filter === 'analog' ? !t.digital : t.digital); }).map(trackBrief) }; });
     return groups.filter(function (g) { return g.tracks.length; });
   },
   trackFav: function (id) { S.favT = S.favT || {}; if (S.favT[id]) delete S.favT[id]; else S.favT[id] = 1; save(); return true; },
@@ -385,19 +386,22 @@ var NATIVE_API = {
   practice: function (o) {
     if (S.active == null) return { car: null };
     o = o || {}; var tid = o.tid || SCREENS.practice.tid || TRACKS[0].id, dig = getTrack(tid).digital, lane = o.lane != null ? o.lane : (SCREENS.practice.lane || 1);
+    if (o.disc) tid = o.disc === 'rally' ? 'st_pinar' : o.disc === 'drag' ? 'dr_cuarto' : TRACKS[0].id; // v6.14: elegir disciplina
+    var stg = getTrack(tid).stage; if (stg) lane = 1; // el tramo tiene un solo carril
     if (dig && lane > 1) lane = 0;
     var nm = !!o.nm, gh = S.ghosts[tid + '_' + lane + (nm ? '_nm' : '')] || S.ghosts[tid + '_' + lane];
     SCREENS.practice.tid = tid; SCREENS.practice.lane = lane; SCREENS.practice.nm = nm;
     if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.tod) { SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; }
     return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, tod: SCREENS.practice.night ? 'night' : SCREENS.practice.dusk ? 'dusk' : 'day', track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
       ghost: gh ? { t: fmtT(gh.t), car: CARS[gh.car] ? CARS[gh.car].name : '', imported: !!gh.imported } : null,
-      lanes: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }),
-      laneRecs: (dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { var r = ((S.laneRec || {})[tid] || {})[l + (nm ? '_nm' : '')]; return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l], t: r ? fmtT(r.t) : '', avg: r ? r.avg : 0, top: r ? r.top || 0 : 0, car: r && CARS[r.car] ? CARS[r.car].name : '' }; }),
+      disc: discOf(trackDef(tid)), discHelp: stg ? 'Tramo de tierra de salida a meta (unos 50-60 s). Derrapa mucho más: entra suave y abre gas a la salida.' : getTrack(tid).drag ? 'Sal al verde (cuenta tu reacción) y dosifica el gatillo: a fondo parado, patina. Gana quien llega antes a la meta.' : '',
+      lanes: (stg ? [1] : dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }),
+      laneRecs: (stg ? [1] : dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { var r = ((S.laneRec || {})[tid] || {})[l + (nm ? '_nm' : '')]; return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l], t: r ? fmtT(r.t) : '', avg: r ? r.avg : 0, top: r ? r.top || 0 : 0, car: r && CARS[r.car] ? CARS[r.car].name : '' }; }),
       trap: (S.trapRec || {})[tid] || 0 };
   },
   practiceAction: function (a, o) {
     o = o || {};
-    if (a === 'start') { SCREENS.practice.rain = !!o.rain; SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; audioInit(); startSession('practice', { tid: o.tid, lane: o.lane, noMag: !!o.nm, rain: !!o.rain, night: o.tod === 'night', dusk: o.tod === 'dusk' }); return true; }
+    if (a === 'start') { SCREENS.practice.rain = !!o.rain; SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; audioInit(); startSession('practice', { tid: o.tid, lane: getTrack(o.tid).stage ? 1 : o.lane, noMag: !!o.nm, rain: !!o.rain, night: o.tod === 'night', dusk: o.tod === 'dusk' }); return true; }
     if (a === 'delGhost') { delete S.ghosts[o.tid + '_' + o.lane]; delete S.ghosts[o.tid + '_' + o.lane + '_nm']; save(); return true; }
     if (a === 'share') return ghostCode(o.tid, o.lane, !!o.nm) || '';
     if (a === 'import') { var r = importGhost(o.code || ''); return r ? { tid: r.tid, lane: r.lane, nm: !!r.nm, t: fmtT(r.t / 1000) } : null; }

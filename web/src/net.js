@@ -416,7 +416,7 @@ function weekEvent(off) {
   var cls = CLASS_ORDER[Math.floor(r() * CLASS_ORDER.length)];
   var cars = CARS.map(function (c, i) { return i; }).filter(function (i) { return CARS[i].cls === cls; });
   var car = cars[Math.floor(r() * cars.length)];
-  var pool = []; CHAMPS.forEach(function (c) { if (c.cls === cls && !c.hidden) c.tracks.forEach(function (t) { if (pool.indexOf(t) < 0 && !getTrack(t).digital) pool.push(t); }); });
+  var pool = []; CHAMPS.forEach(function (c) { if (c.cls === cls && !c.hidden) c.tracks.forEach(function (t) { if (pool.indexOf(t) < 0 && !getTrack(t).digital && !getTrack(t).stage && !getTrack(t).drag) pool.push(t); }); });
   if (!pool.length) pool = TRACKS.filter(function (t) { return !t.user && !t.digital; }).map(function (t) { return t.id; });
   var tid = pool[Math.floor(r() * pool.length)], lane = Math.floor(r() * 4), rain = r() < 0.2, tod = ['day', 'day', 'dusk', 'night'][Math.floor(r() * 4)];
   // fin: el domingo a medianoche (UTC)

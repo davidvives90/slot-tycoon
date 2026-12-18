@@ -1,5 +1,7 @@
 package com.slottycoon.game.champs
 
+import androidx.compose.runtime.setValue
+import com.slottycoon.game.ui.ChoiceChips
 import com.slottycoon.game.ui.tr
 
 import androidx.compose.foundation.background
@@ -62,6 +64,7 @@ fun ChampsRoute(vm: ChampsViewModel = viewModel()) {
 fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
     val snackbar = remember { SnackbarHostState() }
     val data = ui.data
+    var disc by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     GameScreenScaffold(tr("Campeonatos"), data?.money ?: 0.0, snackbar, actions::onBack) { mod ->
         if (data == null) return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -80,7 +83,13 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
                 OutlinedButton(onClick = actions::onFind, modifier = Modifier.fillMaxWidth()) { Text(tr("🔍 Buscar campeonatos (oficiales y de la comunidad)")) }
             }
             if (data.season > 1) item(key = "season") { Text(tr("Temporada ${data.season}: premios más altos y rivales más rápidos."), color = Pit.Gold, fontSize = 13.sp) }
-            data.sections.forEach { sec ->
+            // v6.14: circuito, rally de tramos o dragster
+            item(key = "disc") {
+                ChoiceChips(listOf("" to tr("🏁 Circuito"), "rally" to tr("🏔 Rally"), "drag" to tr("🚦 Dragster")), disc) { disc = it }
+            }
+            if (disc == "rally") item(key = "dh") { Text(tr("Tramos de tierra de salida a meta, crono contra crono: los rivales corren a la vez pero no se ven. Cada 10 s, un parcial con tu puesto."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (disc == "drag") item(key = "dh") { Text(tr("Aceleración en recta con árbol de luces: cuenta tu reacción al verde y dosificar el gatillo para no patinar."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            data.sections.filter { it.disc == disc }.forEach { sec ->
                 val open = sec.plan || sec.title in ui.expanded
                 item(key = "h_" + sec.title) {
                     Row(Modifier.fillMaxWidth().clickable { actions.onToggleSection(sec.title) }, verticalAlignment = Alignment.CenterVertically) {

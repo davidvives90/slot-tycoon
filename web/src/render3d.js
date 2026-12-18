@@ -167,6 +167,14 @@ function tex3D() {
     var rw = seeded(3); for (var q = 0; q < 40; q++) { g2.strokeStyle = 'rgba(40,22,8,' + (0.15 + rw() * 0.3).toFixed(2) + ')'; g2.lineWidth = 0.6 + rw() * 1.6; g2.beginPath(); var y = rw() * h; g2.moveTo(0, y); g2.bezierCurveTo(w * 0.3, y + (rw() - 0.5) * 14, w * 0.6, y + (rw() - 0.5) * 14, w, y + (rw() - 0.5) * 6); g2.stroke(); }
     for (q = 0; q < 3; q++) { var kx2 = rw() * w, ky2 = rw() * h; g2.strokeStyle = 'rgba(50,28,10,0.5)'; for (var e = 1; e < 6; e++) { g2.beginPath(); g2.ellipse(kx2, ky2, e * 4, e * 1.6, 0, 0, 7); g2.stroke(); } }
   }, true);
+  // v6.14: tierra de los tramos de rally: arena, piedras, roderas compactadas y charcos secos
+  c = mkCanvas(1024, 1024); hc = mkCanvas(1024, 1024); g = c.getContext('2d'); hgt = hc.getContext('2d'); r = seeded(31);
+  g.fillStyle = '#8a6a48'; g.fillRect(0, 0, 1024, 1024); hgt.fillStyle = '#808080'; hgt.fillRect(0, 0, 1024, 1024);
+  blotches(g, 1024, 1024, r, 90, ['rgba(60,40,20,0.16)', 'rgba(200,170,120,0.12)', 'rgba(110,80,50,0.18)'], 30, 140);
+  [[382, 70], [642, 70]].forEach(function (rd) { var gr = g.createLinearGradient(0, rd[0] - rd[1] / 2, 0, rd[0] + rd[1] / 2); gr.addColorStop(0, 'rgba(70,48,28,0)'); gr.addColorStop(0.5, 'rgba(70,48,28,0.45)'); gr.addColorStop(1, 'rgba(70,48,28,0)'); g.fillStyle = gr; g.fillRect(0, rd[0] - rd[1] / 2, 1024, rd[1]); hgt.fillStyle = 'rgba(40,40,40,0.5)'; hgt.fillRect(0, rd[0] - rd[1] / 4, 1024, rd[1] / 2); });
+  var dirtCols = ['#5e4630', '#9c8060', '#b39a78', '#6f5a44', '#c8b496', '#4a3a2a'];
+  for (i = 0; i < 26000; i++) { var dx = r() * 1024, dy = r() * 1024, dsz = 1 + r() * r() * 4.5, dc = (r() * dirtCols.length) | 0; g.fillStyle = dirtCols[dc]; g.fillRect(dx, dy, dsz, dsz * (0.6 + r() * 0.8)); var dh = 110 + ((r() * 120) | 0); hgt.fillStyle = 'rgb(' + dh + ',' + dh + ',' + dh + ')'; hgt.fillRect(dx, dy, dsz, dsz); }
+  T.dirt = texOf(c, true); T.dirtN = normalTex(hc, 3);
   T.checker = canvasTex(64, 16, function (g2) { for (var q = 0; q < 16; q++) for (var j = 0; j < 4; j++) { g2.fillStyle = (q + j) % 2 ? '#111' : '#f4f4f4'; g2.fillRect(q * 4, j * 4, 4, 4); } });
   T.checker.magFilter = THREE.NearestFilter;
   // --- vallas publicitarias (marcas inventadas)
@@ -1197,11 +1205,12 @@ function setup3D(track, W, H, dpr, opts) {
   // v6.10: en las curvas peraltadas la base de plástico de ancho completo quedaba por encima del asfalto inclinado
   // (se veía la curva gris clara). Ahí solo se ponen los dos bordes; el asfalto cubre el centro.
   var noBank = function (i) { return !track.bank[i]; }, isBank = function (i) { var n = track.n; return !!(track.bank[i] || track.bank[(i + 2) % n] || track.bank[(i - 2 + n) % n]); };
-  scene.add(mesh3(trackRibbon(track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 2, 0.003, noBank, 1), plastic, true, true));
-  [1, -1].forEach(function (sd) { scene.add(mesh3(trackRibbon(track, sd * (TRACK_HALF + 0.035), sd * (TRACK_HALF - 0.006), 2, 0.003, isBank, 1), plastic, true, true)); });
-  [1, -1].forEach(function (sd) { var wgeo = wallRibbon(track, sd * (TRACK_HALF + 0.035), -0.004, 0.003, 2); var wm = mesh3(wgeo, new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: 0.6, side: THREE.DoubleSide }), true); scene.add(wm); });
-  var asphalt = macroPatch(new THREE.MeshStandardMaterial({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: opts.rain ? 0.3 : 0.86, metalness: opts.rain ? 0.15 : 0, color: opts.rain ? '#9aa0aa' : '#ffffff' }), T.macroAsph, 0.6, 0.7);
-  scene.add(mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 2, 0.0035, null, 0.5), asphalt, false, true));
+  var dirt = !!track.dirt;
+  if (!dirt) scene.add(mesh3(trackRibbon(track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 2, 0.003, noBank, 1), plastic, true, true));
+  if (!dirt) [1, -1].forEach(function (sd) { scene.add(mesh3(trackRibbon(track, sd * (TRACK_HALF + 0.035), sd * (TRACK_HALF - 0.006), 2, 0.003, isBank, 1), plastic, true, true)); });
+  if (!dirt) [1, -1].forEach(function (sd) { var wgeo = wallRibbon(track, sd * (TRACK_HALF + 0.035), -0.004, 0.003, 2); var wm = mesh3(wgeo, new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: 0.6, side: THREE.DoubleSide }), true); scene.add(wm); });
+  var asphalt = dirt ? new THREE.MeshStandardMaterial({ map: T.dirt, normalMap: T.dirtN, normalScale: new THREE.Vector2(1.1, 1.1), roughness: opts.rain ? 0.45 : 1, color: opts.rain ? '#8a7a6a' : '#ffffff' }) : macroPatch(new THREE.MeshStandardMaterial({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: opts.rain ? 0.3 : 0.86, metalness: opts.rain ? 0.15 : 0, color: opts.rain ? '#9aa0aa' : '#ffffff' }), T.macroAsph, 0.6, 0.7);
+  scene.add(mesh3(trackRibbon(track, dirt ? TRACK_HALF + 0.05 : TRACK_HALF - 0.004, dirt ? -TRACK_HALF - 0.05 : -TRACK_HALF + 0.004, 2, 0.0035, null, 0.5), asphalt, false, true));
   // bridges: pilares
   var pillarM = new THREE.MeshStandardMaterial({ color: '#c9ced5', roughness: 0.7 });
   for (var pq = 0; pq < track.n; pq += 30) {
@@ -1211,10 +1220,10 @@ function setup3D(track, W, H, dpr, opts) {
   }
   // líneas blancas de borde (pintura algo gastada)
   var white = new THREE.MeshStandardMaterial({ color: '#efeee8', roughness: 0.6 });
-  [1, -1].forEach(function (sd) { scene.add(mesh3(trackRibbon(track, sd * (TRACK_HALF - 0.012), sd * (TRACK_HALF - 0.018), 2, 0.0039, null, 1), white, false, true)); });
+  if (!dirt) [1, -1].forEach(function (sd) { scene.add(mesh3(trackRibbon(track, sd * (TRACK_HALF - 0.012), sd * (TRACK_HALF - 0.018), 2, 0.0039, null, 1), white, false, true)); });
   // pianos en las curvas: estrías, pintura saltada, goma y polvo
   var kerbMat = new THREE.MeshStandardMaterial({ map: T.kerb, normalMap: T.kerbN, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.62 });
-  var curve = function (i) { return Math.abs(track.ck[i]) > 1e-6; };
+  var curve = function (i) { return !dirt && Math.abs(track.ck[i]) > 1e-6; };
   [1, -1].forEach(function (sd) {
     var g1 = trackRibbon(track, sd * (TRACK_HALF - 0.004), sd * (TRACK_HALF + 0.034), 2, 0.0043, curve, 0.09);
     scene.add(mesh3(g1, kerbMat, false, true));
@@ -1230,6 +1239,7 @@ function setup3D(track, W, H, dpr, opts) {
   var rubG = [], railG = [], slotG = [];
   track.lanes.forEach(function (L, li) {
     if (li >= track.nMain) return;
+    if (dirt) { if (li !== 1) return; railG.push(laneRibbon(track, L, 0.0064, 0.0028, 0.0042), laneRibbon(track, L, -0.0028, -0.0064, 0.0042)); slotG.push(laneRibbon(track, L, 0.0028, -0.0028, 0.0043)); return; } // tramo: un solo carril, sin goma ni color
     rubG.push(laneRibbon(track, L, 0.042, -0.042, 0.0037, 0.4));
     scene.add(mesh3(laneRibbon(track, L, 0.0445, 0.0458, 0.0041), new THREE.MeshStandardMaterial({ color: LANE_COLORS[li], roughness: 0.6 }), false, true));
     railG.push(laneRibbon(track, L, 0.0064, 0.0028, 0.0042), laneRibbon(track, L, -0.0028, -0.0064, 0.0042));
@@ -1259,6 +1269,7 @@ function setup3D(track, W, H, dpr, opts) {
   // meta a cuadros y marcas de salida de cada carril
   var chk = mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 4, 0.0045, function (i) { return i < 4; }, 0.04), new THREE.MeshStandardMaterial({ map: T.checker, roughness: 0.6 }), false, true);
   scene.add(chk);
+  if (track.finIdx) { var fi = track.finIdx; scene.add(mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 4, 0.0046, function (i) { return i >= fi && i < fi + 4; }, 0.04), new THREE.MeshStandardMaterial({ map: T.checker, roughness: 0.6 }), false, true)); } // v6.14: meta
   track.offs.forEach(function (off, li) {
     var gl = trackRibbon(track, off + 0.03, off + 0.012, 2, 0.0045, function (i) { return i >= track.n - 26 && i < track.n - 8; });
     scene.add(mesh3(gl, new THREE.MeshStandardMaterial({ color: LANE_COLORS[li], roughness: 0.5 }), false, true));

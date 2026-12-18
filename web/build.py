@@ -4,7 +4,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(here, 'src')
 html = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
 css = open(os.path.join(src, 'style.css'), encoding='utf-8').read()
-order = ['i18n.js', 'data.js', 'real_tracks.js', 'sim.js', 'render.js', 'render3d.js', 'fx3d.js', 'cars_art.js', 'ui.js', 'extra.js', 'quick.js', 'depth.js', 'career.js', 'endurance.js', 'net.js', 'champfind.js', 'season.js', 'weather.js', 'mandos.js', 'native.js']
+order = ['i18n.js', 'data.js', 'real_tracks.js', 'sim.js', 'render.js', 'render3d.js', 'fx3d.js', 'cars_art.js', 'ui.js', 'extra.js', 'quick.js', 'depth.js', 'career.js', 'endurance.js', 'net.js', 'champfind.js', 'season.js', 'weather.js', 'mandos.js', 'disc.js', 'native.js']
 js = '\n'.join(open(os.path.join(src, f), encoding='utf-8').read() for f in order)
 # v6.12: diccionario de inglés dentro del motor (y copia para la app nativa)
 lang_en = open(os.path.join(src, 'lang_en.json'), encoding='utf-8').read()

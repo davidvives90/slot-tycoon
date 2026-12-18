@@ -24,7 +24,7 @@ function trackDef(id) {
     d.segs = base.segs.map(function (sg) { var c = sg.slice(); if (c[0] === 'S') { if (c[1] != null) c[1] = c[1] * k; } else if (c[0] === 'T') c[2] = Math.max(c[2] * k, Math.min(c[2], R1)); return c; }); // las curvas no bajan de R1: caben los 4 carriles
     return (SCALED_DEFS[id] = d);
   }
-  return TRACKS.filter(function (t) { return t.id === id; })[0];
+  return TRACKS.filter(function (t) { return t.id === id; })[0] || (typeof SPECIAL_TRACKS !== 'undefined' ? SPECIAL_TRACKS.filter(function (t) { return t.id === id; })[0] : undefined);
 }
 function champById(id) { return CHAMPS.filter(function (c) { return c.id === id; })[0] || ((typeof S !== 'undefined' && S && S.customs) || []).filter(function (c) { return c.id === id; })[0] || (id === 'quick' && typeof S !== 'undefined' && S ? S.quickChamp : undefined); }
 
@@ -565,7 +565,7 @@ function startChamp(c, owned, direct) {
     var pool = CARS.filter(function (k) { return eligible(c, k); });
     // rivales de la misma categoría de potencia que tu coche, para carreras más igualadas
     if (c.model == null) { var pc0 = powerCat(CARS[pickId]), same = pool.filter(function (k) { return powerCat(k) === pc0; }); if (same.length >= 2) pool = same; }
-    var nRiv = c.digital ? 7 : 3, sea = (S.season || 1) - 1;
+    var nRiv = c.digital ? 7 : champDisc(c) === 'rally' ? 5 : 3, sea = (S.season || 1) - 1;
     var riv = shuffle(RIVALS).slice(0, nRiv);
     var rivals = riv.map(function (rv, i) {
       var car = pool[Math.floor(Math.random() * pool.length)], tr = TRAITS[rv.trait];
@@ -679,6 +679,7 @@ SCREENS.champ = function scrChamp(root) {
 // Clasificación: tiempos de la IA y elección de carriles
 function finishQuali(playerTime) {
   var cur = S.current, c = champById(cur.champ), tr = getTrack(c.tracks[cur.race]);
+  if (tr.stage || tr.drag) { discQuali(c); show('champ'); return; } // v6.14
   var rnd = Math.random;
   var times = [playerTime || 0].concat(cur.rivals.map(function (r) { return simLapTime(CARS[r.car], r.up, tr, c.digital ? 0 : 1, r.skill * (0.985 + Math.random() * 0.02), 2, rnd, null, c.noMag); }));
   var order = times.map(function (t, i) { return i; }).sort(function (a, b) { var ta = times[a] || 999, tb = times[b] || 999; return ta - tb; });
@@ -1214,6 +1215,7 @@ function startSession(mode, opt) {
   if (mode === 'race' && c && c.endur && R.timed) initEndur(c);
   if (!S.trigTap) R.player.brakeMul = mandoBrake(); // v6.10: freno según el mando
   wxInit(opt); // v6.10: lluvia con previsión, neumáticos de agua y regla de dos compuestos
+  discInit(opt); // v6.14: tramo de rally o dragster
   R.tyreRule = c && (mode === 'race' || mode === 'quali' || mode === 'practice') ? champTyreRule(c) : ''; // v6.13: surcos o slicks por reglamento
   if (R.tyreRule && !R.endur) setTimeout(function () { if (R && R.tyreRule) flash('🛞 ' + tyreRuleText(R.tyreRule), false, 'y'); }, 900);
   setupRaceCanvas(); bindEndurPanel(); bindTyrePanel();
@@ -1338,22 +1340,23 @@ function update(dt) {
     var n = Math.min(5, Math.floor(R.lightT / 0.7));
     var L = $('hudLights').querySelectorAll('i');
     for (var i = 0; i < 5; i++) {
-      var want = i < n ? 'on' : '';
+      var want = discLight(i, n);
       if (L[i].className !== want) { L[i].className = want; if (want) sfx('light'); }
     }
     // salida pro: si aprietas el gatillo con el semáforo en rojo, salida en falso (+3 s en carrera)
-    if (S.proStart && R.mode !== 'tutorial' && !R.jumped && R.lightT > 0.5 && curveThr(input.thr) > 0.12) {
+    if ((S.proStart || R.disc === 'drag') && R.mode !== 'tutorial' && !R.jumped && R.lightT > 0.5 && curveThr(input.thr) > 0.12) {
       R.jumped = true; vibrate(200); sfx('cut');
-      if (R.mode === 'race') { R.player.pen = (R.player.pen || 0) + 3; flash('🚫 ¡SALIDA EN FALSO! +3 s', true); } else flash('🚫 ¡Salida en falso! Espera al verde', true);
+      if (R.disc === 'drag') { if (R.mode === 'race') R.player.pen = (R.player.pen || 0) + 2; flash('🔴 ¡LUZ ROJA! Has salido antes del verde' + (R.mode === 'race' ? ' (+2 s)' : ''), true); }
+      else if (R.mode === 'race') { R.player.pen = (R.player.pen || 0) + 3; flash('🚫 ¡SALIDA EN FALSO! +3 s', true); } else flash('🚫 ¡Salida en falso! Espera al verde', true);
     }
-    if (!R.startHint && R.mode !== 'tutorial' && R.mode !== 'online') { R.startHint = true; flash(S.proStart ? '🚦 Salida pro: espera al verde' : '🚦 Puedes apretar ya: arrancas al apagarse las luces'); }
+    if (!R.startHint && R.mode !== 'tutorial' && R.mode !== 'online') { R.startHint = true; flash(R.disc === 'drag' ? '🚦 Dragster: sal al verde y no aprietes a fondo parado (patina)' : S.proStart ? '🚦 Salida pro: espera al verde' : '🚦 Puedes apretar ya: arrancas al apagarse las luces'); }
     if (R.lightT > 3.5 + R.goDelay) {
       R.phase = 'race'; R.t = 0; sfx('go');
-      if (S.proStart) { for (var gi = 0; gi < 5; gi++) L[gi].className = 'go'; R.goAt = performance.now(); R.reactDone = false; setTimeout(function () { if (R) $('hudLights').className = 'lights'; }, 900); }
+      if (S.proStart || R.disc === 'drag') { for (var gi = 0; gi < 5; gi++) L[gi].className = 'go'; R.goAt = performance.now(); R.reactDone = false; setTimeout(function () { if (R) $('hudLights').className = 'lights'; }, 900); }
       else $('hudLights').className = 'lights';
       R.racers.forEach(function (r) { r.lapStart = 0; });
       // salida pro: cada rival reacciona al verde entre 0,2 y 0,6 s (los más hábiles, algo antes)
-      if (S.proStart) R.racers.forEach(function (r) { if (r.isPlayer || r.remote) return; var sk = Math.max(0, Math.min(1, ((r.skill || 0.9) - 0.82) / 0.2)); r.react = 0.2 + 0.4 * Math.min(1, Math.max(0, Math.random() * 0.75 + (1 - sk) * 0.25)); });
+      if (S.proStart || R.disc === 'drag') R.racers.forEach(function (r) { if (r.isPlayer || r.remote) return; var sk = Math.max(0, Math.min(1, ((r.skill || 0.9) - 0.82) / 0.2)); r.react = 0.2 + 0.4 * Math.min(1, Math.max(0, Math.random() * 0.75 + (1 - sk) * 0.25)); });
     }
     audioMotor(0, curveThr(input.thr) * 0.6, 0, 0, R.mode === 'race' ? 0.05 : 0);
     return;
@@ -1361,7 +1364,7 @@ function update(dt) {
   if (R.endur) endurTick(dt);
   if (R.wx) wxTick(dt);
   if (R.mode === 'online') onlineTick(dt);
-  if (S.proStart && R.goAt && !R.reactDone && curveThr(input.thr) > 0.12) { R.reactDone = true; if (!R.jumped) flash('⏱ Reacción ' + ((performance.now() - R.goAt) / 1000).toFixed(2) + ' s', false, 'g'); }
+  if ((S.proStart || R.disc === 'drag') && R.goAt && !R.reactDone && curveThr(input.thr) > 0.12) { R.reactDone = true; R.player.rt = (performance.now() - R.goAt) / 1000; if (!R.jumped) flash('⏱ Reacción ' + R.player.rt.toFixed(R.disc === 'drag' ? 3 : 2) + ' s', false, 'g'); }
   var P0 = R.player; // habilidad «Salidas»: más empuje los primeros segundos
   if (P0 && P0.startBoost) { if (P0.kAcc0 == null) P0.kAcc0 = P0.st.kAcc; P0.st.kAcc = P0.kAcc0 * (R.t < 2.5 ? 1 + P0.startBoost : 1); }
   var sub = 4, h = dt / sub;
@@ -1387,7 +1390,7 @@ function update(dt) {
   if (Math.abs(p.slide) > 0.12 && R.vibT <= 0 && !p.off) { vibrate(Math.round(8 + Math.abs(p.slide) * 40)); R.vibT = 0.16; }
   if (R.mode === 'race' && R.t > 2) { var mp = positions().indexOf(p) + 1; if (R.lastPos && mp < R.lastPos) R.ovt += R.lastPos - mp; R.lastPos = mp; }
   if (R.done && !onlineWaiting()) { finishSession(); return; } // v6.13: en online se espera a los demás
-  var riv = 0, nr = 0; R.racers.forEach(function (r) { if (!r.isPlayer) { riv += r.v / r.st.vmax; nr++; } });
+  var riv = 0, nr = 0; R.racers.forEach(function (r) { if (!r.isPlayer && !r.hidden) { riv += r.v / r.st.vmax; nr++; } });
   audioMotor(p.v / p.st.vmax, S.trigTap ? (R.tapT || 0) : curveThr(input.thr), Math.abs(p.slide), nr ? riv / nr : 0, R.mode === 'race' ? 0.05 : 0.0);
   audioJoints(p.v * dt, p.v / p.st.vmax);
 }
@@ -1543,6 +1546,7 @@ function stepAll(h, silent) {
     if (r.trait === 'nervioso') { var d = r.lastK - P.lastK; r.pressure = d >= 0 && d <= 2 && !P.finished; }
     var wasOff = !!r.off, pi0 = r.idx, pl0 = r.lane;
     var ev = stepRacer(r, R.track, h, R.t, R.rnd);
+    if (R.finIdx) discStep(r, silent); // v6.14: meta del tramo / de la recta
     if (!silent || R.mode === 'race') telRec(r, h);
     // speed trap: se mide al pasar por el punto más rápido del carril
     if (!r.off && r.lane === pl0 && !r.finished) {
@@ -1554,7 +1558,7 @@ function stepAll(h, silent) {
     }
     if (R.track.changers.length) laneChangers(r);
     if (!r.finished) {
-      var ns = Math.min(2, Math.floor(r.idx * 3 / n));
+      var ns = Math.min(2, Math.floor(r.idx * 3 / (R.finIdx || n))); // v6.14: en tramos y rectas, los sectores van hasta la meta
       if (r._lapped) ns = 0;
       if (r.lap < 0 && !r._lapped) { r.sec = ns; r.secStart = R.t; }
       else if (ns !== r.sec && r.lap < 0) { r.sec = ns; r.secStart = R.t; }
@@ -1703,7 +1707,7 @@ function drawScene(dt, poses, followPose) {
     if (S.assist >= 2 && !poses.replay && R.phase === 'race' && !R.player.off && !R.player.finished) drawIdeal3D(g, R.player, playerProf(R.player.lane));
     drawMarkers3D(g, poses);
     if (R.wx ? R.wx.raining : R.rain) drawRain(g, CW, CH, DPR, performance.now() / 1000); // v6.10: reloj propio; antes la lluvia no caía hasta que se apagaba el semáforo
-    var mnow = performance.now(); if (mnow - (R.mmT || 0) > 33) { R.mmT = mnow; drawMiniMap(mmg, R.mm, R.track, R.racers); }
+    var mnow = performance.now(); if (mnow - (R.mmT || 0) > 33) { R.mmT = mnow; drawMiniMap(mmg, R.mm, R.track, R.racers.filter(function (r) { return !r.hidden; })); }
     return;
   }
   // la cámara se adelanta en la dirección de marcha según la velocidad
@@ -1750,7 +1754,7 @@ function setCls(el, v) { if (el.className !== v) el.className = v; }
 function setCls2(el, c, on) { var has = el.classList.contains(c); if (has !== !!on) el.classList.toggle(c, !!on); }
 function setStyle(el, k, v) { var c = el._st || (el._st = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } }
 function draw(dt) {
-  var cars = R.racers.map(function (r) { var ps = carPose(r, R.track); ps.r = r; ps.d = cam.p(ps.x, ps.y, 0)[2]; return ps; });
+  var cars = R.racers.filter(function (r) { return !r.hidden; }).map(function (r) { var ps = carPose(r, R.track); ps.r = r; ps.d = cam.p(ps.x, ps.y, 0)[2]; return ps; });
   drawScene(dt, { cars: cars, ghost: ghostPose() }, cars[0]);
   // HUD
   var p = R.player, pos = positions(), myPos = pos.indexOf(p) + 1;
@@ -1871,7 +1875,7 @@ function resumeRace() { if (!R) return; R.paused = false; lastFrame = 0; $('paus
 function finishSession() {
   if (R.mode === 'race') { // repetición del final antes de los resultados, según el ajuste
     var mode = S.replayMode || 'close';
-    if (mode === 'never' || (mode === 'close' && !closeFinish())) { sfx('cheer'); endRace(false); return; }
+    if (mode === 'never' || R.disc || (mode === 'close' && !closeFinish())) { sfx('cheer'); endRace(false); return; }
     R.phase = 'replay'; R.rp = Math.max(0, R.buf.length - 300); audioSilence(); sfx('cheer'); clipStart();
     $('replayBar').style.display = 'flex';
     return;
@@ -2013,6 +2017,7 @@ function endRace(abandon) {
   var notes = [], sal = abandon ? 0 : teamSalary(c);
   try { R.reportData = raceReportData(pos); } catch (e) { console.warn('informe', e); }
   if (!abandon) { var dv = teamDevAfterRace(cur.car, myPos, c); if (dv) notes.push(dv); } // v6.9: el equipo desarrolla su coche con tus resultados
+  discNotes(p).forEach(function (x) { notes.push(x); });
   if (R.aided) notes.push('🛟 Carrera con ayudas: premio y XP −' + Math.round((1 - (R.aidMul || 0.85)) * 100) + ' %');
   if (!abandon) adaptAfterRace(cur, pos, pos[1] && pos[0].finishTime && pos[1].finishTime ? pos[1].finishTime - pos[0].finishTime : 0, pos.indexOf(R.player) + 1);
   if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito en carrera! ' + fmtT(R.postRec));

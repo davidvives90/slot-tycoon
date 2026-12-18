@@ -2,7 +2,7 @@
 
 // ---------- selector de circuitos (modal con buscador y favoritos) ----------
 function trackGroups() {
-  return [['⭐ Favoritos', function (t) { return S.favT && S.favT[t.id] && !t.hidden; }], ['Circuitos Scalextric', function (t) { return !t.real && !t.user && !t.digital; }], ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }]];
+  return [['⭐ Favoritos', function (t) { return S.favT && S.favT[t.id] && !t.hidden; }], ['Circuitos Scalextric', function (t) { return !t.real && !t.user && !t.digital; }], ['🌍 Circuitos del mundo', function (t) { return t.real; }], ['Mis circuitos', function (t) { return t.user; }], ['🏔 Tramos de rally (tierra)', function (t) { return t.stage; }, typeof SPECIAL_TRACKS !== 'undefined' ? SPECIAL_TRACKS : []], ['🏁 Dragster', function (t) { return t.drag; }, typeof SPECIAL_TRACKS !== 'undefined' ? SPECIAL_TRACKS : []]];
 }
 function trackInfo(t) {
   if (t.real) return '🌍 ' + esc(t.country) + ' · ' + t.km + ' km';
