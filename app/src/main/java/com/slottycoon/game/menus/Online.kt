@@ -43,6 +43,8 @@ fun OnlineRoute() {
     var lane by remember { mutableIntStateOf(-1) }
     var laps by remember { mutableIntStateOf(5) }
     var spec by remember { mutableStateOf(false) }
+    var pub by remember { mutableStateOf(true) }
+    var chCode by remember { mutableStateOf("") }
     var fTrack by remember { mutableStateOf("") }
     var fCls by remember { mutableStateOf("") }
     var fPow by remember { mutableStateOf("") }
@@ -139,6 +141,30 @@ fun OnlineRoute() {
                 }
             }
             // ---- rankings ----
+            // v6.10: salas públicas abiertas y retos entre amigos
+            item { SectionTitle("Salas abiertas y retos") }
+            item {
+                SettingCard("Salas abiertas", "Salas públicas esperando jugadores. Entra con tu coche activo (o el de la sala si es monomarca).") {
+                    val rooms = d.jArr("rooms")
+                    if (rooms.isEmpty()) Text("Pulsa «Buscar» para ver las salas abiertas.", fontSize = 12.sp, color = Pit.Fog)
+                    rooms.forEach { r ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(r.jStr("host") + " · " + r.jStr("track"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${r.jInt("laps")} vueltas · ${r.jInt("players")}/4 jugadores" + (if (r.jStr("spec").isNotEmpty()) " · monomarca " + r.jStr("spec") else ""), fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Button(onClick = { act("roomJoin", r.jStr("code")) }) { Text("Entrar") }
+                        }
+                    }
+                    OutlinedButton(onClick = { act("rooms") }) { Text("↻ Buscar salas") }
+                }
+            }
+            item {
+                SettingCard("Aceptar un reto", "Si un amigo te ha mandado un código de reto (empieza por SR), escríbelo aquí para correr contra la sombra de su vuelta.") {
+                    OutlinedTextField(value = chCode, onValueChange = { chCode = it.take(14) }, singleLine = true, label = { Text("Código del reto") }, modifier = Modifier.fillMaxWidth())
+                    Button(onClick = { act("accept", chCode.trim()) }, enabled = chCode.trim().length >= 3) { Text("Aceptar reto") }
+                }
+            }
             // v6.10: todos los tiempos registrados en una tabla; cada cabecera filtra (por defecto, sin filtros)
             item { SectionTitle("Rankings mundiales") }
             val all = d.jArr("all")
@@ -193,6 +219,7 @@ fun OnlineRoute() {
                                     Text("Reglajes: " + r.jStr("setup"), fontSize = 11.sp)
                                     Text("Mejoras: " + r.jStr("up"), fontSize = 11.sp)
                                     if (r.jBool("ghost")) Button(onClick = { act("ghost", id, r.jStr("trackId"), r.jInt("laneId")) }) { Text("👻 Correr contra su sombra") }
+                                    if (r.jBool("me") && r.jBool("ghost")) OutlinedButton(onClick = { act("challenge", id) }) { Text("📨 Retar a un amigo con esta vuelta") }
                                     if (!r.jBool("me") && d.jBool("on")) TextButton(onClick = { act("report", "player", r.jStr("pid")) }) { Text("⚑ Denunciar nombre inapropiado", fontSize = 12.sp, color = Pit.Fog) }
                                 }
                             }
@@ -231,6 +258,10 @@ fun OnlineRoute() {
                 SettingCard("Sala privada (2 a 4 jugadores)", if (spec) "Monomarca: todos con un ${d.jStr("activeCar").ifEmpty { "coche" }} de serie, sin mejoras. Solo cuentan los reglajes de cada uno y el pilotaje." else "Cada uno corre con su coche activo (${d.jStr("activeCar").ifEmpty { "ninguno" }}). Elige circuito, crea la sala y pasa el código.") {
                     OutlinedButton(onClick = { trackDlg = true }, Modifier.fillMaxWidth()) { Text("Circuito: " + trackName.ifEmpty { "elegir" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Pública (cualquiera puede entrar desde «Salas abiertas»)", Modifier.weight(1f), fontSize = 14.sp)
+                        Switch(checked = pub, onCheckedChange = { pub = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Monomarca (mismo coche para todos)", Modifier.weight(1f), fontSize = 14.sp)
                         Switch(checked = spec, onCheckedChange = { spec = it })
                     }
@@ -241,7 +272,7 @@ fun OnlineRoute() {
                         OutlinedButton(onClick = { if (laps < 20) laps++ }) { Text("+") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { act("roomCreate", track.replace(Regex("_nm$"), ""), laps, spec) }) { Text("Crear sala") }
+                        Button(onClick = { act("roomCreate", track.replace(Regex("_nm$"), ""), laps, listOfNotNull(if (spec) "spec" else null, if (pub) "pub" else null).joinToString(",")) }) { Text("Crear sala") }
                         OutlinedButton(onClick = { joinDlg = true }) { Text("Unirme con código") }
                     }
                 }

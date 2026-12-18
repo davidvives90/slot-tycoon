@@ -199,7 +199,7 @@ data class ResultRow(
 )
 @Serializable
 data class ResultView(
-    val ok: Boolean = false, val pos: Int = 0, val track: String = "", val prize: Double = 0.0, val replay: Boolean = false,
+    val ok: Boolean = false, val clip: Boolean = false, val pos: Int = 0, val track: String = "", val prize: Double = 0.0, val replay: Boolean = false,
     val timed: Boolean = false, val laps: Int = 0, val money: Double = 0.0, val mate: MateResult? = null, val wages: Double = 0.0,
     val sponsor: SponsorResult? = null, val tyre: Double = 0.0, val braid: Double = 0.0, @kotlinx.serialization.SerialName("final") val isFinal: Boolean = false,
     val rows: List<ResultRow> = emptyList(),

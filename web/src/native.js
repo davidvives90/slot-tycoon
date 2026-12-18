@@ -307,7 +307,7 @@ function nativeResult() {
   var last = NATIVE_ARG.result; if (!last || !S.current) return { ok: false };
   var c = champById(S.current.champ);
   return {
-    ok: true, pos: last.myPos, track: last.track, prize: last.prize, replay: !!last.replay, timed: !!last.timed, laps: last.laps || 0, money: S.money,
+    ok: true, clip: !!(LAST_CLIP || CLIP_PEND), pos: last.myPos, track: last.track, prize: last.prize, replay: !!last.replay, timed: !!last.timed, laps: last.laps || 0, money: S.money,
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
     tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
@@ -362,7 +362,8 @@ var NATIVE_API = {
     var cur = S.current && champById(S.current.champ);
     return { money: S.money, car: carBrief(S.active), season: S.season || 1, titles: CHAMPS.filter(function (c) { return S.results[c.id] === 1; }).length, totalChamps: CHAMPS.length,
       races: S.races || 0, earned: S.earned || 0, online: netOn(), pilotLvl: pilot().lvl, pilotPts: pilot().pts, tutorialDone: !!S.tutorialDone, tutorialAsked: !!S.tutorialAsked, dailyDone: !!(S.daily[todayKey()] || {}).done,
-      notice: S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
+      notice: S.unlockMsg ? (function () { var m = S.unlockMsg; S.unlockMsg = ''; save(); return m; })() : S.physReset ? (function () { S.physReset = false; save(); return 'Nueva física en la 4.5: cada clase tiene su ritmo y los circuitos se adaptan para que la vuelta dure entre 14 y 20 segundos. Los récords y fantasmas anteriores se han borrado porque ya no son comparables.'; })() : '',
+      unlock: homeUnlocks(), unlockNext: unlockNext(),
       canNewSeason: canNewSeason(), current: cur && !cur.quick ? { name: cur.name, race: S.current.race + 1, total: cur.tracks.length } : null,
       next: nextStep(), plan: planInfo(), planMsg: (function () { var m = S.planMsg || ''; if (m) { S.planMsg = ''; save(); } return m; })() };
   },
@@ -415,8 +416,9 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe };
+      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe, sndStyle: S.sndStyle || 'mix' };
   },
+  shareClip: function () { return shareClip(); },
   mandos: function () { return nativeMandos(); },
   mandoAction: function (a, id, k, v) { return nativeMandoAction(a, id, k, v); },
   backup: function () { NATIVE.openBackup(); return true; },
@@ -545,6 +547,19 @@ var NATIVE_API = {
   shopFor: function () { SHOP_CAR = S.current && S.owned[S.current.car] ? S.current.car : null; return true; },
   setupSet: function (tid, k, v) { var id = shopCarId(), o = carRec(id), su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
 };
+// v6.10: primeros pasos guiados. El menú se abre poco a poco según las carreras corridas, para no abrumar al empezar.
+var UNLOCKS = [
+  { k: 'quick', n: 'Carrera rápida', races: 1 }, { k: 'ach', n: 'Logros', races: 1 }, { k: 'gallery', n: 'Fotos', races: 1 },
+  { k: 'daily', n: 'Reto del día', races: 2 }, { k: 'online', n: 'Online (evento semanal y rankings)', races: 3 },
+  { k: 'builder', n: 'Crear circuito', races: 5 }, { k: 'team', n: 'Equipo', races: 8 }
+];
+function homeUnlocks() { var r = S.races || 0, out = {}; UNLOCKS.forEach(function (u) { out[u.k] = r >= u.races || Object.keys(S.results || {}).some(function (k) { return S.results[k] === 1; }); }); return out; }
+function unlockNext() { var r = S.races || 0, u = UNLOCKS.filter(function (x) { return r < x.races; })[0]; if (!u) return ''; var left = u.races - r; return '🔓 ' + u.n + ' se abre ' + (left === 1 ? 'en la próxima carrera' : 'dentro de ' + left + ' carreras'); }
+// tras cada carrera: avisa de lo que se acaba de abrir
+function checkUnlocks() {
+  var r = S.races || 0, now = UNLOCKS.filter(function (u) { return u.races === r; });
+  if (now.length) S.unlockMsg = '¡Nuevo en el menú! ' + now.map(function (u) { return u.n; }).join(', ') + '.';
+}
 function nativeCall(name, a, b, c, d) {
   if (typeof a === 'string' && a.charAt(0) === '{') try { a = JSON.parse(a); } catch (e) { } var f = NATIVE_API[name]; if (!f) return null; return f(a, b, c, d); }
 

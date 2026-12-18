@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,13 +67,14 @@ class ResultViewModel(app: Application) : AndroidViewModel(app) {
     val view: StateFlow<ResultView?> = _view.asStateFlow()
     fun reload() { viewModelScope.launch { _view.value = engine.result() } }
     fun next() { viewModelScope.launch { engine.champAction("next") } }
+    fun share() { viewModelScope.launch { engine.call("shareClip") } }
 }
 
 @Composable
 fun ResultRoute(vm: ResultViewModel = viewModel()) {
     val v by vm.view.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.reload() }
-    ResultScreen(v, vm::next)
+    ResultScreen(v, vm::next, vm::share)
 }
 
 private fun posColor(p: Int) = when (p) { 1 -> Pit.Gold; 2 -> Color(0xFF8A99AD); 3 -> Color(0xFFB8692E); else -> Pit.Chalk }
@@ -80,7 +82,7 @@ private fun secColor(c: String) = when (c) { "p" -> Color(0xFF8E3FD6); "g" -> Co
 private fun t3(v: Double) = String.format(Locale.ROOT, "%.3f", v)
 
 @Composable
-fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
+fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
     val snackbar = remember { SnackbarHostState() }
     GameScreenScaffold("Resultado", v?.money ?: 0.0, snackbar, onNext) { mod ->
         if (v == null || !v.ok) return@GameScreenScaffold
@@ -92,6 +94,8 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
                     Text("${v.pos}º", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 84.sp, color = posColor(v.pos), modifier = Modifier.scale(pop.value))
                     Text(v.track, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (v.format.isNotEmpty()) Text(v.format, style = MaterialTheme.typography.titleSmall, color = Pit.Gold)
+                    // v6.10: vídeo de la repetición del final
+                    if (v.clip) OutlinedButton(onClick = onShare, modifier = Modifier.padding(top = 8.dp)) { Text("🎬 Compartir vídeo del final") }
                 }
             }
             // v6.9: sin podio animado: la clasificación completa va primero, como en una hoja oficial de F1
@@ -102,7 +106,7 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit) {
             item(key = "prize") {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Line("Premio" + if (v.replay) " (campeonato ya ganado: 60 %)" else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
+                        Line("Premio" + if (v.replay) " (campeonato ya ganado: 45 %)" else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
                         v.mate?.let { Line("🤝 ${it.name} acabó ${it.pos}º", "+" + formatMoney(it.prize), Pit.Gold) }
                         v.extras.forEach { x -> Line(x.label, (if (x.amount >= 0) "+" else "−") + formatMoney(kotlin.math.abs(x.amount)), if (x.amount >= 0) Pit.Gold else Color(0xFFD84336)) }
                         if (v.wages > 0) Line("Sueldos del equipo", "−" + formatMoney(v.wages), Color(0xFFD84336))

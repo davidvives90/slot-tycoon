@@ -173,15 +173,41 @@ function netRoomJoin(code, host, cfg) {
   });
   room.ch = ch;
   if (host) assignLanes(room);
+  if (host && cfg && cfg.pub) { netRoomPub(); clearInterval(NET.pubT); NET.pubT = setInterval(netRoomPub, 20000); }
+}
+// v6.10: salas públicas (aparecen en la lista de «Salas abiertas» mientras el anfitrión espera)
+function netRoomPub(started) {
+  var r = NET.room; if (!r || !r.host || !r.cfg || !r.cfg.pub || !netOn()) { clearInterval(NET.pubT); return; }
+  netRpc('sr_room_publish', { p_id: S.online.id, p_secret: S.online.secret, p_code: r.code, p_track: r.cfg.tid, p_laps: r.cfg.laps, p_spec: r.cfg.spec == null ? null : r.cfg.spec, p_players: Object.keys(r.players).length, p_started: !!started }).catch(function () { });
+}
+function netRoomsList() { netTask('Buscando salas', netRpc('sr_rooms_open', {})).then(function (rows) { NET.rooms = Array.isArray(rows) ? rows : []; NET.msg = NET.rooms.length ? '' : 'No hay salas abiertas ahora mismo. Crea una pública y espera a que entre alguien.'; }, function () { }); }
+// retos entre amigos: un código con la vuelta para correr contra su sombra
+function netChallenge(lapId) {
+  if (!lapId) return 'Sin vuelta';
+  var code = 'SR' + lapId.toString(36).toUpperCase(), row = (NET.all || []).filter(function (r) { return r.lap_id === lapId; })[0];
+  var txt = '🏁 Te reto en Slot Racing: bate mi vuelta' + (row ? ' de ' + fmtT(+row.lap_time) + ' en ' + trackName(row.track) : '') + '. Abre Online → «Aceptar reto» y escribe el código ' + code;
+  if (NATIVE && NATIVE.shareText) { NATIVE.shareText(txt); return ''; }
+  return 'Código del reto: ' + code;
+}
+function netAccept(code) {
+  code = String(code || '').trim().toUpperCase().replace(/^SR/, ''); var id = parseInt(code, 36);
+  if (!id) return 'Código no válido';
+  netTask('Buscando el reto', netRpc('sr_lap_info', { p_lap_id: id })).then(function (rows) {
+    var r = Array.isArray(rows) ? rows[0] : rows; if (!r) { NET.msg = '⚠ No existe ese reto'; return; }
+    if (!r.has_ghost) { NET.msg = '⚠ Esa vuelta de ' + r.name + ' no tiene sombra (no se hizo en entrenamiento). Su tiempo: ' + fmtT(+r.lap_time); return; }
+    NET.msg = ''; nativeOnlineAction('ghost', id, r.track, r.lane);
+  }, function () { });
+  return '';
 }
 function assignLanes(room) { Object.keys(room.players).slice(0, 4).forEach(function (id, i) { room.players[id].lane = [1, 2, 0, 3][i]; }); }
-function netRoomLeave() { var r = NET.room; if (r && r.ch) { try { r.ch.send({ type: 'broadcast', event: 'bye', payload: { id: r.me.id } }); NET.sb.removeChannel(r.ch); } catch (e) { } } NET.room = null; }
+function netRoomLeave() { var r = NET.room; if (r && r.host && r.cfg && r.cfg.pub && netOn()) netRpc('sr_room_close', { p_id: S.online.id, p_secret: S.online.secret, p_code: r.code }).catch(function () { }); clearInterval(NET.pubT); if (r && r.ch) { try { r.ch.send({ type: 'broadcast', event: 'bye', payload: { id: r.me.id } }); NET.sb.removeChannel(r.ch); } catch (e) { } } NET.room = null; }
 function netRoomStart() {
   var room = NET.room; if (!room || !room.host) return 'Solo quien crea la sala puede empezar';
   if (Object.keys(room.players).length < 2) return 'Hace falta al menos otro jugador';
   assignLanes(room);
   var at = Date.now() + 2500;
   room.ch.send({ type: 'broadcast', event: 'start', payload: { cfg: room.cfg, players: room.players, at: at } });
+  room.started = false; if (room.cfg.pub) { clearInterval(NET.pubT); netRoomPub(true); }
   onlineStart(room, at); return '';
 }
 function onlineStart(room, at) {
@@ -247,6 +273,8 @@ function nativeOnline() {
     activeCar: S.active != null && CARS[S.active] ? CARS[S.active].name : '', lanes: LANE_NAMES.slice(0, 4),
     canRename: !!S.online && !(S.online.renamed && Date.now() - S.online.renamed < 30 * 86400000), helmet: (pilot().helmet || ['#E3141B', '#ffffff']).slice(0, 2),
     ev: nativeEvent(),
+    rooms: (NET.rooms || []).map(function (r) { return { code: r.code, host: r.host, track: trackName(r.track), laps: r.laps, spec: r.spec != null && CARS[r.spec] ? CARS[r.spec].name : '', players: r.players }; }),
+    roomPub: !!(room && room.cfg && room.cfg.pub),
     all: (netAllLaps(false), allLapsData()), allLoaded: !!NET.all
   };
 }
@@ -266,7 +294,10 @@ function nativeOnlineAction(a, x, y, z) {
   if (a === 'evRank') { evLoadTop(true); return ''; }
   if (a === 'evSetup') { var e2 = weekEvent(0); SPEC_CAR = e2.car; SHOP_CAR = null; setupBack = 'online'; setupTrack = e2.tid; show('setup'); return ''; }
   if (a === 'roomSetup') { var rc = NET.room && NET.room.cfg; if (!rc) return 'Sin sala'; SPEC_CAR = rc.spec != null ? rc.spec : null; SHOP_CAR = null; if (SPEC_CAR == null && S.active == null) return 'Necesitas un coche'; setupBack = 'online'; setupTrack = rc.tid; show('setup'); return ''; }
-  if (a === 'roomCreate') { if (S.active == null) return 'Necesitas un coche'; netRoomJoin(roomCode(), true, { tid: x, laps: Math.max(2, Math.min(20, +y || 5)), spec: z === true || z === 'true' ? S.active : null }); return ''; }
+  if (a === 'roomCreate') { if (S.active == null) return 'Necesitas un coche'; var fl = String(z || ''); netRoomJoin(roomCode(), true, { tid: x, laps: Math.max(2, Math.min(20, +y || 5)), spec: fl.indexOf('spec') >= 0 ? S.active : null, pub: fl.indexOf('pub') >= 0 }); return ''; }
+  if (a === 'rooms') { netRoomsList(); return ''; }
+  if (a === 'challenge') return netChallenge(+x);
+  if (a === 'accept') return netAccept(x);
   if (a === 'roomJoin') { if (S.active == null) return 'Necesitas un coche'; var c = String(x || '').trim().toUpperCase(); if (c.length !== 4) return 'El código tiene 4 letras'; netRoomJoin(c, false, null); return ''; }
   if (a === 'roomStart') return netRoomStart();
   if (a === 'roomLeave') { netRoomLeave(); NET.msg = ''; return ''; }

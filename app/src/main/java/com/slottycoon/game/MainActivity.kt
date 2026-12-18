@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -109,6 +112,9 @@ class MainActivity : ComponentActivity() {
             onNeedPhotoPermission = ::ensureLegacyStoragePermission,
             engine = app.engine,
             runOnMain = { runOnUiThread(it) },
+            onShareFile = { f, title -> shareClip(f, title) },
+            cacheDir = cacheDir,
+            onShareText = { t -> runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, t) }, "Retar a un amigo")) } },
         )
         return WebView(this).apply {
             setBackgroundColor(0xFFEDF1F6.toInt())
@@ -133,6 +139,42 @@ class MainActivity : ComponentActivity() {
             }
             webChromeClient = WebChromeClient()
         }
+    }
+
+    // v6.10: mando Bluetooth con gatillo analógico (gatillo derecho = acelerador; si no tiene, el stick izquierdo hacia arriba).
+    // El valor pasa al motor del juego con padThr(); A o R1 = BOXES.
+    private var padLast = -1f
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val src = ev.source
+        if ((src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK && ev.action == MotionEvent.ACTION_MOVE && ::webView.isInitialized) {
+            val rt = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
+            val stick = maxOf(0f, -ev.getAxisValue(MotionEvent.AXIS_Y))
+            val v = maxOf(rt, stick).coerceIn(0f, 1f)
+            if (kotlin.math.abs(v - padLast) > 0.004f) { padLast = v; webView.evaluateJavascript("window.padThr&&padThr($v)", null) }
+            return true
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+    override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
+        val dev = ev.device
+        val pad = dev != null && ((dev.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (dev.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+        if (pad && ::webView.isInitialized && (ev.keyCode == KeyEvent.KEYCODE_BUTTON_A || ev.keyCode == KeyEvent.KEYCODE_BUTTON_R1)) {
+            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) webView.evaluateJavascript("window.padButton&&padButton('pit')", null)
+            return true
+        }
+        return super.dispatchKeyEvent(ev)
+    }
+
+    private fun shareClip(f: java.io.File, title: String) {
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = if (f.name.endsWith(".mp4")) "video/mp4" else "video/webm"
+                putExtra(Intent.EXTRA_STREAM, uri); putExtra(Intent.EXTRA_TEXT, title)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, "Compartir vídeo"))
+        }.onFailure { Toast.makeText(this, "No se ha podido compartir el vídeo", Toast.LENGTH_SHORT).show() }
     }
 
     private fun handleBack() {

@@ -17,6 +17,9 @@ class NativeBridge(
     private val onNeedPhotoPermission: () -> Boolean,
     private val engine: com.slottycoon.game.engine.GameEngine,
     private val runOnMain: (Runnable) -> Unit,
+    private val onShareFile: (java.io.File, String) -> Unit = { _, _ -> },
+    private val cacheDir: java.io.File? = null,
+    private val onShareText: (String) -> Unit = {},
 ) {
     @JavascriptInterface
     fun vibrate(ms: Int) = haptics.pulse(ms)
@@ -33,6 +36,22 @@ class NativeBridge(
         if (photos.needsLegacyPermission() && !onNeedPhotoPermission()) return false
         return photos.save(dataUrl, title)
     }
+
+    /** v6.10: vídeo del final de carrera (data URL webm) → archivo en caché → menú de compartir de Android. */
+    @JavascriptInterface
+    fun shareVideo(dataUrl: String, title: String): Boolean = runCatching {
+        val dir = java.io.File(cacheDir ?: return false, "clips").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val ext = if (dataUrl.startsWith("data:video/mp4")) "mp4" else "webm"
+        val f = java.io.File(dir, "slot_racing_" + System.currentTimeMillis() + "." + ext)
+        f.writeBytes(android.util.Base64.decode(dataUrl.substringAfter("base64,"), android.util.Base64.DEFAULT))
+        runOnMain(Runnable { onShareFile(f, title) })
+        true
+    }.getOrDefault(false)
+
+    /** v6.10: compartir un texto (retos entre amigos). */
+    @JavascriptInterface
+    fun shareText(text: String) { runOnMain(Runnable { onShareText(text) }) }
 
     @JavascriptInterface
     fun openBackup() = onOpenBackup()

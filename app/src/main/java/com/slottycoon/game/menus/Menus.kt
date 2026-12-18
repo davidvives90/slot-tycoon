@@ -52,6 +52,11 @@ fun SettingsRoute() {
                 }
             }
             item {
+                SettingCard("Estilo de sonido", "Slot: el zumbido del motor eléctrico, las trencillas y el ambiente de club, como en una pista de verdad. TV: motor de coche de carreras. Mezcla: los dos.") {
+                    ChoiceChips(listOf("slot" to "Slot real", "mix" to "Mezcla", "tv" to "TV"), d.jStr("sndStyle").ifEmpty { "mix" }) { set("sndStyle", it) }
+                }
+            }
+            item {
                 SettingCard("Cámara", "También se cambia en carrera con el botón 🎥.") {
                     ChoiceChips(listOf("follow" to "Seguimiento", "tv" to "TV a pie de pista", "pano" to "Panorámica"), d.jStr("cam")) { set("cam", it) }
                 }

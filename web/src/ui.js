@@ -138,7 +138,17 @@ function audioInit() {
     // público
     var gC = gainNode(0), cl = ctx.createBiquadFilter(); cl.type = 'lowpass'; cl.frequency.value = 700; cl.connect(gC);
     var n2 = ctx.createBufferSource(); n2.buffer = noiseBuf(ctx, true); n2.loop = true; n2.connect(cl); n2.start();
-    AU = { ctx: ctx, master: master, gM: gM, bp: bp, o1: o1, o2: o2, lfo: lfo, lfoG: lfoG, gW: gW, o3: o3, gR: gR, o4: o4, gS: gS, sq: sq, gC: gC, white: noiseBuf(ctx, false) };
+    // v6.10: sonido de slot de verdad: zumbido agudo del motor eléctrico (sube con la velocidad y se carga con el gatillo),
+    // siseo de las trencillas sobre los raíles y murmullo de club de fondo
+    var gE = gainNode(0), eb = ctx.createBiquadFilter(); eb.type = 'bandpass'; eb.Q.value = 2.4; eb.connect(gE);
+    var o5 = ctx.createOscillator(); o5.type = 'sawtooth'; o5.connect(eb); o5.start();
+    var o6 = ctx.createOscillator(); o6.type = 'square'; var g6 = ctx.createGain(); g6.gain.value = 0.25; o6.connect(g6); g6.connect(eb); o6.start();
+    var gB = gainNode(0), hb = ctx.createBiquadFilter(); hb.type = 'highpass'; hb.frequency.value = 5200; hb.connect(gB);
+    var n3 = ctx.createBufferSource(); n3.buffer = noiseBuf(ctx, false); n3.loop = true; n3.connect(hb); n3.start();
+    var gA = gainNode(0), la = ctx.createBiquadFilter(); la.type = 'bandpass'; la.frequency.value = 420; la.Q.value = 0.7; la.connect(gA);
+    var n4 = ctx.createBufferSource(); n4.buffer = noiseBuf(ctx, true); n4.loop = true; n4.connect(la); n4.start();
+    AU = { ctx: ctx, master: master, gM: gM, bp: bp, o1: o1, o2: o2, lfo: lfo, lfoG: lfoG, gW: gW, o3: o3, gR: gR, o4: o4, gS: gS, sq: sq, gC: gC, white: noiseBuf(ctx, false),
+      gE: gE, eb: eb, o5: o5, o6: o6, gB: gB, gA: gA, joint: 0 };
   } catch (e) { AU = null; }
 }
 // régimen del motor con marchas: sube de vueltas en cada marcha y cae al cambiar
@@ -149,6 +159,7 @@ function engineRpm(sf, thr) {
   return Math.min(1.05, 0.28 + frac * 0.62 + thr * 0.1 + (g === 0 ? 0 : 0.04));
 }
 // ofertas de patrocinio para un campeonato
+var ECON_PRIZE = 0.85, ECON_BONUS = 0.8; // v6.10: el dinero llegaba demasiado fácil
 function sponsorOffers(c) { return shuffle(SPONSORS).slice(0, 3).map(function (sp) { return { name: sp.name, color: sp.color, goal: sp.goal, retainer: Math.round(c.prize * 0.25 / 10) * 10, bonus: Math.round(c.prize * GOAL_PAY[sp.goal] / 10) * 10 }; }); }
 // repara partidas guardadas con ofertas rotas (5.1.0–5.2.1 pisaban la lista de patrocinadores): se vuelven a ofrecer
 function repairSponsor(cur) {
@@ -198,8 +209,23 @@ function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
   AU.gS.gain.setTargetAtTime(on * Math.min(0.16, slide * 0.35), t, 0.03);
   AU.sq.frequency.setTargetAtTime(2200 + slide * 1500, t, 0.05);
   AU.gC.gain.setTargetAtTime(on * (crowd || 0), t, 0.4);
+  // v6.10: estilo de sonido (Ajustes): «slot» = motor eléctrico real; «tv» = motor de coche; «mix» = los dos
+  var st = S.sndStyle || 'mix', comb = st === 'slot' ? 0 : 1, el = st === 'tv' ? 0.25 : st === 'slot' ? 1.25 : 0.85;
+  if (comb === 0) AU.gM.gain.setTargetAtTime(0, t, 0.04);
+  var ef = 900 + speedFrac * 3400 + thr * 250;
+  AU.o5.frequency.setTargetAtTime(ef, t, 0.03); AU.o6.frequency.setTargetAtTime(ef * 0.5, t, 0.03); AU.eb.frequency.setTargetAtTime(ef * 1.1, t, 0.05);
+  AU.gE.gain.setTargetAtTime(on * el * (0.006 + 0.03 * thr) * Math.min(1, 0.15 + speedFrac * 1.2), t, 0.03);
+  var braid = (R && R.player && R.player.st && R.player.st.braid) || 0, crack = braid > 0.4 && Math.random() < braid * 0.15 ? 2.5 : 1;
+  AU.gB.gain.setTargetAtTime(on * el * 0.012 * speedFrac * crack, t, 0.02);
+  AU.gA.gain.setTargetAtTime(on * (st === 'tv' ? 0 : 0.012), t, 0.5);
 }
-function audioSilence() { if (AU) { var t = AU.ctx.currentTime; [AU.gM, AU.gW, AU.gR, AU.gS, AU.gC].forEach(function (gn) { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(0, t); }); } }
+// v6.10: «tac» de las juntas entre piezas de pista (cada ~35 cm a escala de maqueta)
+function audioJoints(dist, speedFrac) {
+  if (!AU || !S.sound || (S.sndStyle || 'mix') === 'tv') return;
+  AU.joint += dist; if (AU.joint < 0.35) return; AU.joint = 0;
+  if (speedFrac > 0.08) noiseHit(0.025, 1800, 0.02 + speedFrac * 0.03);
+}
+function audioSilence() { if (AU) { var t = AU.ctx.currentTime; [AU.gM, AU.gW, AU.gR, AU.gS, AU.gC, AU.gE, AU.gB, AU.gA].forEach(function (gn) { gn.gain.cancelScheduledValues(t); gn.gain.setValueAtTime(0, t); }); } }
 function tone(f, dur, type, vol, when) {
   if (!AU || !S.sound) return;
   var t = AU.ctx.currentTime + (when || 0), o = AU.ctx.createOscillator(), gn = AU.ctx.createGain();
@@ -1065,7 +1091,7 @@ SCREENS.custom = function scrCustom(root) {
     '<div class="card col valuation"><div class="cn">Valoración automática</div>' + (CF.friendly ? '<div class="meta">Campeonato amistoso: sin inscripción ni premios.</div>' :
       '<div class="vrow"><span>Inscripción</span><b>' + fmt(v.fee) + '</b></div><div class="vrow"><span>Premio por carrera (1º / 2º / 3º / 4º)</span><b>' + PRIZE_SPLIT.map(function (f) { return fmt(Math.round(v.prize * f / 10) * 10); }).join(' / ') + '</b></div>' +
       '<div class="vrow"><span>Premio de campeón (1º / 2º / 3º)</span><b>' + BONUS_SPLIT.slice(0, 3).map(function (f) { return fmt(Math.round(v.bonus * f / 10) * 10); }).join(' / ') + '</b></div>' +
-      '<div class="meta tiny">Calculado según categoría, dificultad de los rivales, vueltas, imán y repostajes. Si ya lo has ganado, repetirlo paga el 60 %.</div>') + '</div>' +
+      '<div class="meta tiny">Calculado según categoría, dificultad de los rivales, vueltas, imán y repostajes. Si ya lo has ganado, repetirlo paga el 45 %.</div>') + '</div>' +
     '<button class="btn big" id="mk">Crear campeonato</button>';
   root.querySelector('#cb').onclick = function () { show('champs'); };
   root.querySelector('#nm').oninput = function (e) { CF.name = e.target.value; };
@@ -1095,6 +1121,15 @@ SCREENS.custom = function scrCustom(root) {
 // ---------- sesiones de pista: carrera, clasificación, entrenamiento, tutorial ----------
 var R = null;
 var input = { thr: 0, id: null };
+// v6.10: mando Bluetooth (MainActivity manda el gatillo analógico). Mientras se usa, la pantalla no pisa el valor.
+var PAD = { on: false, t: 0 };
+function padThr(v) {
+  PAD.on = true; PAD.t = Date.now();
+  if (input.id != null) return; // si estás tocando la pantalla, manda el dedo
+  input.thr = S.trigTap ? (v > 0.15 ? 1 : 0) : Math.max(0, Math.min(1, v)); if (typeof updateTrigger === 'function' && R) updateTrigger();
+  if (R && R.phase === 'lights' && v > 0.05 && !R.padToast) { R.padToast = true; flash('🎮 Mando conectado', false, 'g'); }
+}
+function padButton(b) { if (b === 'pit' && R && pitAvailable() && !R.player.finished) { R.player.wantPit = !R.player.wantPit; sfx('click'); if (R.player.wantPit) flash('🔧 Entrarás en boxes tras la meta', false, 'y'); } }
 
 function startTutorial() {
   startSession('tutorial', { tid: 'ovalo', lane: 1 });
@@ -1352,6 +1387,7 @@ function update(dt) {
   if (R.done) { finishSession(); return; }
   var riv = 0, nr = 0; R.racers.forEach(function (r) { if (!r.isPlayer) { riv += r.v / r.st.vmax; nr++; } });
   audioMotor(p.v / p.st.vmax, S.trigTap ? (R.tapT || 0) : curveThr(input.thr), Math.abs(p.slide), nr ? riv / nr : 0, R.mode === 'race' ? 0.05 : 0.0);
+  audioJoints(p.v * dt, p.v / p.st.vmax);
 }
 
 function tutorialLogic() {
@@ -1834,7 +1870,7 @@ function finishSession() {
   if (R.mode === 'race') { // repetición del final antes de los resultados, según el ajuste
     var mode = S.replayMode || 'close';
     if (mode === 'never' || (mode === 'close' && !closeFinish())) { sfx('cheer'); endRace(false); return; }
-    R.phase = 'replay'; R.rp = Math.max(0, R.buf.length - 300); audioSilence(); sfx('cheer');
+    R.phase = 'replay'; R.rp = Math.max(0, R.buf.length - 300); audioSilence(); sfx('cheer'); clipStart();
     $('replayBar').style.display = 'flex';
     return;
   }
@@ -1867,6 +1903,38 @@ function closeFinish() {
   if (top.length >= 2 && top[1].finishTime - top[0].finishTime < 0.3) near = true;
   return near;
 }
+// v6.10: grabación de la repetición del final para compartirla (3D y marcador compuestos en un solo vídeo)
+var CLIP = null, LAST_CLIP = null, CLIP_PEND = false;
+function clipStart() {
+  LAST_CLIP = null; CLIP = null;
+  try {
+    var cv = $('cv'); if (!window.MediaRecorder || !cv) return;
+    var w = Math.min(720, cv.clientWidth * 2), h = Math.round(w * cv.clientHeight / Math.max(1, cv.clientWidth));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; if (!c.captureStream) return;
+    var types = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'], mt = types.filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
+    if (!mt) return;
+    var rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: 3000000 }), chunks = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () { CLIP_PEND = false; if (chunks.length) LAST_CLIP = new Blob(chunks, { type: mt.split(';')[0] }); };
+    rec.start(500); CLIP = { c: c, g: c.getContext('2d'), rec: rec, w: w, h: h };
+  } catch (e) { CLIP = null; }
+}
+function clipFrame() {
+  if (!CLIP) return;
+  var g = CLIP.g, gl = $('gl3d');
+  g.fillStyle = '#0c1828'; g.fillRect(0, 0, CLIP.w, CLIP.h);
+  try { if (R && R.is3d && gl && gl.style.display !== 'none') g.drawImage(gl, 0, 0, CLIP.w, CLIP.h); g.drawImage($('cv'), 0, 0, CLIP.w, CLIP.h); } catch (e) { }
+  g.font = '800 ' + Math.round(CLIP.w / 22) + 'px system-ui,sans-serif'; g.fillStyle = 'rgba(255,255,255,.92)'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 6;
+  g.fillText('SLOT RACING', CLIP.w * 0.04, CLIP.h * 0.96); g.shadowBlur = 0;
+}
+function clipStop() { if (!CLIP) return; CLIP_PEND = true; try { CLIP.rec.stop(); } catch (e) { CLIP_PEND = false; } CLIP = null; }
+function shareClip() {
+  if (!LAST_CLIP && CLIP_PEND) { setTimeout(shareClip, 400); return 'Preparando el vídeo…'; }
+  if (!LAST_CLIP) return 'No hay vídeo de esta carrera';
+  var fr = new FileReader();
+  fr.onload = function () { var ok = NATIVE && NATIVE.shareVideo ? NATIVE.shareVideo(fr.result, 'Mi carrera en Slot Racing') : false; if (!ok) toast('No se ha podido compartir el vídeo'); };
+  fr.readAsDataURL(LAST_CLIP); return '';
+}
 function replayStep(dt) {
   R.rp += dt * 60 * 0.55;
   var i = Math.floor(R.rp);
@@ -1874,8 +1942,9 @@ function replayStep(dt) {
   var fr = R.buf[i];
   var cars = fr.map(function (q, k) { var r = R.racers[k]; return { x: q.x, y: q.y, yaw: q.yaw, z: q.z, r: r, d: cam.p(q.x, q.y, 0)[2] }; });
   drawScene(dt, { cars: cars, replay: true }, cars[0]);
+  clipFrame();
 }
-function skipReplay() { $('replayBar').style.display = 'none'; endRace(false); }
+function skipReplay() { clipStop(); $('replayBar').style.display = 'none'; endRace(false); }
 
 function endRace(abandon) {
   if (!R) return;
@@ -1888,7 +1957,8 @@ function endRace(abandon) {
   if (abandon) { pos.splice(pos.indexOf(R.player), 1); pos.push(R.player); }
   var cur = S.current, c = R.champ, p = R.player;
   var replay = S.results[c.id] === 1;
-  var mult = (replay ? 0.6 : 1) * seasonPrize();
+  // v6.10 economía: premios un 15 % más bajos y repetir un campeonato ya ganado paga el 45 % (antes el 60 %)
+  var mult = (replay ? 0.45 : 1) * seasonPrize() * ECON_PRIZE;
   var fastest = R.racers.filter(function (r) { return r.bestLap; }).sort(function (a, b) { return a.bestLap - b.bestLap; })[0];
   var res = pos.map(function (r, i) {
     var pts = c.club ? r.lap : Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur)); // en el Club se suman vueltas
@@ -1898,7 +1968,7 @@ function endRace(abandon) {
   });
   var myPos = pos.indexOf(p) + 1;
   var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) * (R.aidMul || 1) / 10) * 10;
-  S.money += prize; S.earned += prize; S.races++;
+  S.money += prize; S.earned += prize; S.races++; checkUnlocks();
   // patrocinador
   // equipo: premio del compañero (50 %) y sueldos del personal
   var mate = R.racers.filter(function (r) { return r.mate; })[0], mateInfo = null;
@@ -1968,7 +2038,7 @@ SCREENS.result = function (root, last) {
   var c = champById(S.current.champ);
   root.innerHTML = topbar('Resultado', null) +
     '<div class="hero small"><div class="place p' + last.myPos + '">' + last.myPos + 'º</div><div class="sub">' + esc(last.track) + '</div></div>' +
-    '<div class="card prize"><div class="grow">Premio' + (last.replay ? ' <small>(campeonato ya ganado: 60%)</small>' : '') + '</div><b>+' + fmt(last.prize) + '</b></div>' +
+    '<div class="card prize"><div class="grow">Premio' + (last.replay ? ' <small>(campeonato ya ganado: 45%)</small>' : '') + '</div><b>+' + fmt(last.prize) + '</b></div>' +
     (last.mate ? '<div class="card"><div class="grow">🤝 ' + esc(last.mate.name) + ' acabó ' + last.mate.pos + 'º</div><b class="pz">+' + fmt(last.mate.prize) + '</b></div>' : '') +
     (last.wages ? '<div class="card"><div class="grow">Sueldos del equipo</div><b class="neg">−' + fmt(last.wages) + '</b></div>' : '') +
     (last.extras || []).map(function (x) { return '<div class="card"><div class="grow">' + esc(x.label) + '</div><b class="' + (x.amount < 0 ? 'neg' : 'pz') + '">' + (x.amount < 0 ? '−' : '+') + fmt(Math.abs(x.amount)) + '</b></div>'; }).join('') +
@@ -1992,7 +2062,7 @@ SCREENS.final = function (root) {
   var order = cur.pts.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p - a.p || (a.i === 0 ? -1 : 1); });
   var myPos = order.map(function (o) { return o.i; }).indexOf(0) + 1;
   var replay = S.results[c.id] === 1;
-  var bonus = Math.round(c.bonus * (cur.pts.length > 4 ? BONUS8 : BONUS_SPLIT)[myPos - 1] * (replay ? 0.6 : 1) * seasonPrize() / 10) * 10;
+  var bonus = Math.round(c.bonus * (cur.pts.length > 4 ? BONUS8 : BONUS_SPLIT)[myPos - 1] * (replay ? 0.45 : 1) * seasonPrize() * ECON_BONUS / 10) * 10;
   var before = CHAMPS.filter(champUnlocked).map(function (x) { return x.id; });
   S.money += bonus; S.earned += bonus;
   if (!c.quick && (!S.results[c.id] || myPos < S.results[c.id])) S.results[c.id] = myPos;

@@ -102,11 +102,14 @@ fun HomeRoute() {
         // los cuatro accesos principales
         val car = d.jGet("car")
         val cur0 = d.jGet("current")
+        // v6.10: opciones que se abren al ir corriendo
+        val un = d.jGet("unlock")
+        fun lk(k: String) = un?.jBool(k) ?: true
         val big = listOf(
             Tile("flag", "Correr", if (cur0 != null) "${cur0.jStr("name")} · ${cur0.jInt("race")}/${cur0.jInt("total")}" else "Campeonatos") { go(if (cur0 != null) "champ" else "champs") },
             Tile("car", "Garaje", car?.jStr("name") ?: "Sin coche") { go(if (car == null) "dealer" else "garage") },
             Tile("helmet", "Piloto", if (d.jInt("pilotPts") > 0) "${d.jInt("pilotPts")} punto(s) por repartir" else "Nivel ${d.jInt("pilotLvl")}") { go("pilot") },
-            Tile("globe", "Online", if (d.jBool("online")) "Evento semanal y rankings" else "Crea tu cuenta") { go("online") },
+            Tile("globe", "Online", if (!lk("online")) "🔒 Tras 3 carreras" else if (d.jBool("online")) "Evento semanal y rankings" else "Crea tu cuenta") { if (lk("online")) go("online") },
         )
         big.chunked(2).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { t -> BigTile(t, Modifier.weight(1f)) } }
@@ -126,19 +129,20 @@ fun HomeRoute() {
         }
 
         Text("Más", style = MaterialTheme.typography.titleSmall, color = Pit.Fog, modifier = Modifier.padding(top = 4.dp))
-        val tiles = listOf(
+        val tiles = listOfNotNull(
             Tile("stopwatch", "Entrenar", "") { go("practice") },
-            Tile("bolt", "Carrera rápida", "") { go("quick") },
+            if (lk("quick")) Tile("bolt", "Carrera rápida", "") { go("quick") } else null,
             Tile("store", "Concesionario", "") { go("dealer") },
             Tile("wrench", "Taller", "") { go("shop") },
-            Tile("calendar", "Reto del día", if (d.jBool("dailyDone")) "Hecho ✓" else "") { go("daily") },
-            Tile("team", "Equipo", "") { go("team") },
-            Tile("medal", "Logros", "") { go("ach") },
-            Tile("camera", "Fotos", "") { go("gallery") },
-            Tile("build", "Crear circuito", "") { scope.launch { engine.openWeb("builder") } },
+            if (lk("daily")) Tile("calendar", "Reto del día", if (d.jBool("dailyDone")) "Hecho ✓" else "") { go("daily") } else null,
+            if (lk("team")) Tile("team", "Equipo", "") { go("team") } else null,
+            if (lk("ach")) Tile("medal", "Logros", "") { go("ach") } else null,
+            if (lk("gallery")) Tile("camera", "Fotos", "") { go("gallery") } else null,
+            if (lk("builder")) Tile("build", "Crear circuito", "") { scope.launch { engine.openWeb("builder") } } else null,
             Tile("cap", "Tutorial", if (d.jBool("tutorialDone")) "" else "+500 €") { scope.launch { engine.call("homeAction", "tutorial") } },
             Tile("gear", "Ajustes", "") { go("settings") },
         )
+        if (d.jStr("unlockNext").isNotEmpty()) Text(d.jStr("unlockNext"), fontSize = 12.sp, color = Pit.Fog)
         tiles.chunked(3).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { t -> TileCard(t, Modifier.weight(1f)) }

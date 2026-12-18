@@ -2,6 +2,39 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.11.0] - 2026-12-18
+
+### Online
+- **Salas públicas:** al crear una sala puedes hacerla pública. Aparece en «Salas abiertas» y cualquiera puede entrar sin código.
+- **Retos entre amigos:** en la tabla de tiempos, en tus vueltas con sombra, «Retar a un amigo» genera un código (SR…) y lo comparte por WhatsApp o donde quieras. Tu amigo lo escribe en «Aceptar un reto» y corre contra tu sombra.
+
+### Compartir vídeo
+- La repetición del final se graba en vídeo, con el 3D y el marcador. En los resultados, «Compartir vídeo del final» abre el menú de compartir del móvil.
+- Para tener vídeo en todas las carreras, pon «Repetición del final: Siempre» en Ajustes.
+
+### Mando Bluetooth
+- Los mandos de consola con gatillo analógico funcionan: el gatillo derecho acelera (si el mando no tiene, el stick izquierdo hacia arriba) y A o R1 es BOXES.
+
+### Sonido
+- Nuevo «Estilo de sonido» en Ajustes:
+  - **Slot real:** el zumbido agudo del motor eléctrico, que sube con la velocidad y se carga con el gatillo; el siseo de las trencillas (crepita si están gastadas); el «tac» de las juntas entre piezas; y el murmullo de club.
+  - **TV:** motor de coche de carreras.
+  - **Mezcla:** los dos.
+
+### Primeros pasos
+- El menú se abre poco a poco para no abrumar al empezar:
+  - Carrera rápida, Logros y Fotos tras la primera carrera.
+  - Reto del día tras 2 carreras.
+  - Online tras 3.
+  - Crear circuito tras 5.
+  - Equipo tras 8, o al ganar un campeonato.
+- La portada dice qué se abre después y avisa cuando hay algo nuevo. Si ya llevas esas carreras, no cambia nada.
+
+### Economía
+- Premios de carrera un 15 % más bajos y premio de campeón un 20 % más bajo.
+- Repetir un campeonato ya ganado paga el 45 %, antes el 60 %.
+- Los neumáticos se gastan más y hay mandos que comprar, así que el dinero vuelve a tener valor.
+
 ## [6.10.0] - 2026-12-18
 
 ### Neumáticos y meteorología
