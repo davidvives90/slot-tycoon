@@ -1,5 +1,7 @@
 package com.slottycoon.game.dealer
 
+import com.slottycoon.game.ui.tr
+
 import android.app.Application
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap

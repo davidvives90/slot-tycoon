@@ -1,5 +1,7 @@
 package com.slottycoon.game
 
+import com.slottycoon.game.ui.tr
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent

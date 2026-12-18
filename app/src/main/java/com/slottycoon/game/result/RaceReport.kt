@@ -1,5 +1,7 @@
 package com.slottycoon.game.result
 
+import com.slottycoon.game.ui.tr
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll

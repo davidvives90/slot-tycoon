@@ -107,7 +107,7 @@ fun QualiRoute() {
                             Box(Modifier.size(16.dp).clip(CircleShape).background(c))
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text("Carril " + l.jStr("name"), style = MaterialTheme.typography.titleMedium)
-                                Text(tr("Cuerda ${l.jDbl(")len")} m" + if (l.jDbl("rmin") > 0) tr(", curva más cerrada R ${l.jDbl(")rmin")} m" else "", fontSize = 12.sp, color = Pit.Fog)
+                                Text(tr("Cuerda ${l.jDbl("len")} m") + if (l.jDbl("rmin") > 0) tr(", curva más cerrada R ${l.jDbl("rmin")} m") else "", fontSize = 12.sp, color = Pit.Fog)
                             }
                             Text("≈ " + l.jStr("est"), style = MaterialTheme.typography.titleSmall, color = Pit.Gold)
                         }

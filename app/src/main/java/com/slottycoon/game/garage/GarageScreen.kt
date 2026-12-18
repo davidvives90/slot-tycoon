@@ -1,5 +1,7 @@
 package com.slottycoon.game.garage
 
+import com.slottycoon.game.ui.tr
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

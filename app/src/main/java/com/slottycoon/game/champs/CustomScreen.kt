@@ -65,7 +65,7 @@ fun CustomRoute() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(tr("Repostajes obligatorios"))
-                            if (cf.jBool("fuel")) Text(tr("Depósito para ${d.jInt(")tanktr(")} vueltas"), fontSize = 12.sp, color = Pit.Fog)
+                            if (cf.jBool("fuel")) Text(tr("Depósito para ${d.jInt("tank")} vueltas"), fontSize = 12.sp, color = Pit.Fog)
                         }
                         Switch(cf.jBool("fuel"), { set("fuel", it) })
                     }

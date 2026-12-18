@@ -119,7 +119,7 @@ fun PracticeRoute() {
                 }
             }
             item {
-                SettingCard(tr("Récords por carril"), if (d.jInt("trap") > 0) tr("Speed trap del circuito: ${d.jInt(")trap")} km/h" else tr("Al final de la recta más larga hay un speed trap que mide tu punta.")) {
+                SettingCard(tr("Récords por carril"), if (d.jInt("trap") > 0) tr("Speed trap del circuito: ${d.jInt("trap")} km/h") else tr("Al final de la recta más larga hay un speed trap que mide tu punta.")) {
                     d.jArr("laneRecs").forEach { r ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                             Box(Modifier.size(10.dp).clip(CircleShape).background(parseHex(r.jStr("color"))))
@@ -127,7 +127,7 @@ fun PracticeRoute() {
                             if (r.jStr("t").isEmpty()) Text(tr("Sin vuelta"), fontSize = 13.sp, color = Pit.Fog)
                             else {
                                 Text(r.jStr("t"), fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(64.dp))
-                                Text(tr("media ${r.jInt(")avgtr(")} · punta ${r.jInt(")top")} km/h", fontSize = 12.sp, color = Pit.Fog, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(tr("media ${r.jInt("avg")} · punta ${r.jInt("top")} km/h"), fontSize = 12.sp, color = Pit.Fog, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -144,7 +144,7 @@ fun PracticeRoute() {
             }
             item {
                 val gh = d.jGet("ghost")
-                SettingCard(tr("Fantasma"), if (gh == null) tr("Corre una vuelta y la mejor se queda como fantasma contra el que competir.") else "${gh.jStr("ttr(")} con ${gh.jStr(")car")}" + if (gh.jBool("imported")) " (importado)" else "") {
+                SettingCard(tr("Fantasma"), if (gh == null) tr("Corre una vuelta y la mejor se queda como fantasma contra el que competir.") else "${gh.jStr("t")} con ${gh.jStr("car")}" + if (gh.jBool("imported")) " (importado)" else "") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (gh != null) {
                             OutlinedButton(onClick = {
@@ -182,7 +182,7 @@ fun PracticeRoute() {
                         if (r == null || r.jStr("tid").isEmpty()) snackbar.showSnackbar(tr("Código no válido"))
                         else {
                             req = buildJsonObject { put("tid", r.jStr("tid")); put("lane", r.jInt("lane")); put("nm", r.jBool("nm")) }
-                            snackbar.showSnackbar(tr("Fantasma importado: ${r.jStr(")t")}")
+                            snackbar.showSnackbar(tr("Fantasma importado: ${r.jStr("t")}"))
                         }
                     }
                 }) { Text(tr("Importar")) }
@@ -238,7 +238,7 @@ fun QuickRoute() {
                             CarIcon(sel.jInt("id"), engine::carIcon)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                 Text(sel.jStr("name"), style = MaterialTheme.typography.titleSmall)
-                                Text(tr("Clase ${sel.jStr(")clsName")}", fontSize = 12.sp, color = Pit.Fog)
+                                Text("Clase ${sel.jStr("clsName")}", fontSize = 12.sp, color = Pit.Fog)
                             }
                             if (cars.size > 1) Text(tr("Cambiar ▾"), fontSize = 13.sp, color = Pit.Braid)
                         }
@@ -293,7 +293,7 @@ fun QuickRoute() {
                             CarIcon(c.jInt("id"), engine::carIcon, width = 64.dp, height = 38.dp)
                             Column(Modifier.padding(start = 10.dp)) {
                                 Text(c.jStr("name"), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(tr("Clase ${c.jStr(")clsName")}", fontSize = 12.sp, color = Pit.Fog)
+                                Text("Clase ${c.jStr("clsName")}", fontSize = 12.sp, color = Pit.Fog)
                             }
                         }
                     }
@@ -361,7 +361,7 @@ fun SetupRoute() {
                 }
             }
             item {
-                SettingCard(tr("Con imán y sin imán"), tr("Agarre con imán ${d.jDbl(")gMagtr(")} g, sin imán ${d.jDbl(")gNoMag")} g (${d.jInt("lesstr(")} % menos). Sin imán el coche derrapa antes, pero se deja cruzar más."))
+                SettingCard(tr("Con imán y sin imán"), tr("Agarre con imán ${d.jDbl("gMag")} g, sin imán ${d.jDbl("gNoMag")} g (${d.jInt("less")} % menos). Sin imán el coche derrapa antes, pero se deja cruzar más."))
             }
             item { Spacer(Modifier.height(16.dp)) }
         }

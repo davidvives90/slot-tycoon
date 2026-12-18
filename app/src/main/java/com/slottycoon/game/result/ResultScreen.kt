@@ -1,5 +1,7 @@
 package com.slottycoon.game.result
 
+import com.slottycoon.game.ui.tr
+
 import android.app.Application
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -188,8 +190,8 @@ private fun androidx.compose.foundation.layout.RowScope.NameCell(r: ResultRow, w
             if (sub) {
                 val extra = buildList {
                     add(r.car)
-                    if (r.offs > 0) add("${r.offs} " + if (r.offs > 1) "salidas" else "salida")
-                    if (r.stops > 0) add("${r.stops} " + if (r.stops > 1) "paradas" else "parada")
+                    if (r.offs > 0) add("${r.offs} " + if (r.offs > 1) tr("salidas") else tr("salida"))
+                    if (r.stops > 0) add("${r.stops} " + if (r.stops > 1) tr("paradas") else tr("parada"))
                     if (r.pen > 0) add(tr("+${r.pen.toInt()} s sanción"))
                 }
                 Text(extra.joinToString(" · "), fontSize = 10.sp, color = Mute, maxLines = 1, overflow = TextOverflow.Ellipsis)

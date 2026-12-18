@@ -1,5 +1,7 @@
 package com.slottycoon.game.champs
 
+import com.slottycoon.game.ui.tr
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope

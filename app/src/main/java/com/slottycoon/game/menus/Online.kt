@@ -91,7 +91,7 @@ fun OnlineRoute() {
                                 Text(d.jStr("name"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 10.dp))
                                 if (d.jBool("canRename")) TextButton(onClick = { renameDlg = true }) { Text(tr("Cambiar nombre")) }
                             }
-                            Text(if (d.jStr("saved").isNotEmpty()) tr("Última copia en la nube: ${d.jStr(")saved")}" else tr("Aún no has guardado en la nube"), fontSize = 13.sp, color = Pit.Fog)
+                            Text(if (d.jStr("saved").isNotEmpty()) tr("Última copia en la nube: ${d.jStr("saved")}") else tr("Aún no has guardado en la nube"), fontSize = 13.sp, color = Pit.Fog)
                             Text(tr("La partida se sube sola después de cada carrera (como mucho cada 2 minutos)."), fontSize = 12.sp, color = Pit.Fog)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { act("upload") }, enabled = !d.jBool("busy")) { Text(tr("☁ Guardar ahora")) }
@@ -115,8 +115,8 @@ fun OnlineRoute() {
                     PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("🏁 " + ev.jStr("title"), style = MaterialTheme.typography.titleMedium)
-                            Text("${ev.jStr("cartr(")} de serie (${ev.jStr(")clstr(")}) · carril ${ev.jStr(")lane")} · ${ev.jStr("cond")}", fontSize = 13.sp)
-                            Text(tr("Todos con el mismo coche y sin mejoras: solo cuentan tus reglajes y tu pilotaje. Gana la vuelta más rápida. Quedan ${ev.jStr(")left")}.", fontSize = 12.sp, color = Pit.Fog)
+                            Text(tr("${ev.jStr("car")} de serie (${ev.jStr("cls")}) · carril ${ev.jStr("lane")} · ${ev.jStr("cond")}"), fontSize = 13.sp)
+                            Text(tr("Todos con el mismo coche y sin mejoras: solo cuentan tus reglajes y tu pilotaje. Gana la vuelta más rápida. Quedan ${ev.jStr("left")}."), fontSize = 12.sp, color = Pit.Fog)
                             Text(tr("Premios al acabar la semana: ") + ev.jStr("prizes"), fontSize = 12.sp, color = Pit.Fog)
                             if (ev.jStr("best").isNotEmpty()) Text(tr("Tu mejor vuelta: ") + ev.jStr("best"), fontWeight = FontWeight.Bold)
                             if (ev.jStr("warn").isNotEmpty()) Text("⚠ " + ev.jStr("warn"), fontSize = 13.sp, color = Pit.Red)
@@ -151,7 +151,7 @@ fun OnlineRoute() {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(r.jStr("host") + " · " + r.jStr("track"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${r.jInt("lapstr(")} vueltas · ${r.jInt(")playerstr(")}/4 jugadores") + (if (r.jStr("spec").isNotEmpty()) tr(" · monomarca ") + r.jStr("spec") else ""), fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(tr("${r.jInt("laps")} vueltas · ${r.jInt("players")}/4 jugadores") + (if (r.jStr("spec").isNotEmpty()) tr(" · monomarca ") + r.jStr("spec") else ""), fontSize = 11.sp, color = Pit.Fog, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Button(onClick = { act("roomJoin", r.jStr("code")) }) { Text(tr("Entrar")) }
                         }
@@ -255,7 +255,7 @@ fun OnlineRoute() {
             item { SectionTitle(tr("Carrera en directo")) }
             val room = d.jGet("room")
             if (room == null) item {
-                SettingCard(tr("Sala privada (2 a 4 jugadores)"), if (spec) tr("Monomarca: todos con un ${d.jStr(")activeCartr(").ifEmpty { ")cochetr(" }} de serie, sin mejoras. Solo cuentan los reglajes de cada uno y el pilotaje.") else tr("Cada uno corre con su coche activo (${d.jStr(")activeCartr(").ifEmpty { ")ningunotr(" }}). Elige circuito, crea la sala y pasa el código.")) {
+                SettingCard(tr("Sala privada (2 a 4 jugadores)"), if (spec) tr("Monomarca: todos con un ${d.jStr("activeCar").ifEmpty { "coche" }} de serie, sin mejoras. Solo cuentan los reglajes de cada uno y el pilotaje.") else tr("Cada uno corre con su coche activo (${d.jStr("activeCar").ifEmpty { "ninguno" }}). Elige circuito, crea la sala y pasa el código.")) {
                     OutlinedButton(onClick = { trackDlg = true }, Modifier.fillMaxWidth()) { Text("Circuito: " + trackName.ifEmpty { "elegir" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Pública (cualquiera puede entrar desde «Salas abiertas»)"), Modifier.weight(1f), fontSize = 14.sp)
@@ -280,7 +280,7 @@ fun OnlineRoute() {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Sala " + room.jStr("code"), fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 30.sp)
-                        if (room.jStr("track").isNotEmpty()) Text(room.jStr("track") + tr(" · ${room.jInt(")lapstr(")} vueltas"), fontSize = 13.sp)
+                        if (room.jStr("track").isNotEmpty()) Text(room.jStr("track") + tr(" · ${room.jInt("laps")} vueltas"), fontSize = 13.sp)
                         if (room.jStr("spec").isNotEmpty()) Text("Monomarca: " + room.jStr("spec") + tr(" de serie para todos"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         room.jArr("players").forEach { p -> Text("🏎️ " + p.jStr("name") + " · " + p.jStr("car") + if (p.jStr("lane").isNotEmpty()) " · " + p.jStr("lane") else "", fontSize = 13.sp) }
                         Text(if (room.jBool("host")) tr("Cuando estéis todos, pulsa Empezar: todos salís a la vez con semáforo.") else tr("Esperando a que quien creó la sala dé la salida…"), fontSize = 12.sp, color = Pit.Fog)

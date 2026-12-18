@@ -1,5 +1,7 @@
 package com.slottycoon.game.shop
 
+import com.slottycoon.game.ui.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

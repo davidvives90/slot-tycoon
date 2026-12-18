@@ -45,8 +45,8 @@ fun SettingsRoute() {
         val d = rpc.data ?: return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                SettingCard("Idioma", "Language") {
-                    ChoiceChips(listOf("es" to tr("Español"), "en" to "English"), d.jStr("lang").ifEmpty { I18n.lang }) { set("lang", it) }
+                SettingCard("Idioma · Language", "Español / English") {
+                    ChoiceChips(listOf("es" to "Español", "en" to "English"), d.jStr("lang").ifEmpty { I18n.lang }) { set("lang", it) }
                 }
             }
             // v6.10: mandos de slot (resistencia y electrónicos regulables)
@@ -166,7 +166,7 @@ fun TeamRoute() {
                         Column(Modifier.weight(1f)) {
                             Text(p.jStr("name"), style = MaterialTheme.typography.titleSmall)
                             Text("★".repeat(p.jInt("stars")) + "☆".repeat(6 - p.jInt("stars")), color = Pit.Gold, fontSize = 13.sp)
-                            Text(tr("Sueldo ${formatMoney(p.jDbl(")wagetr("))} por carrera") + if (hired) "" else tr(", fichaje ${formatMoney(p.jDbl(")fee"))}", fontSize = 12.sp, color = Pit.Fog)
+                            Text(tr("Sueldo ${formatMoney(p.jDbl("wage"))} por carrera") + if (hired) "" else tr(", fichaje ${formatMoney(p.jDbl("fee"))}"), fontSize = 12.sp, color = Pit.Fog)
                         }
                         if (hired) TextButton(onClick = { act("fire") }) { Text(tr("Despedir"), color = Color(0xFFD93025)) }
                         else Button(onClick = { act("hire", p.jStr("name")) }, enabled = d.jDbl("money") >= p.jDbl("fee")) { Text(tr("Fichar")) }
@@ -376,11 +376,11 @@ fun PilotRoute() {
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(d.jStr("name"), style = MaterialTheme.typography.titleLarge)
-                                Text(tr("Nivel ${d.jInt(")lvltr(")} · Reputación ${d.jInt(")rep")}/100", fontSize = 13.sp, color = Pit.Fog)
+                                Text(tr("Nivel ${d.jInt("lvl")} · Reputación ${d.jInt("rep")}/100"), fontSize = 13.sp, color = Pit.Fog)
                             }
                             TextButton(onClick = { editName = true }) { Text(tr("Editar")) }
                         }
-                        Text(tr("Experiencia ${d.jInt(")xp")} / ${d.jInt("xpNext")}", fontSize = 12.sp, color = Pit.Fog)
+                        Text(tr("Experiencia ${d.jInt("xp")} / ${d.jInt("xpNext")}"), fontSize = 12.sp, color = Pit.Fog)
                         LinearProgressIndicator(progress = { (d.jDbl("xp") / d.jDbl("xpNext").coerceAtLeast(1.0)).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Gold)
                         Text(tr("Reputación: abre contratos con equipos mejores"), fontSize = 12.sp, color = Pit.Fog)
                         LinearProgressIndicator(progress = { (d.jDbl("rep") / 100.0).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Red)
@@ -409,7 +409,7 @@ fun PilotRoute() {
             }
             // habilidades
             item {
-                SectionTitle(tr("Habilidades") + if (d.jInt("pts") > 0) " · ${d.jInt("ptstr(")} punto(s) por repartir") else "")
+                SectionTitle(tr("Habilidades") + if (d.jInt("pts") > 0) tr(" · ${d.jInt("pts")} punto(s) por repartir") else "")
             }
             items(d.jArr("skills"), key = { "sk" + it.jStr("id") }) { s ->
                 PitCard(Modifier.fillMaxWidth()) {
@@ -431,10 +431,10 @@ fun PilotRoute() {
                 PitCard(Modifier.fillMaxWidth(), accent = parseHex(k.jStr("c1")), accentWidth = 3.dp) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(k.jStr("team") + " · " + k.jStr("cls"), style = MaterialTheme.typography.titleMedium)
-                        Text(tr("Coche: ${k.jStr(")cartr(")} (mejoras a cargo del equipo)"), fontSize = 13.sp)
-                        Text(tr("Sueldo ${formatMoney(k.jDbl(")salarytr("))} por carrera con su coche · Inscripciones pagadas"), fontSize = 13.sp)
-                        Text((if (k.jBool("done")) "✅ " else "🎯 ") + k.jStr("goal") + tr(" · prima ${formatMoney(k.jDbl(")bonus"))}", fontSize = 13.sp, color = if (k.jBool("done")) Color(0xFF12A150) else Pit.Ink)
-                        Text("${k.jInt("racestr(")} carreras · ${formatMoney(k.jDbl(")earnedtr("))} ganados con el equipo. El contrato acaba con la temporada."), fontSize = 12.sp, color = Pit.Fog)
+                        Text(tr("Coche: ${k.jStr("car")} (mejoras a cargo del equipo)"), fontSize = 13.sp)
+                        Text(tr("Sueldo ${formatMoney(k.jDbl("salary"))} por carrera con su coche · Inscripciones pagadas"), fontSize = 13.sp)
+                        Text((if (k.jBool("done")) "✅ " else "🎯 ") + k.jStr("goal") + tr(" · prima ${formatMoney(k.jDbl("bonus"))}"), fontSize = 13.sp, color = if (k.jBool("done")) Color(0xFF12A150) else Pit.Ink)
+                        Text(tr("${k.jInt("races")} carreras · ${formatMoney(k.jDbl("earned"))} ganados con el equipo. El contrato acaba con la temporada."), fontSize = 12.sp, color = Pit.Fog)
                         TextButton(onClick = { confirmLeave = true }, enabled = !k.jBool("inUse")) { Text(tr("Dejar el equipo"), color = Color(0xFFD93025)) }
                     }
                 }
@@ -449,9 +449,9 @@ fun PilotRoute() {
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             Text(o.jStr("name") + " · " + o.jStr("clsName"), style = MaterialTheme.typography.titleSmall)
                             if (open) {
-                                Text("${o.jStr("carNametr(")} · ${formatMoney(o.jDbl(")salary"))}/carrera", fontSize = 12.sp)
+                                Text(tr("${o.jStr("carName")} · ${formatMoney(o.jDbl("salary"))}/carrera"), fontSize = 12.sp)
                                 Text(o.jStr("goal") + " (+${formatMoney(o.jDbl("bonus"))})", fontSize = 12.sp, color = Pit.Fog)
-                            } else Text(tr("🔒 Necesitas ${o.jInt(")needReptr(")} de reputación"), fontSize = 12.sp, color = Pit.Fog)
+                            } else Text(tr("🔒 Necesitas ${o.jInt("needRep")} de reputación"), fontSize = 12.sp, color = Pit.Fog)
                         }
                         if (signed) Text(tr("Firmado"), color = Pit.Gold, fontWeight = FontWeight.Bold)
                         else if (open) Button(onClick = { act("sign", o.jStr("id")) }, enabled = d.jGet("contract") == null) { Text(tr("Firmar")) }
@@ -482,7 +482,7 @@ fun PilotRoute() {
             // hitos
             val ex = d.jGet("extra")
             val hitos = ex.jArr("hitos")
-            item { SectionTitle(tr("Hitos · ${hitos.count { it.jBool(")done") }}/${hitos.size}") }
+            item { SectionTitle(tr("Hitos · ${hitos.count { it.jBool("done") }}/${hitos.size}")) }
             items(hitos, key = { "h" + it.jStr("name") }) { h ->
                 PitCard(Modifier.fillMaxWidth(), accent = if (h.jBool("done")) Color(0xFF12A150) else Color(0xFFD3DDE8)) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -575,7 +575,7 @@ private fun MandosCard(snackbar: SnackbarHostState) {
     val rpc = rememberRpc { call("mandos") }
     val d = rpc.data ?: return
     fun act(a: String, id: String, k: String = "", v: Double = 0.0) {
-        scope.launch { val m = engine.call("mandoAction", a, id, k, v)?.toString().orEmpty().trim('tr("'); rpc.reload(); if (m.isNotEmpty() && m != ")null") snackbar.showSnackbar(m) }
+        scope.launch { val m = engine.call("mandoAction", a, id, k, v)?.toString().orEmpty().trim('"'); rpc.reload(); if (m.isNotEmpty() && m != "null") snackbar.showSnackbar(m) }
     }
     val set = d.jGet("set")
     SettingCard(tr("Mando"), tr("Cambia cómo entra la potencia y cómo frena el coche. Menos ohmios: la potencia entra antes. Más ohmios: más control con poco gatillo. Los electrónicos se regulan.")) {
