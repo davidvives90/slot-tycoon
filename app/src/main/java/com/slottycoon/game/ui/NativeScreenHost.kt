@@ -93,6 +93,6 @@ fun NativeScreenHost(screen: NativeScreen, engine: GameEngine) {
         }
     }
     message?.let { m ->
-        AlertDialog(onDismissRequest = { message = null }, confirmButton = { Button(onClick = { message = null }) { Text("Vale") } }, text = { Text(m) })
+        AlertDialog(onDismissRequest = { message = null }, confirmButton = { Button(onClick = { message = null }) { Text(tr("Vale")) } }, text = { Text(m) })
     }
 }

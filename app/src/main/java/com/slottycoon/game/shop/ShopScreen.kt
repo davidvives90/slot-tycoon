@@ -60,19 +60,19 @@ fun ShopRoute(vm: ShopViewModel = viewModel()) {
 
 @Composable
 fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int, Int) -> ImageBitmap?, snackbar: SnackbarHostState) {
-    GameScreenScaffold("Taller", state?.money ?: 0.0, snackbar, actions::onBack) { mod ->
+    GameScreenScaffold(tr("Taller"), state?.money ?: 0.0, snackbar, actions::onBack) { mod ->
         if (state == null) {
             // v6.9: antes se quedaba en blanco si no llegaban los datos
             Column(mod.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Cargando el taller…", style = MaterialTheme.typography.titleSmall)
-                OutlinedButton(onClick = actions::onBack) { Text("Volver") }
+                Text(tr("Cargando el taller…"), style = MaterialTheme.typography.titleSmall)
+                OutlinedButton(onClick = actions::onBack) { Text(tr("Volver")) }
             }
             return@GameScreenScaffold
         }
         if (state.carId < 0) {
             Column(mod.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(state.error.ifEmpty { "Necesitas un coche para entrar al taller." }, style = MaterialTheme.typography.titleSmall)
-                Button(onClick = actions::onGarage) { Text("Ir al garaje") }
+                Text(state.error.ifEmpty { tr("Necesitas un coche para entrar al taller.") }, style = MaterialTheme.typography.titleSmall)
+                Button(onClick = actions::onGarage) { Text(tr("Ir al garaje")) }
             }
             return@GameScreenScaffold
         }
@@ -85,17 +85,17 @@ fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int,
                             CarIcon(state.carId, icon, width = 104.dp, height = 62.dp)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(state.name, style = MaterialTheme.typography.titleMedium)
-                                Text("Punta ${state.vmaxKmh} km/h a escala 1:32", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(tr("Punta ${state.vmaxKmh} km/h a escala 1:32"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 state.motor?.let { m -> Text("Motor ${m.brand} ${m.name}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                         }
                         SpecRow(state)
-                        Text("Potencial usado ${state.used} de ${state.pot}", fontSize = 13.sp, color = Pit.Gold)
+                        Text(tr("Potencial usado ${state.used} de ${state.pot}"), fontSize = 13.sp, color = Pit.Gold)
                         Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x1A0C1828))) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth(if (state.pot > 0) state.used / state.pot.toFloat() else 0f).background(Pit.Gold))
                         }
                         StatBars(state.bars)
-                        OutlinedButton(onClick = actions::onSetup, modifier = Modifier.fillMaxWidth()) { Text("Puesta a punto por circuito") }
+                        OutlinedButton(onClick = actions::onSetup, modifier = Modifier.fillMaxWidth()) { Text(tr("Puesta a punto por circuito")) }
                     }
                 }
             }
@@ -103,9 +103,9 @@ fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int,
                 item(key = "dev") {
                     PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.6f), accentWidth = 2.dp) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Desarrollo de ${d.team}", style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Desarrollo de ${d.team}"), style = MaterialTheme.typography.titleSmall)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Nivel ${d.lvl} de ${d.max}", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                                Text(tr("Nivel ${d.lvl} de ${d.max}"), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     repeat(d.max) { i -> Box(Modifier.size(width = 22.dp, height = 8.dp).clip(RoundedCornerShape(2.dp)).background(if (i < d.lvl) Pit.Gold else Color(0x220C1828))) }
                                 }
@@ -114,8 +114,8 @@ fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int,
                                 Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1A0C1828))) {
                                     Box(Modifier.fillMaxHeight().fillMaxWidth((d.pts / d.next.toFloat()).coerceIn(0f, 1f)).background(Color(0xFF12A150)))
                                 }
-                                Text("${d.pts} de ${d.next} puntos para el nivel ${d.lvl + 1}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            } else Text("Coche al máximo de desarrollo", fontSize = 12.sp, color = Color(0xFF12A150))
+                                Text(tr("${d.pts} de ${d.next} puntos para el nivel ${d.lvl + 1}"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else Text(tr("Coche al máximo de desarrollo"), fontSize = 12.sp, color = Color(0xFF12A150))
                             Text(d.how, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -124,25 +124,25 @@ fun ShopScreen(state: ShopState?, actions: ShopActions, icon: suspend (Int, Int,
             if (state.locked.isNotEmpty() && state.dev == null) item(key = "locked") {
                 PitCard(Modifier.fillMaxWidth()) { Text(state.locked, fontSize = 13.sp, modifier = Modifier.padding(14.dp)) }
             }
-            item(key = "mt") { SectionTitle("Mantenimiento") }
+            item(key = "mt") { SectionTitle(tr("Mantenimiento")) }
             items(state.maint, key = { "m" + it.part }) { MaintCard(it, state.money, actions) }
-            item(key = "mot") { SectionTitle("Motor") }
+            item(key = "mot") { SectionTitle(tr("Motor")) }
             item(key = "motxt") {
                 Text(
-                    "Cada coche admite su motor de serie y cuatro motores reales de slot: uno suave, uno equilibrado y dos de tope, uno de punta (más rpm) y otro de par (más empuje y freno motor). Los que compras se quedan en tu caja y los cambias gratis.",
+                    tr("Cada coche admite su motor de serie y cuatro motores reales de slot: uno suave, uno equilibrado y dos de tope, uno de punta (más rpm) y otro de par (más empuje y freno motor). Los que compras se quedan en tu caja y los cambias gratis."),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
             if (state.legacyMot > 0) item(key = "legacy") {
-                Text("Ahora llevas el motor de serie preparado a nivel ${state.legacyMot}.", fontSize = 12.sp, color = Pit.Gold, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(tr("Ahora llevas el motor de serie preparado a nivel ${state.legacyMot}."), fontSize = 12.sp, color = Pit.Gold, modifier = Modifier.padding(horizontal = 4.dp))
             }
             if (state.locked.isEmpty()) items(state.motors, key = { "mo" + it.id }) { MotorCard(it, state.money, actions) }
-            item(key = "up") { SectionTitle("Mejoras") }
+            item(key = "up") { SectionTitle(tr("Mejoras")) }
             if (state.locked.isNotEmpty()) item(key = "lockup") { Text(state.locked, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
             items(state.upgrades, key = { "u" + it.id }) { UpgradeCard(it, state.money, capped, actions, state.locked.isNotEmpty()) }
             item(key = "hint") {
                 Text(
-                    "Cada coche admite un número distinto de mejoras en total: es su potencial. Si lo tienes lleno, pulsa «Quitar» en una mejora (recuperas la mitad) y monta otra.",
+                    tr("Cada coche admite un número distinto de mejoras en total: es su potencial. Si lo tienes lleno, pulsa «Quitar» en una mejora (recuperas la mitad) y monta otra."),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp),
                 )
             }
@@ -157,14 +157,14 @@ private fun MaintCard(m: MaintItem, money: Double, actions: ShopActions) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(m.name, style = MaterialTheme.typography.titleSmall)
-                WearBar(if (m.part == "dmg") "Daños" else "Desgaste", m.wear)
+                WearBar(if (m.part == "dmg") tr("Daños") else tr("Desgaste"), m.wear)
                 Text(m.desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(10.dp))
-            if (m.wear < 0.02) Text(if (m.part == "dmg") "Sin daños" else "Nuevos", color = Color(0xFF12A150), fontSize = 13.sp)
+            if (m.wear < 0.02) Text(if (m.part == "dmg") tr("Sin daños") else tr("Nuevos"), color = Color(0xFF12A150), fontSize = 13.sp)
             else Column(horizontalAlignment = Alignment.End) {
                 Text(formatMoney(m.cost), style = MaterialTheme.typography.titleMedium, color = Pit.Gold)
-                Button(onClick = { actions.onMaint(m.part) }, enabled = money >= m.cost, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { Text(if (m.part == "dmg") "Reparar" else "Cambiar") }
+                Button(onClick = { actions.onMaint(m.part) }, enabled = money >= m.cost, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { Text(if (m.part == "dmg") tr("Reparar") else tr("Cambiar")) }
             }
         }
     }
@@ -178,7 +178,7 @@ private fun UpgradeCard(u: UpgradeItem, money: Double, capped: Boolean, actions:
                 Text(u.name, style = MaterialTheme.typography.titleSmall)
                 Text(u.desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (u.now.isNotEmpty()) Text("Ahora: " + u.now, fontSize = 12.sp, color = Pit.Gold)
-                if (u.gain.isNotEmpty() && !capped) Text("Siguiente nivel: " + u.gain, fontSize = 12.sp, color = Color(0xFF1B9E55))
+                if (u.gain.isNotEmpty() && !capped) Text(tr("Siguiente nivel: ") + u.gain, fontSize = 12.sp, color = Color(0xFF1B9E55))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(u.max) { i -> Box(Modifier.size(width = 18.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (i < u.level) Pit.Gold else Color(0x220C1828))) }
                 }
@@ -187,16 +187,16 @@ private fun UpgradeCard(u: UpgradeItem, money: Double, capped: Boolean, actions:
             when {
                 locked -> Text("Nivel ${u.level}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 u.level >= u.max -> Column(horizontalAlignment = Alignment.End) {
-                    Text("Al máximo", color = Color(0xFF12A150), fontSize = 13.sp)
-                    TextButton(onClick = { actions.onDowngrade(u.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Quitar", fontSize = 12.sp) }
+                    Text(tr("Al máximo"), color = Color(0xFF12A150), fontSize = 13.sp)
+                    TextButton(onClick = { actions.onDowngrade(u.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(tr("Quitar"), fontSize = 12.sp) }
                 }
                 capped -> Column(horizontalAlignment = Alignment.End) {
-                    Text("Sin potencial", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    if (u.level > 0) TextButton(onClick = { actions.onDowngrade(u.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Quitar", fontSize = 12.sp) }
+                    Text(tr("Sin potencial"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    if (u.level > 0) TextButton(onClick = { actions.onDowngrade(u.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(tr("Quitar"), fontSize = 12.sp) }
                 }
                 else -> Column(horizontalAlignment = Alignment.End) {
                     Text(formatMoney(u.cost), style = MaterialTheme.typography.titleMedium, color = Pit.Gold)
-                    Button(onClick = { actions.onUpgrade(u.id) }, enabled = money >= u.cost, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { Text("Mejorar") }
+                    Button(onClick = { actions.onUpgrade(u.id) }, enabled = money >= u.cost, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { Text(tr("Mejorar")) }
                 }
             }
         }
@@ -207,10 +207,10 @@ private fun UpgradeCard(u: UpgradeItem, money: Double, capped: Boolean, actions:
 @Composable
 private fun SpecRow(state: ShopState) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Spec("Potencia", "${state.cv} CV", if (state.cv != state.cvBase) "de serie ${state.cvBase}" else "de serie", state.cv > state.cvBase, Modifier.weight(1f))
-        Spec("Peso", "${state.kg} kg", if (state.kg != state.kgBase) "de serie ${state.kgBase}" else "de serie", state.kg < state.kgBase, Modifier.weight(1f))
-        Spec("Aceleración", (if (state.accPct > 0) "+" else "") + "${state.accPct} %", "sobre serie", state.accPct > 0, Modifier.weight(1f))
-        Spec("Agarre", (if (state.gripPct > 0) "+" else "") + "${state.gripPct} %", "sobre serie", state.gripPct > 0, Modifier.weight(1f))
+        Spec(tr("Potencia"), "${state.cv} CV", if (state.cv != state.cvBase) tr("de serie ${state.cvBase}") else tr("de serie"), state.cv > state.cvBase, Modifier.weight(1f))
+        Spec(tr("Peso"), "${state.kg} kg", if (state.kg != state.kgBase) tr("de serie ${state.kgBase}") else tr("de serie"), state.kg < state.kgBase, Modifier.weight(1f))
+        Spec(tr("Aceleración"), (if (state.accPct > 0) "+" else "") + "${state.accPct} %", tr("sobre serie"), state.accPct > 0, Modifier.weight(1f))
+        Spec(tr("Agarre"), (if (state.gripPct > 0) "+" else "") + "${state.gripPct} %", tr("sobre serie"), state.gripPct > 0, Modifier.weight(1f))
     }
 }
 
@@ -230,7 +230,7 @@ private fun MotorCard(m: com.slottycoon.game.engine.MotorItem, money: Double, ac
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(m.brand, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(m.name + if (m.stock) " (de serie)" else "", style = MaterialTheme.typography.titleSmall)
+                    Text(m.name + if (m.stock) tr(" (de serie)") else "", style = MaterialTheme.typography.titleSmall)
                 }
                 Text("${m.cv} CV", style = MaterialTheme.typography.titleMedium, color = Pit.Gold)
             }
@@ -245,12 +245,12 @@ private fun MotorCard(m: com.slottycoon.game.engine.MotorItem, money: Double, ac
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 when {
-                    m.current -> Text("Montado", color = Color(0xFF12A150), fontSize = 13.sp)
-                    !m.fits -> Text("No cabe en el potencial", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    m.owned -> OutlinedButton(onClick = { actions.onMotor(m.id) }) { Text("Montar") }
+                    m.current -> Text(tr("Montado"), color = Color(0xFF12A150), fontSize = 13.sp)
+                    !m.fits -> Text(tr("No cabe en el potencial"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    m.owned -> OutlinedButton(onClick = { actions.onMotor(m.id) }) { Text(tr("Montar")) }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(formatMoney(m.price), style = MaterialTheme.typography.titleMedium, color = Pit.Gold, modifier = Modifier.padding(end = 10.dp))
-                        Button(onClick = { actions.onMotor(m.id) }, enabled = money >= m.price) { Text("Comprar y montar") }
+                        Button(onClick = { actions.onMotor(m.id) }, enabled = money >= m.price) { Text(tr("Comprar y montar")) }
                     }
                 }
             }

@@ -54,7 +54,7 @@ fun HomeRoute() {
             Image(painterResource(R.drawable.logo_slot_racing), contentDescription = null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text("SLOT RACING", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 30.sp, color = Pit.Ink)
-                Text("Temporada ${d.jInt("season")}", fontSize = 13.sp, color = Pit.Fog)
+                Text(tr("Temporada ${d.jInt(")season")}", fontSize = 13.sp, color = Pit.Fog)
             }
             Surface(shape = RoundedCornerShape(50), color = Color(0xFFFFF7E0), border = androidx.compose.foundation.BorderStroke(1.dp, Pit.Gold.copy(alpha = 0.45f))) {
                 Text(formatMoney(d.jDbl("money")), color = Pit.Gold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp))
@@ -70,7 +70,7 @@ fun HomeRoute() {
                             SlotIcon(nx.jStr("icon").ifEmpty { "flag" }, Pit.Red)
                         }
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text("Siguiente paso", fontSize = 12.sp, color = Pit.Fog)
+                            Text(tr("Siguiente paso"), fontSize = 12.sp, color = Pit.Fog)
                             Text(nx.jStr("title"), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -90,8 +90,8 @@ fun HomeRoute() {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SlotIcon("calendar", Pit.Gold, size = 20.dp)
-                        Text("Calendario ${pl.jInt("n")} · División ${pl.jStr("div")}", Modifier.weight(1f).padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
-                        Text(if (goal > 0) "${pl.jInt("pts")}/$goal pts" else "${pl.jInt("pts")} pts", color = Pit.Gold, fontWeight = FontWeight.Bold)
+                        Text(tr("Calendario ${pl.jInt(")ntr(")} · División ${pl.jStr(")div")}", Modifier.weight(1f).padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
+                        Text(if (goal > 0) "${pl.jInt("ptstr(")}/$goal pts") else "${pl.jInt("ptstr(")} pts"), color = Pit.Gold, fontWeight = FontWeight.Bold)
                     }
                     if (goal > 0) LinearProgressIndicator(progress = { (pl.jInt("pts").toFloat() / goal).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = Pit.Gold, trackColor = Color(0xFFE6EBF1))
                     Text(pl.jArr("events").joinToString("  ·  ") { e -> (if (e.jBool("done")) "✓ " else "") + e.jStr("name") }, fontSize = 12.sp, color = Pit.Fog, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -106,10 +106,10 @@ fun HomeRoute() {
         val un = d.jGet("unlock")
         fun lk(k: String) = un?.jBool(k) ?: true
         val big = listOf(
-            Tile("flag", "Correr", if (cur0 != null) "${cur0.jStr("name")} · ${cur0.jInt("race")}/${cur0.jInt("total")}" else "Campeonatos") { go(if (cur0 != null) "champ" else "champs") },
-            Tile("car", "Garaje", car?.jStr("name") ?: "Sin coche") { go(if (car == null) "dealer" else "garage") },
-            Tile("helmet", "Piloto", if (d.jInt("pilotPts") > 0) "${d.jInt("pilotPts")} punto(s) por repartir" else "Nivel ${d.jInt("pilotLvl")}") { go("pilot") },
-            Tile("globe", "Online", if (!lk("online")) "🔒 Tras 3 carreras" else if (d.jBool("online")) "Evento semanal y rankings" else "Crea tu cuenta") { if (lk("online")) go("online") },
+            Tile("flag", tr("Correr"), if (cur0 != null) "${cur0.jStr("nametr(")} · ${cur0.jInt(")race")}/${cur0.jInt("total")}" else tr("Campeonatos")) { go(if (cur0 != null) "champ" else "champs") },
+            Tile("car", tr("Garaje"), car?.jStr("name") ?: tr("Sin coche")) { go(if (car == null) "dealer" else "garage") },
+            Tile("helmet", tr("Piloto"), if (d.jInt("pilotPts") > 0) "${d.jInt("pilotPtstr(")} punto(s) por repartir") else tr("Nivel ${d.jInt(")pilotLvl")}") { go("pilot") },
+            Tile("globe", tr("Online"), if (!lk("online")) tr("🔒 Tras 3 carreras") else if (d.jBool("online")) tr("Evento semanal y rankings") else tr("Crea tu cuenta")) { if (lk("online")) go("online") },
         )
         big.chunked(2).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { t -> BigTile(t, Modifier.weight(1f)) } }
@@ -122,25 +122,25 @@ fun HomeRoute() {
                 Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(car.jStr("name"), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     ClassBadge(car.jStr("clsName"), car.jStr("cls"))
-                    Text("${car.jInt("cv")} CV, ${car.jInt("kg")} kg", fontSize = 12.sp, color = Pit.Fog)
+                    Text("${car.jInt("cvtr(")} CV, ${car.jInt(")kg")} kg", fontSize = 12.sp, color = Pit.Fog)
                 }
-                OutlinedButton(onClick = { go("shop") }) { Text("Taller") }
+                OutlinedButton(onClick = { go("shop") }) { Text(tr("Taller")) }
             }
         }
 
-        Text("Más", style = MaterialTheme.typography.titleSmall, color = Pit.Fog, modifier = Modifier.padding(top = 4.dp))
+        Text(tr("Más"), style = MaterialTheme.typography.titleSmall, color = Pit.Fog, modifier = Modifier.padding(top = 4.dp))
         val tiles = listOfNotNull(
-            Tile("stopwatch", "Entrenar", "") { go("practice") },
-            if (lk("quick")) Tile("bolt", "Carrera rápida", "") { go("quick") } else null,
-            Tile("store", "Concesionario", "") { go("dealer") },
-            Tile("wrench", "Taller", "") { go("shop") },
-            if (lk("daily")) Tile("calendar", "Reto del día", if (d.jBool("dailyDone")) "Hecho ✓" else "") { go("daily") } else null,
-            if (lk("team")) Tile("team", "Equipo", "") { go("team") } else null,
-            if (lk("ach")) Tile("medal", "Logros", "") { go("ach") } else null,
-            if (lk("gallery")) Tile("camera", "Fotos", "") { go("gallery") } else null,
-            if (lk("builder")) Tile("build", "Crear circuito", "") { scope.launch { engine.openWeb("builder") } } else null,
+            Tile("stopwatch", tr("Entrenar"), "") { go("practice") },
+            if (lk("quick")) Tile("bolt", tr("Carrera rápida"), "") { go("quick") } else null,
+            Tile("store", tr("Concesionario"), "") { go("dealer") },
+            Tile("wrench", tr("Taller"), "") { go("shop") },
+            if (lk("daily")) Tile("calendar", tr("Reto del día"), if (d.jBool("dailyDone")) tr("Hecho ✓") else "") { go("daily") } else null,
+            if (lk("team")) Tile("team", tr("Equipo"), "") { go("team") } else null,
+            if (lk("ach")) Tile("medal", tr("Logros"), "") { go("ach") } else null,
+            if (lk("gallery")) Tile("camera", tr("Fotos"), "") { go("gallery") } else null,
+            if (lk("builder")) Tile("build", tr("Crear circuito"), "") { scope.launch { engine.openWeb("builder") } } else null,
             Tile("cap", "Tutorial", if (d.jBool("tutorialDone")) "" else "+500 €") { scope.launch { engine.call("homeAction", "tutorial") } },
-            Tile("gear", "Ajustes", "") { go("settings") },
+            Tile("gear", tr("Ajustes"), "") { go("settings") },
         )
         if (d.jStr("unlockNext").isNotEmpty()) Text(d.jStr("unlockNext"), fontSize = 12.sp, color = Pit.Fog)
         tiles.chunked(3).forEach { row ->
@@ -152,11 +152,11 @@ fun HomeRoute() {
 
         if (d.jBool("canNewSeason")) {
             Button(onClick = { askSeason = true }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Pit.Gold, contentColor = Pit.Navy)) {
-                Text("Empezar temporada ${d.jInt("season") + 1}", fontWeight = FontWeight.Bold)
+                Text(tr("Empezar temporada ${d.jInt(")season") + 1}", fontWeight = FontWeight.Bold)
             }
         }
         Text(
-            "Títulos ${d.jInt("titles")} de ${d.jInt("totalChamps")}   ·   ${d.jInt("races")} carreras   ·   ${formatMoney(d.jDbl("earned"))} ganados",
+            tr("Títulos ${d.jInt(")titles")} de ${d.jInt("totalChamps")}   ·   ${d.jInt("racestr(")} carreras   ·   ${formatMoney(d.jDbl(")earnedtr("))} ganados"),
             fontSize = 12.sp, color = Pit.Fog, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -164,23 +164,23 @@ fun HomeRoute() {
 
     if (notice.isNotEmpty() && !askTutorial) AlertDialog(
         onDismissRequest = { notice = "" },
-        title = { Text("Novedades") },
+        title = { Text(tr("Novedades")) },
         text = { Text(notice) },
-        confirmButton = { Button(onClick = { notice = "" }) { Text("Entendido") } },
+        confirmButton = { Button(onClick = { notice = "" }) { Text(tr("Entendido")) } },
     )
     if (askTutorial) AlertDialog(
         onDismissRequest = { askTutorial = false },
-        title = { Text("¡Bienvenido a Slot Racing!") },
-        text = { Text("¿Quieres hacer el tutorial? Aprenderás a dominar el gatillo y te llevas 500 €.") },
-        confirmButton = { Button(onClick = { askTutorial = false; scope.launch { engine.call("homeAction", "tutorial") } }) { Text("Hacer tutorial") } },
-        dismissButton = { TextButton(onClick = { askTutorial = false }) { Text("Ahora no") } },
+        title = { Text(tr("¡Bienvenido a Slot Racing!")) },
+        text = { Text(tr("¿Quieres hacer el tutorial? Aprenderás a dominar el gatillo y te llevas 500 €.")) },
+        confirmButton = { Button(onClick = { askTutorial = false; scope.launch { engine.call("homeAction", "tutorial") } }) { Text(tr("Hacer tutorial")) } },
+        dismissButton = { TextButton(onClick = { askTutorial = false }) { Text(tr("Ahora no")) } },
     )
     if (askSeason) AlertDialog(
         onDismissRequest = { askSeason = false },
-        title = { Text("Temporada ${d.jInt("season") + 1}") },
-        text = { Text("Los campeonatos vuelven a bloquearse y empiezas de nuevo la escalera, pero los rivales serán más rápidos y llevarán más mejoras. Los premios suben un 25 %. Conservas coches, dinero y equipo.") },
-        confirmButton = { Button(onClick = { askSeason = false; scope.launch { engine.call("homeAction", "season"); rpc.reload() } }) { Text("Empezar") } },
-        dismissButton = { TextButton(onClick = { askSeason = false }) { Text("Cancelar") } },
+        title = { Text(tr("Temporada ${d.jInt(")season") + 1}") },
+        text = { Text(tr("Los campeonatos vuelven a bloquearse y empiezas de nuevo la escalera, pero los rivales serán más rápidos y llevarán más mejoras. Los premios suben un 25 %. Conservas coches, dinero y equipo.")) },
+        confirmButton = { Button(onClick = { askSeason = false; scope.launch { engine.call("homeAction", "season"); rpc.reload() } }) { Text(tr("Empezar")) } },
+        dismissButton = { TextButton(onClick = { askSeason = false }) { Text(tr("Cancelar")) } },
     )
 }
 

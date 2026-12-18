@@ -58,10 +58,10 @@ fun RaceReportCard(rep: JsonElement) {
     if (rows.isEmpty()) return
     PitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Análisis de tu carrera", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Análisis de tu carrera"), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
-                Text("", Modifier.weight(1.3f)); Text("Tú", Modifier.weight(0.9f), fontSize = 11.sp, color = Pit.Fog)
-                Text("Referencia", Modifier.weight(1.4f), fontSize = 11.sp, color = Pit.Fog); Text("Dif.", Modifier.width(74.dp), fontSize = 11.sp, color = Pit.Fog, textAlign = TextAlign.End)
+                Text("", Modifier.weight(1.3f)); Text(tr("Tú"), Modifier.weight(0.9f), fontSize = 11.sp, color = Pit.Fog)
+                Text(tr("Referencia"), Modifier.weight(1.4f), fontSize = 11.sp, color = Pit.Fog); Text(tr("Dif."), Modifier.width(74.dp), fontSize = 11.sp, color = Pit.Fog, textAlign = TextAlign.End)
             }
             rows.forEach { r ->
                 val good = r.jBool("good")
@@ -91,25 +91,25 @@ fun TelemetryCard(rep: JsonElement) {
     val curves = tel.jArr("curves")
     PitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Telemetría de la vuelta rápida", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Telemetría de la vuelta rápida"), style = MaterialTheme.typography.titleSmall)
             if (refs.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 refs.forEachIndexed { i, r -> FilterChip(selected = i == sel, onClick = { sel = i }, label = { Text(r.jStr("name") + " · " + r.jStr("lap"), fontSize = 12.sp) }) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Legend(You, "Tú · " + tel.jStr("lap")); if (ref != null) Legend(Ref, ref.jStr("name") + " · " + ref.jStr("lap"))
+                Legend(You, tr("Tú · ") + tel.jStr("lap")); if (ref != null) Legend(Ref, ref.jStr("name") + " · " + ref.jStr("lap"))
             }
-            Text("Velocidad (km/h)", fontSize = 11.sp, color = Pit.Fog)
+            Text(tr("Velocidad (km/h)"), fontSize = 11.sp, color = Pit.Fog)
             Chart(youV, refV, curves, Modifier.fillMaxWidth().height(150.dp), fill = false, labels = true)
-            Text("Gas (%) · abajo = soltar gatillo (frenar)", fontSize = 11.sp, color = Pit.Fog)
+            Text(tr("Gas (%) · abajo = soltar gatillo (frenar)"), fontSize = 11.sp, color = Pit.Fog)
             Chart(youT, refT, curves, Modifier.fillMaxWidth().height(70.dp), fill = true, labels = false, fixedMax = 100)
             // tabla por curva
             val rc = ref?.jArr("curves") ?: emptyList()
             if (rc.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    Text("Curva", Modifier.width(44.dp), fontSize = 11.sp, color = Pit.Fog)
-                    Text("Vel. mínima", Modifier.weight(1.2f), fontSize = 11.sp, color = Pit.Fog)
-                    Text("Gas en la curva", Modifier.weight(1f), fontSize = 11.sp, color = Pit.Fog)
-                    Text("Suelta antes", Modifier.weight(1f), fontSize = 11.sp, color = Pit.Fog)
+                    Text(tr("Curva"), Modifier.width(44.dp), fontSize = 11.sp, color = Pit.Fog)
+                    Text(tr("Vel. mínima"), Modifier.weight(1.2f), fontSize = 11.sp, color = Pit.Fog)
+                    Text(tr("Gas en la curva"), Modifier.weight(1f), fontSize = 11.sp, color = Pit.Fog)
+                    Text(tr("Suelta antes"), Modifier.weight(1f), fontSize = 11.sp, color = Pit.Fog)
                 }
                 rc.forEach { c ->
                     val dMin = c.jInt("youMin") - c.jInt("refMin")
@@ -123,7 +123,7 @@ fun TelemetryCard(rep: JsonElement) {
                         Cell("${c.jInt("youBrake")} / ${c.jInt("refBrake")} cm", -dBr, " cm", Modifier.weight(1f), shown = dBr)
                     }
                 }
-                Text("Primero tu dato, luego el del rival. Verde: ahí eres mejor; rojo: ahí pierdes.", fontSize = 11.sp, color = Pit.Fog)
+                Text(tr("Primero tu dato, luego el del rival. Verde: ahí eres mejor; rojo: ahí pierdes."), fontSize = 11.sp, color = Pit.Fog)
             }
         }
     }

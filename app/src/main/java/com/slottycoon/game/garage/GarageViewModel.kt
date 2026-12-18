@@ -62,7 +62,7 @@ class GarageViewModel(app: Application) : AndroidViewModel(app), GarageActions {
         viewModelScope.launch { engine.action("shop", carId); engine.open(com.slottycoon.game.engine.NativeScreen.SHOP) }
     }
     override fun onSell(item: GarageItem) {
-        if (item.inChamp) { viewModelScope.launch { _messages.send("Lo estás usando en un campeonato") }; return }
+        if (item.inChamp) { viewModelScope.launch { _messages.send(tr("Lo estás usando en un campeonato")) }; return }
         pendingSell.value = item
     }
     override fun onCancelSell() { pendingSell.value = null }

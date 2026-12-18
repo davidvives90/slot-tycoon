@@ -35,13 +35,13 @@ fun SponsorRoute() {
     val snackbar = remember { SnackbarHostState() }
     val rpc = rememberRpc { call("sponsor") }
     fun sign(i: Int) { scope.launch { engine.call("sponsorSign", i); engine.go("champ") } }
-    GameScreenScaffold("Patrocinio", rememberMoney(), snackbar, { scope.launch { engine.champAction("home") } }) { mod ->
+    GameScreenScaffold(tr("Patrocinio"), rememberMoney(), snackbar, { scope.launch { engine.champAction("home") } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(d.jStr("champ"), style = MaterialTheme.typography.headlineSmall)
-                    Text("Varias marcas quieren tu coche para este campeonato. Cobras la firma ahora y la prima si cumples el objetivo al final.", fontSize = 13.sp, color = Pit.Fog)
+                    Text(tr("Varias marcas quieren tu coche para este campeonato. Cobras la firma ahora y la prima si cumples el objetivo al final."), fontSize = 13.sp, color = Pit.Fog)
                 }
             }
             items(d.jArr("offers").withIndex().toList(), key = { it.index }) { (i, o) ->
@@ -55,13 +55,13 @@ fun SponsorRoute() {
                             Text(o.jStr("name"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
                         }
                         Text("🎯 " + o.jStr("goal"), style = MaterialTheme.typography.bodyLarge)
-                        KeyValue("Firma (ahora)", "+" + formatMoney(o.jDbl("retainer")), Pit.Gold)
-                        KeyValue("Prima si cumples", formatMoney(o.jDbl("bonus")), Pit.Gold)
-                        Button(onClick = { sign(i) }, Modifier.fillMaxWidth()) { Text("Firmar") }
+                        KeyValue(tr("Firma (ahora)"), "+" + formatMoney(o.jDbl("retainer")), Pit.Gold)
+                        KeyValue(tr("Prima si cumples"), formatMoney(o.jDbl("bonus")), Pit.Gold)
+                        Button(onClick = { sign(i) }, Modifier.fillMaxWidth()) { Text(tr("Firmar")) }
                     }
                 }
             }
-            item { TextButton(onClick = { sign(-1) }, modifier = Modifier.fillMaxWidth()) { Text("Correr sin patrocinador") } }
+            item { TextButton(onClick = { sign(-1) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Correr sin patrocinador")) } }
         }
     }
 }
@@ -73,7 +73,7 @@ fun QualiRoute() {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val rpc = rememberRpc { call("quali") }
-    GameScreenScaffold("Clasificación", rememberMoney(), snackbar, { scope.launch { engine.champAction("home") } }) { mod ->
+    GameScreenScaffold(tr("Clasificación"), rememberMoney(), snackbar, { scope.launch { engine.champAction("home") } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         if (!d.jBool("ok")) return@GameScreenScaffold
         val mine = d.jBool("mine")
@@ -89,7 +89,7 @@ fun QualiRoute() {
                             ) {
                                 Text("${r.jInt("pos")}", style = MaterialTheme.typography.titleMedium, color = if (r.jInt("pos") <= 3) Pit.Gold else Pit.Fog, modifier = Modifier.width(26.dp))
                                 Text(r.jStr("name") + if (r.jBool("pole")) "  POLE" else "", Modifier.weight(1f), fontWeight = if (r.jBool("me")) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(r.jStr("time").ifEmpty { "sin tiempo" }, fontSize = 13.sp, color = Pit.Fog, modifier = Modifier.padding(horizontal = 8.dp))
+                                Text(r.jStr("time").ifEmpty { tr("sin tiempo") }, fontSize = 13.sp, color = Pit.Fog, modifier = Modifier.padding(horizontal = 8.dp))
                                 if (r.jStr("color").isNotEmpty()) Box(Modifier.size(10.dp).clip(CircleShape).background(parseHex(r.jStr("color"))))
                                 Text(" " + r.jStr("slot"), fontSize = 13.sp, modifier = Modifier.widthIn(min = 64.dp))
                             }
@@ -98,8 +98,8 @@ fun QualiRoute() {
                 }
             }
             if (mine) {
-                item { SectionTitle("Te toca elegir carril") }
-                item { Text("El interior es más corto pero tiene curvas más cerradas. Mira tu tiempo estimado en cada uno.", fontSize = 13.sp, color = Pit.Fog) }
+                item { SectionTitle(tr("Te toca elegir carril")) }
+                item { Text(tr("El interior es más corto pero tiene curvas más cerradas. Mira tu tiempo estimado en cada uno."), fontSize = 13.sp, color = Pit.Fog) }
                 items(d.jArr("lanes"), key = { it.jInt("id") }) { l ->
                     val c = parseHex(l.jStr("color"))
                     PitCard(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { scope.launch { engine.call("qualiPick", l.jInt("id")); rpc.reload() } }, accent = c.copy(alpha = 0.8f), accentWidth = 2.dp) {
@@ -107,14 +107,14 @@ fun QualiRoute() {
                             Box(Modifier.size(16.dp).clip(CircleShape).background(c))
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text("Carril " + l.jStr("name"), style = MaterialTheme.typography.titleMedium)
-                                Text("Cuerda ${l.jDbl("len")} m" + if (l.jDbl("rmin") > 0) ", curva más cerrada R ${l.jDbl("rmin")} m" else "", fontSize = 12.sp, color = Pit.Fog)
+                                Text(tr("Cuerda ${l.jDbl(")len")} m" + if (l.jDbl("rmin") > 0) tr(", curva más cerrada R ${l.jDbl(")rmin")} m" else "", fontSize = 12.sp, color = Pit.Fog)
                             }
                             Text("≈ " + l.jStr("est"), style = MaterialTheme.typography.titleSmall, color = Pit.Gold)
                         }
                     }
                 }
             } else {
-                item { RaceButton("Continuar", { scope.launch { engine.call("qualiDone"); engine.go("champ") } }, Modifier.fillMaxWidth()) }
+                item { RaceButton(tr("Continuar"), { scope.launch { engine.call("qualiDone"); engine.go("champ") } }, Modifier.fillMaxWidth()) }
             }
         }
     }
@@ -129,7 +129,7 @@ fun FinalRoute() {
     val rpc = rememberRpc { call("final") }
     fun leave(to: String) { scope.launch { engine.call("finalDone"); engine.go(to) } }
     androidx.activity.compose.BackHandler { leave("home") }
-    GameScreenScaffold("Final del campeonato", rememberMoney(), snackbar, { leave("home") }) { mod ->
+    GameScreenScaffold(tr("Final del campeonato"), rememberMoney(), snackbar, { leave("home") }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         if (!d.jBool("ok")) return@GameScreenScaffold
         val pos = d.jInt("pos")
@@ -138,7 +138,7 @@ fun FinalRoute() {
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (pos == 1) "🏆 CAMPEÓN" else "${pos}º", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = if (pos == 1) 52.sp else 84.sp,
+                    Text(if (pos == 1) tr("🏆 CAMPEÓN") else "${pos}º", fontFamily = Display, fontWeight = FontWeight.Black, fontSize = if (pos == 1) 52.sp else 84.sp,
                         color = when (pos) { 1 -> Pit.Gold; 2 -> Color(0xFF8A99AD); 3 -> Color(0xFFB8692E); else -> Pit.Chalk }, modifier = Modifier.scale(pop.value))
                     Text(d.jStr("champ"), style = MaterialTheme.typography.titleMedium, color = Pit.Fog)
                 }
@@ -146,7 +146,7 @@ fun FinalRoute() {
             item { Podium(d.jArr("podium"), engine) }
             item {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
-                    Row(Modifier.padding(14.dp)) { KeyValue("Premio final", "+" + formatMoney(d.jDbl("bonus")), Pit.Gold) }
+                    Row(Modifier.padding(14.dp)) { KeyValue(tr("Premio final"), "+" + formatMoney(d.jDbl("bonus")), Pit.Gold) }
                 }
             }
             val cn = d.jArr("notes").map { it.jText }
@@ -158,13 +158,13 @@ fun FinalRoute() {
             val un = d.jArr("unlocked").map { it.jText }
             if (un.isNotEmpty()) item {
                 PitCard(Modifier.fillMaxWidth(), accent = Color(0xFF12A150), accentWidth = 2.dp) {
-                    Text("🔓 Desbloqueado: " + un.joinToString(", "), Modifier.padding(14.dp), fontWeight = FontWeight.SemiBold)
+                    Text(tr("🔓 Desbloqueado: ") + un.joinToString(", "), Modifier.padding(14.dp), fontWeight = FontWeight.SemiBold)
                 }
             }
             val back = d.jArr("rentalBack").map { it.jText }
-            if (back.isNotEmpty()) item { Text("🔑 Has devuelto el coche de alquiler: " + back.joinToString(", "), fontSize = 13.sp, color = Pit.Fog) }
-            if (d.jBool("needPodium")) item { Text("Necesitas acabar en el podio para desbloquear el siguiente campeonato.", fontSize = 13.sp, color = Color(0xFFB26A00)) }
-            item { SectionTitle("Clasificación final") }
+            if (back.isNotEmpty()) item { Text(tr("🔑 Has devuelto el coche de alquiler: ") + back.joinToString(", "), fontSize = 13.sp, color = Pit.Fog) }
+            if (d.jBool("needPodium")) item { Text(tr("Necesitas acabar en el podio para desbloquear el siguiente campeonato."), fontSize = 13.sp, color = Color(0xFFB26A00)) }
+            item { SectionTitle(tr("Clasificación final")) }
             item {
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 6.dp)) {
@@ -185,10 +185,10 @@ fun FinalRoute() {
                 }
             }
             if (d.jBool("quick")) {
-                item { RaceButton("Otra carrera rápida", { leave("quick") }, Modifier.fillMaxWidth()) }
-                item { OutlinedButton(onClick = { leave("home") }, Modifier.fillMaxWidth()) { Text("Volver al garaje") } }
+                item { RaceButton(tr("Otra carrera rápida"), { leave("quick") }, Modifier.fillMaxWidth()) }
+                item { OutlinedButton(onClick = { leave("home") }, Modifier.fillMaxWidth()) { Text(tr("Volver al garaje")) } }
             } else {
-                item { RaceButton("Volver al garaje", { leave("home") }, Modifier.fillMaxWidth()) }
+                item { RaceButton(tr("Volver al garaje"), { leave("home") }, Modifier.fillMaxWidth()) }
             }
             item { Spacer(Modifier.height(16.dp)) }
         }

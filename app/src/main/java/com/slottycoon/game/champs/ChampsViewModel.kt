@@ -17,7 +17,7 @@ sealed interface ChampConfirm {
     data class Delete(val champ: ChampInfo) : ChampConfirm
 }
 
-data class ChampsUiState(val data: ChampsState? = null, val confirm: ChampConfirm? = null, val expanded: Set<String> = setOf("Mis campeonatos", "Temporada oficial"))
+data class ChampsUiState(val data: ChampsState? = null, val confirm: ChampConfirm? = null, val expanded: Set<String> = setOf(tr("Mis campeonatos"), tr("Temporada oficial")))
 
 interface ChampsActions {
     fun onEnter(c: ChampInfo)

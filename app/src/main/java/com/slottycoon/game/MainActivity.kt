@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
             runOnMain = { runOnUiThread(it) },
             onShareFile = { f, title -> shareClip(f, title) },
             cacheDir = cacheDir,
-            onShareText = { t -> runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, t) }, "Retar a un amigo")) } },
+            onShareText = { t -> runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, t) }, tr("Retar a un amigo"))) } },
         )
         return WebView(this).apply {
             setBackgroundColor(0xFFEDF1F6.toInt())
@@ -173,8 +173,8 @@ class MainActivity : ComponentActivity() {
                 putExtra(Intent.EXTRA_STREAM, uri); putExtra(Intent.EXTRA_TEXT, title)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(send, "Compartir vídeo"))
-        }.onFailure { Toast.makeText(this, "No se ha podido compartir el vídeo", Toast.LENGTH_SHORT).show() }
+            startActivity(Intent.createChooser(send, tr("Compartir vídeo")))
+        }.onFailure { Toast.makeText(this, tr("No se ha podido compartir el vídeo"), Toast.LENGTH_SHORT).show() }
     }
 
     private fun handleBack() {

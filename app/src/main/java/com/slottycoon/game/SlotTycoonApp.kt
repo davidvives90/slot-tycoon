@@ -8,4 +8,9 @@ import com.slottycoon.game.engine.GameEngine
 class SlotTycoonApp : Application() {
     val saves: SaveRepository by lazy { SaveRepository(this) }
     val engine: GameEngine by lazy { GameEngine() }
+
+    override fun onCreate() {
+        super.onCreate()
+        com.slottycoon.game.ui.I18n.load(this) // v6.12: diccionario de inglés
+    }
 }

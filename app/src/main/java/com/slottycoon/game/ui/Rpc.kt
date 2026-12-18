@@ -88,11 +88,11 @@ fun TrackPickerDialog(filter: String = "", current: String = "", onPick: (String
     var query by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
-        title = { Text("Elige circuito") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Cerrar")) } },
+        title = { Text(tr("Elige circuito")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Buscar") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(tr("Buscar")) }, modifier = Modifier.fillMaxWidth())
                 LazyColumn(Modifier.heightIn(max = 460.dp)) {
                     rpc.data.jList().let { groups ->
                         groups.forEach { g ->

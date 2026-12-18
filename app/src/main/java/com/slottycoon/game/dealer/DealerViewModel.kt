@@ -19,13 +19,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
-enum class DealerSort(val label: String) { PRICE("Precio"), POWER("Potencia"), PW("CV/t"), POTENTIAL("Potencial"), YEAR("Año") }
+enum class DealerSort(val label: String) { PRICE(tr("Precio")), POWER(tr("Potencia")), PW("CV/t"), POTENTIAL(tr("Potencial")), YEAR(tr("Año")) }
 
 sealed interface DealerTab {
     val label: String
-    data object Used : DealerTab { override val label = "♻️ Ocasión" }
+    data object Used : DealerTab { override val label = tr("♻️ Ocasión") }
     data object Favs : DealerTab { override val label = "★" }
-    data object All : DealerTab { override val label = "Todos" }
+    data object All : DealerTab { override val label = tr("Todos") }
     data class Cls(val cls: CarClass) : DealerTab { override val label get() = cls.name }
 }
 

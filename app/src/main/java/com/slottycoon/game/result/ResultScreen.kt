@@ -84,7 +84,7 @@ private fun t3(v: Double) = String.format(Locale.ROOT, "%.3f", v)
 @Composable
 fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
     val snackbar = remember { SnackbarHostState() }
-    GameScreenScaffold("Resultado", v?.money ?: 0.0, snackbar, onNext) { mod ->
+    GameScreenScaffold(tr("Resultado"), v?.money ?: 0.0, snackbar, onNext) { mod ->
         if (v == null || !v.ok) return@GameScreenScaffold
         val pop = remember { Animatable(0.6f) }
         LaunchedEffect(v.pos) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
@@ -95,22 +95,22 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
                     Text(v.track, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (v.format.isNotEmpty()) Text(v.format, style = MaterialTheme.typography.titleSmall, color = Pit.Gold)
                     // v6.10: vídeo de la repetición del final
-                    if (v.clip) OutlinedButton(onClick = onShare, modifier = Modifier.padding(top = 8.dp)) { Text("🎬 Compartir vídeo del final") }
+                    if (v.clip) OutlinedButton(onClick = onShare, modifier = Modifier.padding(top = 8.dp)) { Text(tr("🎬 Compartir vídeo del final")) }
                 }
             }
             // v6.9: sin podio animado: la clasificación completa va primero, como en una hoja oficial de F1
-            item(key = "rt") { SectionTitle(if (v.timed) "Clasificación" else "Clasificación · ${v.laps} vueltas") }
+            item(key = "rt") { SectionTitle(if (v.timed) tr("Clasificación") else tr("Clasificación · ${v.laps} vueltas")) }
             item(key = "cls") { ClassTable(v.rows) }
             item(key = "pace") { PaceTable(v.rows) }
             item(key = "secs") { SectorTable(v.rows) }
             item(key = "prize") {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Line("Premio" + if (v.replay) " (campeonato ya ganado: 45 %)" else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
-                        v.mate?.let { Line("🤝 ${it.name} acabó ${it.pos}º", "+" + formatMoney(it.prize), Pit.Gold) }
+                        Line(tr("Premio") + if (v.replay) tr(" (campeonato ya ganado: 45 %)") else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
+                        v.mate?.let { Line(tr("🤝 ${it.name} acabó ${it.pos}º"), "+" + formatMoney(it.prize), Pit.Gold) }
                         v.extras.forEach { x -> Line(x.label, (if (x.amount >= 0) "+" else "−") + formatMoney(kotlin.math.abs(x.amount)), if (x.amount >= 0) Pit.Gold else Color(0xFFD84336)) }
-                        if (v.wages > 0) Line("Sueldos del equipo", "−" + formatMoney(v.wages), Color(0xFFD84336))
-                        v.sponsor?.let { Line("${it.name}: ${it.goal}", if (it.ok) "+" + formatMoney(it.pay) else "No cumplido", if (it.ok) Color(0xFF12A150) else Color(0xFFB26A00)) }
+                        if (v.wages > 0) Line(tr("Sueldos del equipo"), "−" + formatMoney(v.wages), Color(0xFFD84336))
+                        v.sponsor?.let { Line("${it.name}: ${it.goal}", if (it.ok) "+" + formatMoney(it.pay) else tr("No cumplido"), if (it.ok) Color(0xFF12A150) else Color(0xFFB26A00)) }
                     }
                 }
             }
@@ -126,14 +126,14 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
             item(key = "wear") {
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Desgaste de tu coche", style = MaterialTheme.typography.titleSmall)
-                        WearBar("Neumáticos", v.tyre); WearBar("Trencillas", v.braid)
-                        if (v.dmg > 0.005) WearBar("Daños", v.dmg)
-                        if (v.hits > 0) Text("${v.hits} golpe" + (if (v.hits > 1) "s" else "") + " en esta carrera. Repara el chasis en el taller.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Desgaste de tu coche"), style = MaterialTheme.typography.titleSmall)
+                        WearBar(tr("Neumáticos"), v.tyre); WearBar(tr("Trencillas"), v.braid)
+                        if (v.dmg > 0.005) WearBar(tr("Daños"), v.dmg)
+                        if (v.hits > 0) Text("${v.hits} golpe" + (if (v.hits > 1) "s" else "") + tr(" en esta carrera. Repara el chasis en el taller."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            item(key = "next") { RaceButton(if (v.isFinal) "Ver clasificación final" else "Continuar", onNext, Modifier.fillMaxWidth()) }
+            item(key = "next") { RaceButton(if (v.isFinal) tr("Ver clasificación final") else tr("Continuar"), onNext, Modifier.fillMaxWidth()) }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
@@ -190,7 +190,7 @@ private fun androidx.compose.foundation.layout.RowScope.NameCell(r: ResultRow, w
                     add(r.car)
                     if (r.offs > 0) add("${r.offs} " + if (r.offs > 1) "salidas" else "salida")
                     if (r.stops > 0) add("${r.stops} " + if (r.stops > 1) "paradas" else "parada")
-                    if (r.pen > 0) add("+${r.pen.toInt()} s sanción")
+                    if (r.pen > 0) add(tr("+${r.pen.toInt()} s sanción"))
                 }
                 Text(extra.joinToString(" · "), fontSize = 10.sp, color = Mute, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -205,9 +205,9 @@ private fun ClassTable(rows: List<ResultRow>) {
             TRow(r.me, i % 2 == 1) {
                 Text("${r.pos}", Modifier.weight(0.55f), fontFamily = Display, fontWeight = FontWeight.Black, fontSize = 18.sp, color = posColor(r.pos))
                 NameCell(r, 2.6f, true)
-                Cell(r.tTotal.ifEmpty { if (r.total < 0) "Abandono" else t3(r.total) }, 1.5f, bold = i == 0)
+                Cell(r.tTotal.ifEmpty { if (r.total < 0) tr("Abandono") else t3(r.total) }, 1.5f, bold = i == 0)
                 Cell(r.tInt.ifEmpty { if (i == 0) "" else "--" }, 1.25f, color = Mute, size = 11)
-                Cell(r.tLead.ifEmpty { if (i == 0) "Líder" else "--" }, 1.25f, color = if (i == 0) Pit.Gold else Mute, size = 11)
+                Cell(r.tLead.ifEmpty { if (i == 0) tr("Líder") else "--" }, 1.25f, color = if (i == 0) Pit.Gold else Mute, size = 11)
                 Cell("${r.pts}", 0.85f, bold = true, color = Pit.Gold)
             }
         }
@@ -216,7 +216,7 @@ private fun ClassTable(rows: List<ResultRow>) {
 
 @Composable
 private fun PaceTable(rows: List<ResultRow>) {
-    TableCard("Ritmo de carrera", listOf("" to 0.0001f, "PILOTO" to 2.6f, "V. RÁPIDA" to 1.45f, "V. MEDIA" to 1.35f, "MEDIA" to 1.15f, "PUNTA" to 1.25f)) {
+    TableCard(tr("Ritmo de carrera"), listOf("" to 0.0001f, "PILOTO" to 2.6f, "V. RÁPIDA" to 1.45f, "V. MEDIA" to 1.35f, "MEDIA" to 1.15f, "PUNTA" to 1.25f)) {
         rows.forEachIndexed { i, r ->
             TRow(r.me, i % 2 == 1) {
                 Spacer(Modifier.weight(0.0001f))
@@ -227,7 +227,7 @@ private fun PaceTable(rows: List<ResultRow>) {
                 Cell(if (r.top > 0) "${r.top}" else "--", 1.25f, color = Mute)
             }
         }
-        Text("Media y punta en km/h a escala real. V. media: tiempo total entre vueltas.", fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Media y punta en km/h a escala real. V. media: tiempo total entre vueltas."), fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -235,7 +235,7 @@ private fun PaceTable(rows: List<ResultRow>) {
 private fun SectorTable(rows: List<ResultRow>) {
     val n = rows.maxOfOrNull { it.sectors.size } ?: 0
     if (n == 0) return
-    TableCard("Mejores sectores", listOf("" to 0.0001f, "PILOTO" to 2.6f) + (1..n).map { "S$it" to 1.3f }) {
+    TableCard(tr("Mejores sectores"), listOf("" to 0.0001f, "PILOTO" to 2.6f) + (1..n).map { "S$it" to 1.3f }) {
         rows.forEachIndexed { i, r ->
             TRow(r.me, i % 2 == 1) {
                 Spacer(Modifier.weight(0.0001f))
@@ -250,7 +250,7 @@ private fun SectorTable(rows: List<ResultRow>) {
                 }
             }
         }
-        Text("En morado, el mejor tiempo de la carrera en cada sector.", fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("En morado, el mejor tiempo de la carrera en cada sector."), fontSize = 10.sp, color = Mute, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

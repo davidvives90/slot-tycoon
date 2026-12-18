@@ -57,13 +57,13 @@ fun GarageRoute(vm: GarageViewModel = viewModel()) {
 
 @Composable
 fun GarageScreen(state: GarageUiState, actions: GarageActions, icon: suspend (Int, Int, Int) -> ImageBitmap?, snackbar: SnackbarHostState) {
-    GameScreenScaffold("Garaje", state.money, snackbar, actions::onBack) { mod ->
+    GameScreenScaffold(tr("Garaje"), state.money, snackbar, actions::onBack) { mod ->
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.items.isEmpty()) item(key = "empty") {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("El garaje está vacío.", fontWeight = FontWeight.Bold)
-                        Button(onClick = actions::onGoDealer) { Text("Ir al concesionario") }
+                        Text(tr("El garaje está vacío."), fontWeight = FontWeight.Bold)
+                        Button(onClick = actions::onGoDealer) { Text(tr("Ir al concesionario")) }
                     }
                 }
             }
@@ -74,10 +74,10 @@ fun GarageScreen(state: GarageUiState, actions: GarageActions, icon: suspend (In
     state.pendingSell?.let { it ->
         AlertDialog(
             onDismissRequest = actions::onCancelSell,
-            title = { Text("¿Vender ${it.car.name}?") },
-            text = { Text("Te dan ${formatMoney(it.owned.value)} (la mitad de su precio más parte de lo invertido en mejoras).") },
-            confirmButton = { Button(onClick = actions::onConfirmSell) { Text("Vender") } },
-            dismissButton = { TextButton(onClick = actions::onCancelSell) { Text("Cancelar") } },
+            title = { Text(tr("¿Vender ${it.car.name}?")) },
+            text = { Text(tr("Te dan ${formatMoney(it.owned.value)} (la mitad de su precio más parte de lo invertido en mejoras).")) },
+            confirmButton = { Button(onClick = actions::onConfirmSell) { Text(tr("Vender")) } },
+            dismissButton = { TextButton(onClick = actions::onCancelSell) { Text(tr("Cancelar")) } },
         )
     }
 }
@@ -97,27 +97,27 @@ private fun GarageCard(item: GarageItem, actions: GarageActions, icon: suspend (
                         Text("$cvNow CV · ${if (item.owned.kg > 0) item.owned.kg else car.kg} kg", fontSize = 11.sp, color = if (cvNow > car.cv) Color(0xFF1B9E55) else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (item.owned.motor.isNotEmpty()) Text("Motor " + item.owned.motor, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Mejoras ${item.owned.used} / ${car.pot} · Vale ${formatMoney(item.owned.value)}", fontSize = 11.sp, color = Gold)
-                    if (item.inChamp) Text("🏆 En un campeonato", fontSize = 11.sp, color = Color(0xFF1E6FB8))
-                    if (item.owned.rented) Text("🔑 Alquilado: se devuelve al acabar el campeonato", fontSize = 11.sp, color = Color(0xFFB26A00))
+                    Text(tr("Mejoras ${item.owned.used} / ${car.pot} · Vale ${formatMoney(item.owned.value)}"), fontSize = 11.sp, color = Gold)
+                    if (item.inChamp) Text(tr("🏆 En un campeonato"), fontSize = 11.sp, color = Color(0xFF1E6FB8))
+                    if (item.owned.rented) Text(tr("🔑 Alquilado: se devuelve al acabar el campeonato"), fontSize = 11.sp, color = Color(0xFFB26A00))
                 }
             }
             StatBars(item.owned.bars)
-            WearBar("Neumáticos", item.owned.tyre)
-            WearBar("Trencillas", item.owned.braid)
+            WearBar(tr("Neumáticos"), item.owned.tyre)
+            WearBar(tr("Trencillas"), item.owned.braid)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 val pad = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 if (item.active) {
-                    Text("✓ Coche activo", color = Color(0xFF12A150), fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(top = 8.dp))
+                    Text(tr("✓ Coche activo"), color = Color(0xFF12A150), fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(top = 8.dp))
                 } else {
-                    Button(onClick = { actions.onUse(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text("Usar", fontSize = 12.sp) }
+                    Button(onClick = { actions.onUse(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text(tr("Usar"), fontSize = 12.sp) }
                 }
-                OutlinedButton(onClick = { actions.onWorkshop(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text("Taller", fontSize = 12.sp) }
-                OutlinedButton(onClick = { actions.onPaint(car.id) }, contentPadding = pad, modifier = Modifier.weight(1.2f)) { Text("Vitrina", fontSize = 12.sp) }
+                OutlinedButton(onClick = { actions.onWorkshop(car.id) }, contentPadding = pad, modifier = Modifier.weight(1f)) { Text(tr("Taller"), fontSize = 12.sp) }
+                OutlinedButton(onClick = { actions.onPaint(car.id) }, contentPadding = pad, modifier = Modifier.weight(1.2f)) { Text(tr("Vitrina"), fontSize = 12.sp) }
                 OutlinedButton(
                     onClick = { actions.onSell(item) }, contentPadding = pad, modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD93025)),
-                ) { Text("Vender", fontSize = 12.sp) }
+                ) { Text(tr("Vender"), fontSize = 12.sp) }
             }
         }
     }

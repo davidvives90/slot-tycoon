@@ -66,7 +66,7 @@ fun DealerRoute(vm: DealerViewModel = viewModel()) {
 
 @Composable
 fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (Int, Int, Int) -> ImageBitmap?, snackbar: SnackbarHostState, onPowerCat: (Int) -> Unit = {}) {
-    GameScreenScaffold("Concesionario", state.money, snackbar, actions::onBack) { mod ->
+    GameScreenScaffold(tr("Concesionario"), state.money, snackbar, actions::onBack) { mod ->
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item(key = "tabs") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -78,26 +78,26 @@ fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (In
             item(key = "search") {
                 OutlinedTextField(
                     value = state.filters.query, onValueChange = actions::onQuery, singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Search, null) }, placeholder = { Text("Buscar por nombre, año…") },
+                    leadingIcon = { Icon(Icons.Filled.Search, null) }, placeholder = { Text(tr("Buscar por nombre, año…")) },
                     shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
                 )
             }
             item(key = "sort") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(DealerSort.entries, key = { it.name }) { s -> FilterChip(selected = s == state.filters.sort, onClick = { actions.onSort(s) }, label = { Text(s.label) }) }
-                    item { FilterChip(selected = state.filters.affordOnly, onClick = actions::onToggleAfford, label = { Text("💶 Me lo puedo permitir") }) }
+                    item { FilterChip(selected = state.filters.affordOnly, onClick = actions::onToggleAfford, label = { Text(tr("💶 Me lo puedo permitir")) }) }
                 }
             }
             item(key = "pc") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf(1, 2, 3), key = { "pc$it" }) { pc ->
-                        FilterChip(selected = state.filters.pc == pc, onClick = { onPowerCat(pc) }, label = { Text(listOf("", "Cat. 1 (menos potentes)", "Cat. 2", "Cat. 3 (más potentes)")[pc]) })
+                        FilterChip(selected = state.filters.pc == pc, onClick = { onPowerCat(pc) }, label = { Text(listOf("", tr("Cat. 1 (menos potentes)"), "Cat. 2", tr("Cat. 3 (más potentes)"))[pc]) })
                     }
                 }
             }
             item(key = "count") {
                 Text(
-                    if (state.items.isEmpty() && state.filters.tab == DealerTab.Favs) "Marca coches con ★ para tenerlos aquí." else "${state.items.size} coches",
+                    if (state.items.isEmpty() && state.filters.tab == DealerTab.Favs) tr("Marca coches con ★ para tenerlos aquí.") else "${state.items.size} coches",
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -108,10 +108,10 @@ fun DealerScreen(state: DealerUiState, actions: DealerActions, icon: suspend (In
     state.pendingBuy?.let { car ->
         AlertDialog(
             onDismissRequest = actions::onCancelBuy,
-            title = { Text("¿Comprar ${car.name}?") },
-            text = { Text("Cuesta ${formatMoney(car.price)}. Pasará a ser tu coche activo.") },
-            confirmButton = { Button(onClick = actions::onConfirmBuy) { Text("Comprar") } },
-            dismissButton = { TextButton(onClick = actions::onCancelBuy) { Text("Cancelar") } },
+            title = { Text(tr("¿Comprar ${car.name}?")) },
+            text = { Text(tr("Cuesta ${formatMoney(car.price)}. Pasará a ser tu coche activo.")) },
+            confirmButton = { Button(onClick = actions::onConfirmBuy) { Text(tr("Comprar")) } },
+            dismissButton = { TextButton(onClick = actions::onCancelBuy) { Text(tr("Cancelar")) } },
         )
     }
 }
@@ -138,15 +138,15 @@ private fun DealerCard(item: DealerItem, hideClass: Boolean, actions: DealerActi
             }
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = { actions.onFav(car.id) }) {
-                    Icon(Icons.Filled.Star, contentDescription = "Favorito", tint = if (item.fav) Gold else Color(0xFFB0BAC6))
+                    Icon(Icons.Filled.Star, contentDescription = tr("Favorito"), tint = if (item.fav) Gold else Color(0xFFB0BAC6))
                 }
                 if (item.owned) {
-                    Text("En garaje", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF12A150))
+                    Text(tr("En garaje"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF12A150))
                 } else {
                     Text(formatMoney(car.price), style = MaterialTheme.typography.titleMedium, color = Gold)
                     Spacer(Modifier.height(4.dp))
                     Button(onClick = { actions.onBuy(car) }, enabled = item.affordable, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), modifier = Modifier.width(96.dp).height(34.dp)) {
-                        Text("Comprar", fontSize = 12.sp)
+                        Text(tr("Comprar"), fontSize = 12.sp)
                     }
                 }
             }

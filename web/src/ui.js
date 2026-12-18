@@ -2085,6 +2085,7 @@ SCREENS.final = function (root) {
 // ---------- arranque ----------
 function boot() {
   load();
+  try { if (typeof NATIVE !== 'undefined' && NATIVE && NATIVE.setLang) NATIVE.setLang(curLang()); i18nStart(); } catch (e) { } // v6.12
   bindTrigger();
   $('btnPause').onclick = pauseRace;
   $('btnResume').onclick = resumeRace;

@@ -15,11 +15,11 @@ function myName() {
   var n = S.pilot && S.pilot.name;
   if (n && n !== 'Tú') return n;
   if (S.online && S.online.name && S.online.name !== 'Tú') return S.online.name;
-  return 'Tú';
+  return curLang() === 'en' ? 'You' : 'Tú';
 }
-function hasName() { return myName() !== 'Tú'; }
+function hasName() { var n = myName(); return n !== 'Tú' && n !== 'You'; }
 // iniciales para la marca encima de tu coche («DV»)
-function myTag() { if (!hasName()) return 'TÚ'; var w = myName().trim().split(/\s+/); return (w[0].charAt(0) + (w[1] ? w[1].charAt(0) : w[0].charAt(1) || '')).toUpperCase(); }
+function myTag() { if (!hasName()) return curLang() === 'en' ? 'YOU' : 'TÚ'; var w = myName().trim().split(/\s+/); return (w[0].charAt(0) + (w[1] ? w[1].charAt(0) : w[0].charAt(1) || '')).toUpperCase(); }
 function pilot() {
   if (!S.pilot) S.pilot = { name: 'Tú', num: 7, helmet: ['#E3141B', '#FFFFFF'], xp: 0, lvl: 1, pts: 0, sk: {}, rep: 0, wins: 0, podiums: 0, races: 0, titles: 0 };
   PILOT_SKILLS.forEach(function (k) { if (S.pilot.sk[k.id] == null) S.pilot.sk[k.id] = 0; });

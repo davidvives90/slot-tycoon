@@ -125,7 +125,7 @@ fun GameScreenScaffold(
             TopAppBar(
                 title = { TitlePlate(title) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Volver")) }
                 },
                 actions = {
                     Surface(shape = RoundedCornerShape(50), color = Color(0xFFFFF7E0), border = BorderStroke(1.dp, Pit.Gold.copy(alpha = 0.45f)), modifier = Modifier.padding(end = 12.dp)) {
@@ -149,7 +149,7 @@ fun CarIcon(carId: Int, load: suspend (Int, Int, Int) -> ImageBitmap?, modifier:
 
 @Composable
 fun StatBars(bars: List<Int>, modifier: Modifier = Modifier) {
-    val labels = listOf("Velocidad", "Aceleración", "Agarre")
+    val labels = listOf(tr("Velocidad"), tr("Aceleración"), tr("Agarre"))
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         labels.forEachIndexed { i, label ->
             Row(verticalAlignment = Alignment.CenterVertically) {

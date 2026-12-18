@@ -31,7 +31,7 @@ fun CustomRoute() {
     val rpc = rememberRpc { call("custom") }
     var catOpen by remember { mutableStateOf(false) }
     fun set(k: String, v: Any) { scope.launch { engine.call("customSet", k, v); rpc.reload() } }
-    GameScreenScaffold("Crear campeonato", rememberMoney(), snackbar, { scope.launch { engine.go("champs") } }) { mod ->
+    GameScreenScaffold(tr("Crear campeonato"), rememberMoney(), snackbar, { scope.launch { engine.go("champs") } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         val cf = d.jGet("cf")
         val v = d.jGet("value")
@@ -39,40 +39,40 @@ fun CustomRoute() {
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 var name by remember { mutableStateOf(cf.jStr("name")) }
-                OutlinedTextField(name, { name = it.take(32); scope.launch { engine.call("customSet", "name", name) } }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it.take(32); scope.launch { engine.call("customSet", "name", name) } }, label = { Text(tr("Nombre")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
             item {
-                SettingCard("Coches", d.jStr("catName"), trailing = { TextButton(onClick = { catOpen = true }) { Text("Cambiar") } })
+                SettingCard(tr("Coches"), d.jStr("catName"), trailing = { TextButton(onClick = { catOpen = true }) { Text(tr("Cambiar")) } })
             }
             item {
-                SettingCard("Rivales") { ChoiceChips(d.jArr("diffs").map { it.jStr("id") to it.jStr("label") }, cf.jStr("diff")) { set("diff", it) } }
+                SettingCard(tr("Rivales")) { ChoiceChips(d.jArr("diffs").map { it.jStr("id") to it.jStr("label") }, cf.jStr("diff")) { set("diff", it) } }
             }
             item {
                 var laps by remember(cf) { mutableFloatStateOf(cf.jInt("laps").toFloat()) }
-                SettingCard("Vueltas por carrera: ${laps.roundToInt()}") {
+                SettingCard(tr("Vueltas por carrera: ${laps.roundToInt()}")) {
                     Slider(laps, { laps = it }, valueRange = 3f..20f, steps = 16, onValueChangeFinished = { set("laps", laps.roundToInt()) })
                 }
             }
             item {
-                SettingCard("Meteo") {
-                    ChoiceChips(listOf("dry" to "☀️ Seco", "mix" to "Aleatorio", "rain" to "🌧 Lluvia"), cf.jStr("weather")) { set("weather", it) }
-                    ChoiceChips(listOf("day" to "🌤 Mañana", "dusk" to "🌇 Tarde", "mix" to "Aleatorio", "night" to "🌙 Noche"), cf.jStr("light")) { set("light", it) }
+                SettingCard(tr("Meteo")) {
+                    ChoiceChips(listOf("dry" to tr("☀️ Seco"), "mix" to tr("Aleatorio"), "rain" to tr("🌧 Lluvia")), cf.jStr("weather")) { set("weather", it) }
+                    ChoiceChips(listOf("day" to tr("🌤 Mañana"), "dusk" to tr("🌇 Tarde"), "mix" to tr("Aleatorio"), "night" to tr("🌙 Noche")), cf.jStr("light")) { set("light", it) }
                 }
             }
             item {
-                SettingCard("Reglas") {
-                    if (!cf.jBool("digital")) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sin imán", Modifier.weight(1f)); Switch(cf.jBool("noMag"), { set("noMag", it) }) }
+                SettingCard(tr("Reglas")) {
+                    if (!cf.jBool("digital")) Row(verticalAlignment = Alignment.CenterVertically) { Text(tr("Sin imán"), Modifier.weight(1f)); Switch(cf.jBool("noMag"), { set("noMag", it) }) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Repostajes obligatorios")
-                            if (cf.jBool("fuel")) Text("Depósito para ${d.jInt("tank")} vueltas", fontSize = 12.sp, color = Pit.Fog)
+                            Text(tr("Repostajes obligatorios"))
+                            if (cf.jBool("fuel")) Text(tr("Depósito para ${d.jInt(")tanktr(")} vueltas"), fontSize = 12.sp, color = Pit.Fog)
                         }
                         Switch(cf.jBool("fuel"), { set("fuel", it) })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Amistoso")
-                            Text("Sin inscripción ni premios", fontSize = 12.sp, color = Pit.Fog)
+                            Text(tr("Amistoso"))
+                            Text(tr("Sin inscripción ni premios"), fontSize = 12.sp, color = Pit.Fog)
                         }
                         Switch(cf.jBool("friendly"), { set("friendly", it) })
                     }
@@ -81,17 +81,17 @@ fun CustomRoute() {
             item {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (cf.jBool("friendly")) Text("Amistoso: sin inscripción ni premios.", color = Pit.Fog)
+                        if (cf.jBool("friendly")) Text(tr("Amistoso: sin inscripción ni premios."), color = Pit.Fog)
                         else {
-                            KeyValue("Inscripción", formatMoney(v.jDbl("fee")))
-                            KeyValue("Premio por carrera (1º a 4º)", d.jArr("prizes").joinToString(" / ") { formatMoney(it.jNum) }, Pit.Gold)
-                            KeyValue("Premio final (podio)", d.jArr("bonuses").joinToString(" / ") { formatMoney(it.jNum) }, Pit.Gold)
+                            KeyValue(tr("Inscripción"), formatMoney(v.jDbl("fee")))
+                            KeyValue(tr("Premio por carrera (1º a 4º)"), d.jArr("prizes").joinToString(" / ") { formatMoney(it.jNum) }, Pit.Gold)
+                            KeyValue(tr("Premio final (podio)"), d.jArr("bonuses").joinToString(" / ") { formatMoney(it.jNum) }, Pit.Gold)
                         }
                     }
                 }
             }
-            item { SectionTitle("Circuitos ($picked de 8, en orden)") }
-            item { Text("Toca para añadir o quitar. Cada circuito se amplía o se reduce para que la vuelta dure lo que pide la clase: unos 14 s con clásicos y unos 19 s con fórmulas.", fontSize = 12.sp, color = Pit.Fog) }
+            item { SectionTitle(tr("Circuitos ($picked de 8, en orden)")) }
+            item { Text(tr("Toca para añadir o quitar. Cada circuito se amplía o se reduce para que la vuelta dure lo que pide la clase: unos 14 s con clásicos y unos 19 s con fórmulas."), fontSize = 12.sp, color = Pit.Fog) }
             items(d.jArr("tracks"), key = { it.jStr("id") }) { t ->
                 val order = t.jInt("order")
                 val ok = t.jBool("ok")
@@ -110,7 +110,7 @@ fun CustomRoute() {
                 }
             }
             item {
-                RaceButton("Crear campeonato", {
+                RaceButton(tr("Crear campeonato"), {
                     scope.launch {
                         val err = engine.call("customCreate").jText
                         if (err.isNotEmpty()) snackbar.showSnackbar(err) else engine.go("champs")
@@ -121,8 +121,8 @@ fun CustomRoute() {
         }
         if (catOpen) AlertDialog(
             onDismissRequest = { catOpen = false },
-            confirmButton = { TextButton(onClick = { catOpen = false }) { Text("Cerrar") } },
-            title = { Text("¿Con qué coches?") },
+            confirmButton = { TextButton(onClick = { catOpen = false }) { Text(tr("Cerrar")) } },
+            title = { Text(tr("¿Con qué coches?")) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 460.dp)) {
                     d.jArr("cats").forEach { c ->

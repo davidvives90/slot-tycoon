@@ -2,6 +2,15 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## [6.12.0] - 2026-12-18
+
+### English
+- El juego está disponible en inglés. Nuevo ajuste «Idioma / Language» en Ajustes.
+- La primera vez se elige solo según el idioma del móvil: español (también catalán, gallego y euskera) o inglés.
+- Están traducidos unos 1.700 textos: menús, campeonatos, taller, carrera, resultados, online, avisos, consejos y pantallas web (creador de circuitos, buscador…).
+- Cómo funciona: el juego sigue escrito en español y se traduce al mostrarlo, con un diccionario común para el motor y la app (`lang_en.json`). Los textos construidos con números o nombres se traducen por frases.
+- Los nombres de coches, pilotos, equipos y patrocinadores no se traducen.
+
 ## [6.11.0] - 2026-12-18
 
 ### Online

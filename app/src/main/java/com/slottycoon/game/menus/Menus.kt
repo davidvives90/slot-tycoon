@@ -41,83 +41,88 @@ fun SettingsRoute() {
     val snackbar = remember { SnackbarHostState() }
     var confirmReset by remember { mutableStateOf(false) }
     fun set(k: String, v: Any) { scope.launch { engine.call("setSetting", k, v); rpc.reload() } }
-    GameScreenScaffold("Ajustes", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+    GameScreenScaffold(tr("Ajustes"), rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                SettingCard("Idioma", "Language") {
+                    ChoiceChips(listOf("es" to tr("Español"), "en" to "English"), d.jStr("lang").ifEmpty { I18n.lang }) { set("lang", it) }
+                }
+            }
             // v6.10: mandos de slot (resistencia y electrónicos regulables)
             item { MandosCard(snackbar) }
             item {
-                SettingCard("Respuesta del gatillo", "Solo con el mando de caja. Progresiva da más control a poca tensión; agresiva entrega potencia antes.") {
-                    ChoiceChips(listOf("lin" to "Lineal", "prog" to "Progresiva", "agr" to "Agresiva"), d.jStr("trig")) { set("trig", it) }
+                SettingCard(tr("Respuesta del gatillo"), tr("Solo con el mando de caja. Progresiva da más control a poca tensión; agresiva entrega potencia antes.")) {
+                    ChoiceChips(listOf("lin" to tr("Lineal"), "prog" to tr("Progresiva"), "agr" to tr("Agresiva")), d.jStr("trig")) { set("trig", it) }
                 }
             }
             item {
-                SettingCard("Estilo de sonido", "Slot: el zumbido del motor eléctrico, las trencillas y el ambiente de club, como en una pista de verdad. TV: motor de coche de carreras. Mezcla: los dos.") {
-                    ChoiceChips(listOf("slot" to "Slot real", "mix" to "Mezcla", "tv" to "TV"), d.jStr("sndStyle").ifEmpty { "mix" }) { set("sndStyle", it) }
+                SettingCard(tr("Estilo de sonido"), tr("Slot: el zumbido del motor eléctrico, las trencillas y el ambiente de club, como en una pista de verdad. TV: motor de coche de carreras. Mezcla: los dos.")) {
+                    ChoiceChips(listOf("slot" to tr("Slot real"), "mix" to tr("Mezcla"), "tv" to "TV"), d.jStr("sndStyle").ifEmpty { "mix" }) { set("sndStyle", it) }
                 }
             }
             item {
-                SettingCard("Cámara", "También se cambia en carrera con el botón 🎥.") {
-                    ChoiceChips(listOf("follow" to "Seguimiento", "tv" to "TV a pie de pista", "pano" to "Panorámica"), d.jStr("cam")) { set("cam", it) }
+                SettingCard(tr("Cámara"), tr("También se cambia en carrera con el botón 🎥.")) {
+                    ChoiceChips(listOf("follow" to tr("Seguimiento"), "tv" to tr("TV a pie de pista"), "pano" to tr("Panorámica")), d.jStr("cam")) { set("cam", it) }
                 }
             }
             item {
-                SettingCard("Ayudas", "Aviso: te dice cuándo frenar. Línea ideal: además la pinta en la pista. Total: además frena por ti.") {
-                    ChoiceChips(listOf(0 to "Ninguna", 1 to "Aviso", 2 to "Línea ideal", 3 to "Total"), d.jInt("assist")) { set("assist", it) }
+                SettingCard(tr("Ayudas"), tr("Aviso: te dice cuándo frenar. Línea ideal: además la pinta en la pista. Total: además frena por ti.")) {
+                    ChoiceChips(listOf(0 to tr("Ninguna"), 1 to tr("Aviso"), 2 to tr("Línea ideal"), 3 to "Total"), d.jInt("assist")) { set("assist", it) }
                 }
             }
             item {
-                SettingCard("Repetición del final", "Siempre se puede saltar desde la propia repetición.") {
-                    ChoiceChips(listOf("always" to "Siempre", "close" to "Solo finales ajustados", "never" to "Nunca"), d.jStr("replayMode")) { set("replayMode", it) }
+                SettingCard(tr("Repetición del final"), tr("Siempre se puede saltar desde la propia repetición.")) {
+                    ChoiceChips(listOf("always" to tr("Siempre"), "close" to tr("Solo finales ajustados"), "never" to tr("Nunca")), d.jStr("replayMode")) { set("replayMode", it) }
                 }
             }
             item {
                 var lo by remember(d) { mutableFloatStateOf(d.jDbl("trigMin").toFloat()) }
                 var hi by remember(d) { mutableFloatStateOf(d.jDbl("trigMax").toFloat()) }
-                SettingCard("Calibrar gatillo", "Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.") {
-                    Text("Empieza a acelerar al ${(lo * 100).roundToInt()} %", fontSize = 13.sp)
+                SettingCard(tr("Calibrar gatillo"), tr("Recorrido muerto al principio y punto de máxima potencia. Útil con dedos grandes o tablet.")) {
+                    Text(tr("Empieza a acelerar al ${(lo * 100).roundToInt()} %"), fontSize = 13.sp)
                     Slider(lo, { lo = it }, valueRange = 0f..0.3f, steps = 29, onValueChangeFinished = { set("trigMin", lo.toDouble()) })
-                    Text("Potencia máxima al ${(hi * 100).roundToInt()} %", fontSize = 13.sp)
+                    Text(tr("Potencia máxima al ${(hi * 100).roundToInt()} %"), fontSize = 13.sp)
                     Slider(hi, { hi = it }, valueRange = 0.6f..1f, steps = 39, onValueChangeFinished = { set("trigMax", hi.toDouble()) })
                 }
             }
             if (d.jBool("has3d") && d.jBool("gfx3d")) item {
-                SettingCard("Calidad gráfica", "Bajo: menos resolución, texturas a la mitad, sin hierba alta, flores ni piedras y menos árboles. Medio: un término medio. Alto: todo el detalle.") {
-                    ChoiceChips(listOf("low" to "Bajo", "med" to "Medio", "high" to "Alto"), d.jStr("gfxQ")) { set("gfxQ", it) }
+                SettingCard(tr("Calidad gráfica"), tr("Bajo: menos resolución, texturas a la mitad, sin hierba alta, flores ni piedras y menos árboles. Medio: un término medio. Alto: todo el detalle.")) {
+                    ChoiceChips(listOf("low" to tr("Bajo"), "med" to tr("Medio"), "high" to tr("Alto")), d.jStr("gfxQ")) { set("gfxQ", it) }
                 }
             }
             item {
-                SettingCard("Fluidez", "Automático (recomendado): si tu móvil no aguanta 120 imágenes por segundo estables, fija 60 para que el movimiento sea uniforme. 60 fijos: siempre 60, más suave y gasta menos batería. Máximo: todas las que pueda.") {
-                    ChoiceChips(listOf("auto" to "Automático", "60" to "60 fijos", "max" to "Máximo"), d.jStr("fpsMode")) { set("fpsMode", it) }
+                SettingCard(tr("Fluidez"), tr("Automático (recomendado): si tu móvil no aguanta 120 imágenes por segundo estables, fija 60 para que el movimiento sea uniforme. 60 fijos: siempre 60, más suave y gasta menos batería. Máximo: todas las que pueda.")) {
+                    ChoiceChips(listOf("auto" to tr("Automático"), "60" to tr("60 fijos"), "max" to tr("Máximo")), d.jStr("fpsMode")) { set("fpsMode", it) }
                 }
             }
-            item { ToggleCard("Contador de FPS", "Muestra los fotogramas por segundo en una esquina durante la carrera.", d.jBool("fps")) { set("fps", it) } }
-            if (d.jBool("has3d")) item { ToggleCard("Gráficos 3D", "Maqueta en 3D con luz y sombras reales. Si el móvil va justo, quítalo para volver al dibujo plano.", d.jBool("gfx3d")) { set("gfx3d", it) } }
-            item { ToggleCard("Efecto maqueta", "Desenfoca arriba y abajo como una foto de maqueta. Quítalo si el móvil va justo.", d.jBool("tilt")) { set("tilt", it) } }
+            item { ToggleCard(tr("Contador de FPS"), tr("Muestra los fotogramas por segundo en una esquina durante la carrera."), d.jBool("fps")) { set("fps", it) } }
+            if (d.jBool("has3d")) item { ToggleCard(tr("Gráficos 3D"), tr("Maqueta en 3D con luz y sombras reales. Si el móvil va justo, quítalo para volver al dibujo plano."), d.jBool("gfx3d")) { set("gfx3d", it) } }
+            item { ToggleCard(tr("Efecto maqueta"), tr("Desenfoca arriba y abajo como una foto de maqueta. Quítalo si el móvil va justo."), d.jBool("tilt")) { set("tilt", it) } }
             item {
-                SettingCard("Mandos en carrera", "Vertical: gatillo en la esquina inferior (derecha, o izquierda en modo zurdo) ocupando un cuarto de pantalla, y BOXES en la otra mano. Horizontal: la barra clásica a lo ancho.") {
-                    ChoiceChips(listOf("vert" to "Vertical", "horiz" to "Horizontal"), d.jStr("ctl")) { set("ctl", it) }
+                SettingCard(tr("Mandos en carrera"), tr("Vertical: gatillo en la esquina inferior (derecha, o izquierda en modo zurdo) ocupando un cuarto de pantalla, y BOXES en la otra mano. Horizontal: la barra clásica a lo ancho.")) {
+                    ChoiceChips(listOf("vert" to tr("Vertical"), "horiz" to tr("Horizontal")), d.jStr("ctl")) { set("ctl", it) }
                 }
             }
-            item { ToggleCard("Marcador completo siempre", "Apagado (recomendado): en carrera solo ves posición, vuelta y gatillo; los sectores y la lista de rivales salen al tocar la pista y al pasar por meta.", d.jBool("hudFull")) { set("hudFull", it) } }
-            item { ToggleCard("Botón pulsador (ayuda)", "El gatillo pasa a ser un botón: pulsado = gas a fondo, suelta para frenar antes de las curvas. Ayuda leve: el coche aguanta algo más cruzado antes de salirse. Cobras un 5 % menos de premios y XP, y tus vueltas no cuentan para los rankings mundiales ni el evento semanal.", d.jBool("trigTap")) { set("trigTap", it) } }
-            item { ToggleCard("Salida pro", "El semáforo acaba en verde. Si aprietas el gatillo con la luz roja, salida en falso: +3 s en carrera. Al salir verás tu tiempo de reacción.", d.jBool("proStart")) { set("proStart", it) } }
-            item { ToggleCard("Modo zurdo", "Gatillo en la esquina izquierda y BOXES a la derecha.", d.jBool("lefty")) { set("lefty", it) } }
-            item { ToggleCard("Sonido", "", d.jBool("sound")) { set("sound", it) } }
-            item { ToggleCard("Vibración", "", d.jBool("vibe")) { set("vibe", it) } }
+            item { ToggleCard(tr("Marcador completo siempre"), tr("Apagado (recomendado): en carrera solo ves posición, vuelta y gatillo; los sectores y la lista de rivales salen al tocar la pista y al pasar por meta."), d.jBool("hudFull")) { set("hudFull", it) } }
+            item { ToggleCard(tr("Botón pulsador (ayuda)"), tr("El gatillo pasa a ser un botón: pulsado = gas a fondo, suelta para frenar antes de las curvas. Ayuda leve: el coche aguanta algo más cruzado antes de salirse. Cobras un 5 % menos de premios y XP, y tus vueltas no cuentan para los rankings mundiales ni el evento semanal."), d.jBool("trigTap")) { set("trigTap", it) } }
+            item { ToggleCard(tr("Salida pro"), tr("El semáforo acaba en verde. Si aprietas el gatillo con la luz roja, salida en falso: +3 s en carrera. Al salir verás tu tiempo de reacción."), d.jBool("proStart")) { set("proStart", it) } }
+            item { ToggleCard(tr("Modo zurdo"), tr("Gatillo en la esquina izquierda y BOXES a la derecha."), d.jBool("lefty")) { set("lefty", it) } }
+            item { ToggleCard(tr("Sonido"), "", d.jBool("sound")) { set("sound", it) } }
+            item { ToggleCard(tr("Vibración"), "", d.jBool("vibe")) { set("vibe", it) } }
             item {
-                SettingCard("Tutorial", "Vuelve a hacerlo cuando quieras.", trailing = {
-                    OutlinedButton(onClick = { scope.launch { engine.call("homeAction", "tutorial") } }) { Text("Empezar") }
+                SettingCard("Tutorial", tr("Vuelve a hacerlo cuando quieras."), trailing = {
+                    OutlinedButton(onClick = { scope.launch { engine.call("homeAction", "tutorial") } }) { Text(tr("Empezar")) }
                 })
             }
             item {
-                SettingCard("Copia de seguridad", "Exporta o importa tu partida a un archivo.", trailing = {
-                    OutlinedButton(onClick = { scope.launch { engine.call("backup") } }) { Text("Abrir") }
+                SettingCard(tr("Copia de seguridad"), tr("Exporta o importa tu partida a un archivo."), trailing = {
+                    OutlinedButton(onClick = { scope.launch { engine.call("backup") } }) { Text(tr("Abrir")) }
                 })
             }
             item {
-                SettingCard("Borrar partida", "Empieza de cero. No se puede deshacer.", trailing = {
-                    TextButton(onClick = { confirmReset = true }) { Text("Borrar", color = Color(0xFFD93025)) }
+                SettingCard(tr("Borrar partida"), tr("Empieza de cero. No se puede deshacer."), trailing = {
+                    TextButton(onClick = { confirmReset = true }) { Text(tr("Borrar"), color = Color(0xFFD93025)) }
                 })
             }
             item { Spacer(Modifier.height(20.dp)) }
@@ -125,10 +130,10 @@ fun SettingsRoute() {
     }
     if (confirmReset) AlertDialog(
         onDismissRequest = { confirmReset = false },
-        title = { Text("¿Borrar la partida?") },
-        text = { Text("Se perderán coches, dinero, campeonatos y récords.") },
-        confirmButton = { Button(onClick = { confirmReset = false; scope.launch { engine.call("setSetting", "reset", true); engine.back() } }, colors = ButtonDefaults.buttonColors(containerColor = Pit.Red)) { Text("Borrar todo") } },
-        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancelar") } },
+        title = { Text(tr("¿Borrar la partida?")) },
+        text = { Text(tr("Se perderán coches, dinero, campeonatos y récords.")) },
+        confirmButton = { Button(onClick = { confirmReset = false; scope.launch { engine.call("setSetting", "reset", true); engine.back() } }, colors = ButtonDefaults.buttonColors(containerColor = Pit.Red)) { Text(tr("Borrar todo")) } },
+        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(tr("Cancelar")) } },
     )
 }
 
@@ -144,16 +149,16 @@ fun TeamRoute() {
         rpc.reload()
         if (msg.isNotEmpty() && msg != "Hecho") snackbar.showSnackbar(msg)
     }
-    GameScreenScaffold("Equipo", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+    GameScreenScaffold(tr("Equipo"), rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Text(
-                    "Un compañero corre contigo en los campeonatos: suma puntos para la clasificación de equipos y se lleva parte del premio. Los sueldos se pagan en cada carrera.",
+                    tr("Un compañero corre contigo en los campeonatos: suma puntos para la clasificación de equipos y se lleva parte del premio. Los sueldos se pagan en cada carrera."),
                     fontSize = 13.sp, color = Pit.Fog,
                 )
             }
-            item { SectionTitle("Piloto") }
+            item { SectionTitle(tr("Piloto")) }
             items(d.jArr("pool").withIndex().toList(), key = { "pl" + it.index }) { (_, p) ->
                 val hired = p.jBool("hired")
                 PitCard(Modifier.fillMaxWidth(), accent = if (hired) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (hired) 2.dp else 1.dp) {
@@ -161,36 +166,36 @@ fun TeamRoute() {
                         Column(Modifier.weight(1f)) {
                             Text(p.jStr("name"), style = MaterialTheme.typography.titleSmall)
                             Text("★".repeat(p.jInt("stars")) + "☆".repeat(6 - p.jInt("stars")), color = Pit.Gold, fontSize = 13.sp)
-                            Text("Sueldo ${formatMoney(p.jDbl("wage"))} por carrera" + if (hired) "" else ", fichaje ${formatMoney(p.jDbl("fee"))}", fontSize = 12.sp, color = Pit.Fog)
+                            Text(tr("Sueldo ${formatMoney(p.jDbl(")wagetr("))} por carrera") + if (hired) "" else tr(", fichaje ${formatMoney(p.jDbl(")fee"))}", fontSize = 12.sp, color = Pit.Fog)
                         }
-                        if (hired) TextButton(onClick = { act("fire") }) { Text("Despedir", color = Color(0xFFD93025)) }
-                        else Button(onClick = { act("hire", p.jStr("name")) }, enabled = d.jDbl("money") >= p.jDbl("fee")) { Text("Fichar") }
+                        if (hired) TextButton(onClick = { act("fire") }) { Text(tr("Despedir"), color = Color(0xFFD93025)) }
+                        else Button(onClick = { act("hire", p.jStr("name")) }, enabled = d.jDbl("money") >= p.jDbl("fee")) { Text(tr("Fichar")) }
                     }
                 }
             }
-            item { SectionTitle("Mecánico") }
+            item { SectionTitle(tr("Mecánico")) }
             item {
-                SettingCard("Desgaste y velocidad en boxes", "El sueldo se paga en cada carrera.") {
+                SettingCard(tr("Desgaste y velocidad en boxes"), tr("El sueldo se paga en cada carrera.")) {
                     d.jArr("mech").forEach { m -> StaffRow(m) { act("staff", "mech", m.jInt("level")) } }
                 }
             }
-            item { SectionTitle("Ingeniero") }
+            item { SectionTitle(tr("Ingeniero")) }
             item {
-                SettingCard("Descuentos y reglajes", "El sueldo se paga en cada carrera.") {
+                SettingCard(tr("Descuentos y reglajes"), tr("El sueldo se paga en cada carrera.")) {
                     d.jArr("eng").forEach { m -> StaffRow(m) { act("staff", "eng", m.jInt("level")) } }
                 }
             }
-            item { SectionTitle("Instalaciones") }
+            item { SectionTitle(tr("Instalaciones")) }
             items(d.jArr("fac"), key = { "f_" + it.jStr("id") }) { f ->
                 val lv = f.jInt("level"); val mx = f.jInt("max")
                 PitCard(Modifier.fillMaxWidth(), accent = if (lv > 0) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (lv > 0) 2.dp else 1.dp) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(f.jStr("name"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            if (mx > 1) Text("Nivel $lv/$mx", color = Pit.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold) else if (lv > 0) Text("Instalado ✓", color = Pit.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            if (mx > 1) Text(tr("Nivel $lv/$mx"), color = Pit.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold) else if (lv > 0) Text(tr("Instalado ✓"), color = Pit.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(f.jStr("desc"), fontSize = 12.sp, color = Pit.Fog)
-                        if (lv < mx) Button(onClick = { act("fac", f.jStr("id")) }, enabled = d.jDbl("money") >= f.jDbl("cost")) { Text((if (lv == 0) "Construir" else "Mejorar") + " · " + formatMoney(f.jDbl("cost"))) }
+                        if (lv < mx) Button(onClick = { act("fac", f.jStr("id")) }, enabled = d.jDbl("money") >= f.jDbl("cost")) { Text((if (lv == 0) tr("Construir") else tr("Mejorar")) + " · " + formatMoney(f.jDbl("cost"))) }
                     }
                 }
             }
@@ -215,11 +220,11 @@ fun AchRoute() {
     val scope = rememberCoroutineScope()
     val rpc = rememberRpc { call("ach") }
     val snackbar = remember { SnackbarHostState() }
-    GameScreenScaffold("Logros", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+    GameScreenScaffold(tr("Logros"), rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val list = rpc.data.jList()
         val got = list.count { it.jBool("got") }
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("$got de ${list.size} conseguidos", style = MaterialTheme.typography.titleMedium, color = Pit.Gold) }
+            item { Text(tr("$got de ${list.size} conseguidos"), style = MaterialTheme.typography.titleMedium, color = Pit.Gold) }
             items(list, key = { it.jStr("id") }) { a ->
                 val ok = a.jBool("got")
                 PitCard(Modifier.fillMaxWidth(), accent = if (ok) Pit.Gold.copy(alpha = 0.6f) else Color(0xFFD3DDE8)) {
@@ -245,11 +250,11 @@ fun GalleryRoute() {
     val rpc = rememberRpc { call("gallery") }
     val snackbar = remember { SnackbarHostState() }
     var open by remember { mutableStateOf<Int?>(null) }
-    GameScreenScaffold("Fotos", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+    GameScreenScaffold(tr("Fotos"), rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val list = rpc.data.jList()
         if (list.isEmpty()) {
             Box(mod.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("Aún no hay fotos. Durante una carrera o en la repetición, toca 📸 para guardar el momento.", color = Pit.Fog, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(tr("Aún no hay fotos. Durante una carrera o en la repetición, toca 📸 para guardar el momento."), color = Pit.Fog, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             return@GameScreenScaffold
         }
@@ -257,7 +262,7 @@ fun GalleryRoute() {
             itemsIndexed(list, key = { i, p -> "$i" + p.jStr("t") }) { i, p ->
                 Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable { open = i }) {
                     DataImage(p.jStr("d"), Modifier.fillMaxWidth().aspectRatio(16f / 10f))
-                    Text(p.jStr("n").ifEmpty { "Foto" }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    Text(p.jStr("n").ifEmpty { tr("Foto") }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Text(p.jStr("t"), fontSize = 11.sp, color = Pit.Fog)
                 }
             }
@@ -268,13 +273,13 @@ fun GalleryRoute() {
         if (p == null) { open = null; return@let }
         AlertDialog(
             onDismissRequest = { open = null },
-            title = { Text(p.jStr("n").ifEmpty { "Foto" }) },
+            title = { Text(p.jStr("n").ifEmpty { tr("Foto") }) },
             text = { DataImage(p.jStr("d"), Modifier.fillMaxWidth().aspectRatio(16f / 10f)) },
             confirmButton = {
-                Button(onClick = { scope.launch { val ok = engine.call("galleryExport", i).jText == "true"; snackbar.showSnackbar(if (ok) "Guardada en la galería del móvil" else "No se pudo guardar") } }) { Text("Guardar en el móvil") }
+                Button(onClick = { scope.launch { val ok = engine.call("galleryExport", i).jText == "true"; snackbar.showSnackbar(if (ok) tr("Guardada en la galería del móvil") else tr("No se pudo guardar")) } }) { Text(tr("Guardar en el móvil")) }
             },
             dismissButton = {
-                TextButton(onClick = { open = null; scope.launch { engine.call("galleryDel", i); rpc.reload() } }) { Text("Borrar", color = Color(0xFFD93025)) }
+                TextButton(onClick = { open = null; scope.launch { engine.call("galleryDel", i); rpc.reload() } }) { Text(tr("Borrar"), color = Color(0xFFD93025)) }
             },
         )
     }
@@ -300,7 +305,7 @@ fun DailyRoute() {
     val scope = rememberCoroutineScope()
     val rpc = rememberRpc { call("daily") }
     val snackbar = remember { SnackbarHostState() }
-    GameScreenScaffold("Reto del día", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+    GameScreenScaffold(tr("Reto del día"), rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         Column(mod.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PitCard(Modifier.fillMaxWidth()) {
@@ -308,7 +313,7 @@ fun DailyRoute() {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(d.jStr("date"), fontSize = 12.sp, color = Pit.Fog)
                         Text(d.jGet("track").jStr("name"), style = MaterialTheme.typography.headlineSmall)
-                        Text((if (d.jBool("rain")) "🌧 Lluvia" else "☀️ Seco") + "   " + (if (d.jBool("night")) "🌙 Noche" else if (d.jBool("dusk")) "🌇 Atardecer" else "🌤 Mañana"), fontSize = 13.sp, color = Pit.Fog)
+                        Text((if (d.jBool("rain")) tr("🌧 Lluvia") else tr("☀️ Seco")) + "   " + (if (d.jBool("night")) tr("🌙 Noche") else if (d.jBool("dusk")) tr("🌇 Atardecer") else tr("🌤 Mañana")), fontSize = 13.sp, color = Pit.Fog)
                     }
                     TrackMap(d.jGet("track").jPoints("map"), Modifier.size(110.dp))
                 }
@@ -316,7 +321,7 @@ fun DailyRoute() {
             d.jGet("car")?.let { car ->
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Coche impuesto", fontSize = 12.sp, color = Pit.Fog)
+                        Text(tr("Coche impuesto"), fontSize = 12.sp, color = Pit.Fog)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CarIcon(car.jInt("id"), engine::carIcon)
                             Text(car.jStr("name"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
@@ -327,14 +332,14 @@ fun DailyRoute() {
             }
             PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    KeyValue("Tiempo objetivo", d.jStr("target"), Pit.Gold)
-                    KeyValue("Tu mejor vuelta hoy", d.jStr("best").ifEmpty { "Sin intentos" })
-                    KeyValue("Recompensa", if (d.jBool("done")) "Conseguida ✓" else formatMoney(d.jDbl("reward")), Pit.Gold)
+                    KeyValue(tr("Tiempo objetivo"), d.jStr("target"), Pit.Gold)
+                    KeyValue(tr("Tu mejor vuelta hoy"), d.jStr("best").ifEmpty { tr("Sin intentos") })
+                    KeyValue(tr("Recompensa"), if (d.jBool("done")) tr("Conseguida ✓") else formatMoney(d.jDbl("reward")), Pit.Gold)
                 }
             }
-            Text("Mismo reto para todos los jugadores hoy. Intentos ilimitados: el premio se cobra la primera vez que bajas del objetivo.", fontSize = 13.sp, color = Pit.Fog)
+            Text(tr("Mismo reto para todos los jugadores hoy. Intentos ilimitados: el premio se cobra la primera vez que bajas del objetivo."), fontSize = 13.sp, color = Pit.Fog)
             Spacer(Modifier.weight(1f))
-            RaceButton(if (d.jBool("done")) "Mejorar mi tiempo" else "¡A pista!", { scope.launch { engine.call("dailyStart") } }, Modifier.fillMaxWidth())
+            RaceButton(if (d.jBool("done")) tr("Mejorar mi tiempo") else tr("¡A pista!"), { scope.launch { engine.call("dailyStart") } }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -356,7 +361,7 @@ fun PilotRoute() {
         rpc.reload()
         if (msg.isNotEmpty() && msg != "Hecho") snackbar.showSnackbar(msg)
     }
-    GameScreenScaffold("Piloto", rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
+    GameScreenScaffold(tr("Piloto"), rememberMoney(), snackbar, { scope.launch { engine.back() } }) { mod ->
         val d = rpc.data ?: return@GameScreenScaffold
         val helmet = d.jArr("helmet").map { it.jText }
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -371,13 +376,13 @@ fun PilotRoute() {
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(d.jStr("name"), style = MaterialTheme.typography.titleLarge)
-                                Text("Nivel ${d.jInt("lvl")} · Reputación ${d.jInt("rep")}/100", fontSize = 13.sp, color = Pit.Fog)
+                                Text(tr("Nivel ${d.jInt(")lvltr(")} · Reputación ${d.jInt(")rep")}/100", fontSize = 13.sp, color = Pit.Fog)
                             }
-                            TextButton(onClick = { editName = true }) { Text("Editar") }
+                            TextButton(onClick = { editName = true }) { Text(tr("Editar")) }
                         }
-                        Text("Experiencia ${d.jInt("xp")} / ${d.jInt("xpNext")}", fontSize = 12.sp, color = Pit.Fog)
+                        Text(tr("Experiencia ${d.jInt(")xp")} / ${d.jInt("xpNext")}", fontSize = 12.sp, color = Pit.Fog)
                         LinearProgressIndicator(progress = { (d.jDbl("xp") / d.jDbl("xpNext").coerceAtLeast(1.0)).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Gold)
-                        Text("Reputación: abre contratos con equipos mejores", fontSize = 12.sp, color = Pit.Fog)
+                        Text(tr("Reputación: abre contratos con equipos mejores"), fontSize = 12.sp, color = Pit.Fog)
                         LinearProgressIndicator(progress = { (d.jDbl("rep") / 100.0).toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = Pit.Red)
                         val f = d.jGet("extra").jGet("ficha")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -385,18 +390,18 @@ fun PilotRoute() {
                                 Column { Text("${f.jInt(k)}", fontWeight = FontWeight.Black, fontSize = 18.sp); Text(l, fontSize = 11.sp, color = Pit.Fog) }
                             }
                         }
-                        if (f.jStr("classes").isNotEmpty()) Text("Campeón en: " + f.jStr("classes"), fontSize = 12.sp, color = Pit.Fog)
+                        if (f.jStr("classes").isNotEmpty()) Text(tr("Campeón en: ") + f.jStr("classes"), fontSize = 12.sp, color = Pit.Fog)
                     }
                 }
             }
             // casco
             item {
-                SettingCard("Casco", "Color principal y franja. Se ve en tu piloto en 3D.") {
-                    Text("Principal", fontSize = 12.sp, color = Pit.Fog)
+                SettingCard(tr("Casco"), tr("Color principal y franja. Se ve en tu piloto en 3D.")) {
+                    Text(tr("Principal"), fontSize = 12.sp, color = Pit.Fog)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HELMET_COLORS.forEach { c -> ColorDot(c, helmet.getOrNull(0) == c) { act("helmet", c, helmet.getOrNull(1)) } }
                     }
-                    Text("Franja", fontSize = 12.sp, color = Pit.Fog)
+                    Text(tr("Franja"), fontSize = 12.sp, color = Pit.Fog)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HELMET_COLORS.forEach { c -> ColorDot(c, helmet.getOrNull(1) == c) { act("helmet", helmet.getOrNull(0), c) } }
                     }
@@ -404,7 +409,7 @@ fun PilotRoute() {
             }
             // habilidades
             item {
-                SectionTitle("Habilidades" + if (d.jInt("pts") > 0) " · ${d.jInt("pts")} punto(s) por repartir" else "")
+                SectionTitle(tr("Habilidades") + if (d.jInt("pts") > 0) " · ${d.jInt("ptstr(")} punto(s) por repartir") else "")
             }
             items(d.jArr("skills"), key = { "sk" + it.jStr("id") }) { s ->
                 PitCard(Modifier.fillMaxWidth()) {
@@ -418,24 +423,24 @@ fun PilotRoute() {
                     }
                 }
             }
-            item { Text("Ganas experiencia en cada carrera (más si ganas, haces la vuelta rápida o no te sales), al acabar campeonatos y con vueltas limpias en entrenamiento.", fontSize = 12.sp, color = Pit.Fog) }
+            item { Text(tr("Ganas experiencia en cada carrera (más si ganas, haces la vuelta rápida o no te sales), al acabar campeonatos y con vueltas limpias en entrenamiento."), fontSize = 12.sp, color = Pit.Fog) }
             // contrato actual
-            item { SectionTitle("Contrato de equipo") }
+            item { SectionTitle(tr("Contrato de equipo")) }
             val k = d.jGet("contract")
             if (k != null) item {
                 PitCard(Modifier.fillMaxWidth(), accent = parseHex(k.jStr("c1")), accentWidth = 3.dp) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(k.jStr("team") + " · " + k.jStr("cls"), style = MaterialTheme.typography.titleMedium)
-                        Text("Coche: ${k.jStr("car")} (mejoras a cargo del equipo)", fontSize = 13.sp)
-                        Text("Sueldo ${formatMoney(k.jDbl("salary"))} por carrera con su coche · Inscripciones pagadas", fontSize = 13.sp)
-                        Text((if (k.jBool("done")) "✅ " else "🎯 ") + k.jStr("goal") + " · prima ${formatMoney(k.jDbl("bonus"))}", fontSize = 13.sp, color = if (k.jBool("done")) Color(0xFF12A150) else Pit.Ink)
-                        Text("${k.jInt("races")} carreras · ${formatMoney(k.jDbl("earned"))} ganados con el equipo. El contrato acaba con la temporada.", fontSize = 12.sp, color = Pit.Fog)
-                        TextButton(onClick = { confirmLeave = true }, enabled = !k.jBool("inUse")) { Text("Dejar el equipo", color = Color(0xFFD93025)) }
+                        Text(tr("Coche: ${k.jStr(")cartr(")} (mejoras a cargo del equipo)"), fontSize = 13.sp)
+                        Text(tr("Sueldo ${formatMoney(k.jDbl(")salarytr("))} por carrera con su coche · Inscripciones pagadas"), fontSize = 13.sp)
+                        Text((if (k.jBool("done")) "✅ " else "🎯 ") + k.jStr("goal") + tr(" · prima ${formatMoney(k.jDbl(")bonus"))}", fontSize = 13.sp, color = if (k.jBool("done")) Color(0xFF12A150) else Pit.Ink)
+                        Text("${k.jInt("racestr(")} carreras · ${formatMoney(k.jDbl(")earnedtr("))} ganados con el equipo. El contrato acaba con la temporada."), fontSize = 12.sp, color = Pit.Fog)
+                        TextButton(onClick = { confirmLeave = true }, enabled = !k.jBool("inUse")) { Text(tr("Dejar el equipo"), color = Color(0xFFD93025)) }
                     }
                 }
-            } else item { Text("Eres piloto independiente: corres con tus propios coches. Firma con un equipo para que te dé coche, sueldo e inscripciones a cambio de un objetivo.", fontSize = 13.sp, color = Pit.Fog) }
+            } else item { Text(tr("Eres piloto independiente: corres con tus propios coches. Firma con un equipo para que te dé coche, sueldo e inscripciones a cambio de un objetivo."), fontSize = 13.sp, color = Pit.Fog) }
             // ofertas
-            item { SectionTitle("Equipos") }
+            item { SectionTitle(tr("Equipos")) }
             items(d.jArr("offers"), key = { "of" + it.jStr("id") }) { o ->
                 val open = o.jBool("open"); val signed = o.jBool("signed")
                 PitCard(Modifier.fillMaxWidth(), accent = if (signed) Pit.Gold else Color(0xFFD3DDE8), accentWidth = if (signed) 2.dp else 1.dp) {
@@ -444,18 +449,18 @@ fun PilotRoute() {
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             Text(o.jStr("name") + " · " + o.jStr("clsName"), style = MaterialTheme.typography.titleSmall)
                             if (open) {
-                                Text("${o.jStr("carName")} · ${formatMoney(o.jDbl("salary"))}/carrera", fontSize = 12.sp)
+                                Text("${o.jStr("carNametr(")} · ${formatMoney(o.jDbl(")salary"))}/carrera", fontSize = 12.sp)
                                 Text(o.jStr("goal") + " (+${formatMoney(o.jDbl("bonus"))})", fontSize = 12.sp, color = Pit.Fog)
-                            } else Text("🔒 Necesitas ${o.jInt("needRep")} de reputación", fontSize = 12.sp, color = Pit.Fog)
+                            } else Text(tr("🔒 Necesitas ${o.jInt(")needReptr(")} de reputación"), fontSize = 12.sp, color = Pit.Fog)
                         }
-                        if (signed) Text("Firmado", color = Pit.Gold, fontWeight = FontWeight.Bold)
-                        else if (open) Button(onClick = { act("sign", o.jStr("id")) }, enabled = d.jGet("contract") == null) { Text("Firmar") }
+                        if (signed) Text(tr("Firmado"), color = Pit.Gold, fontWeight = FontWeight.Bold)
+                        else if (open) Button(onClick = { act("sign", o.jStr("id")) }, enabled = d.jGet("contract") == null) { Text(tr("Firmar")) }
                     }
                 }
             }
             // némesis
-            item { SectionTitle("Némesis por categoría") }
-            item { Text("En cada categoría hay un rival fijo que siempre corre tus campeonatos y es algo más rápido que el resto. Ganarle da experiencia extra.", fontSize = 12.sp, color = Pit.Fog) }
+            item { SectionTitle(tr("Némesis por categoría")) }
+            item { Text(tr("En cada categoría hay un rival fijo que siempre corre tus campeonatos y es algo más rápido que el resto. Ganarle da experiencia extra."), fontSize = 12.sp, color = Pit.Fog) }
             item {
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 6.dp)) {
@@ -477,7 +482,7 @@ fun PilotRoute() {
             // hitos
             val ex = d.jGet("extra")
             val hitos = ex.jArr("hitos")
-            item { SectionTitle("Hitos · ${hitos.count { it.jBool("done") }}/${hitos.size}") }
+            item { SectionTitle(tr("Hitos · ${hitos.count { it.jBool(")done") }}/${hitos.size}") }
             items(hitos, key = { "h" + it.jStr("name") }) { h ->
                 PitCard(Modifier.fillMaxWidth(), accent = if (h.jBool("done")) Color(0xFF12A150) else Color(0xFFD3DDE8)) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -492,8 +497,8 @@ fun PilotRoute() {
             }
             // palmarés
             val pal = ex.jArr("palmares")
-            item { SectionTitle("Palmarés") }
-            if (pal.isEmpty()) item { Text("Aún sin podios en campeonatos. ¡A por el primero!", fontSize = 13.sp, color = Pit.Fog) }
+            item { SectionTitle(tr("Palmarés")) }
+            if (pal.isEmpty()) item { Text(tr("Aún sin podios en campeonatos. ¡A por el primero!"), fontSize = 13.sp, color = Pit.Fog) }
             else item {
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 6.dp)) {
@@ -508,8 +513,8 @@ fun PilotRoute() {
             }
             // récords
             val recs = ex.jArr("records")
-            item { SectionTitle("Récords por circuito") }
-            if (recs.isEmpty()) item { Text("Marca tu primera vuelta para tener un récord.", fontSize = 13.sp, color = Pit.Fog) }
+            item { SectionTitle(tr("Récords por circuito")) }
+            if (recs.isEmpty()) item { Text(tr("Marca tu primera vuelta para tener un récord."), fontSize = 13.sp, color = Pit.Fog) }
             else item {
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 6.dp)) {
@@ -534,23 +539,23 @@ fun PilotRoute() {
         var num by remember { mutableStateOf((d0?.jInt("num") ?: 7).toString()) }
         AlertDialog(
             onDismissRequest = { editName = false },
-            title = { Text("Tu piloto") },
+            title = { Text(tr("Tu piloto")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it.take(18) }, singleLine = true, label = { Text("Nombre") })
-                    OutlinedTextField(num, { num = it.filter { c -> c.isDigit() }.take(2) }, singleLine = true, label = { Text("Dorsal (1–99)") })
+                    OutlinedTextField(name, { name = it.take(18) }, singleLine = true, label = { Text(tr("Nombre")) })
+                    OutlinedTextField(num, { num = it.filter { c -> c.isDigit() }.take(2) }, singleLine = true, label = { Text(tr("Dorsal (1–99)")) })
                 }
             },
-            confirmButton = { Button(onClick = { editName = false; act("name", name); act("num", num) }) { Text("Guardar") } },
-            dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancelar") } },
+            confirmButton = { Button(onClick = { editName = false; act("name", name); act("num", num) }) { Text(tr("Guardar")) } },
+            dismissButton = { TextButton(onClick = { editName = false }) { Text(tr("Cancelar")) } },
         )
     }
     if (confirmLeave) AlertDialog(
         onDismissRequest = { confirmLeave = false },
-        title = { Text("¿Dejar el equipo?") },
-        text = { Text("Devuelves el coche del equipo y pierdes 5 de reputación.") },
-        confirmButton = { Button(onClick = { confirmLeave = false; act("leave") }) { Text("Dejar") } },
-        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancelar") } },
+        title = { Text(tr("¿Dejar el equipo?")) },
+        text = { Text(tr("Devuelves el coche del equipo y pierdes 5 de reputación.")) },
+        confirmButton = { Button(onClick = { confirmLeave = false; act("leave") }) { Text(tr("Dejar")) } },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(tr("Cancelar")) } },
     )
 }
 
@@ -570,10 +575,10 @@ private fun MandosCard(snackbar: SnackbarHostState) {
     val rpc = rememberRpc { call("mandos") }
     val d = rpc.data ?: return
     fun act(a: String, id: String, k: String = "", v: Double = 0.0) {
-        scope.launch { val m = engine.call("mandoAction", a, id, k, v)?.toString().orEmpty().trim('"'); rpc.reload(); if (m.isNotEmpty() && m != "null") snackbar.showSnackbar(m) }
+        scope.launch { val m = engine.call("mandoAction", a, id, k, v)?.toString().orEmpty().trim('tr("'); rpc.reload(); if (m.isNotEmpty() && m != ")null") snackbar.showSnackbar(m) }
     }
     val set = d.jGet("set")
-    SettingCard("Mando", "Cambia cómo entra la potencia y cómo frena el coche. Menos ohmios: la potencia entra antes. Más ohmios: más control con poco gatillo. Los electrónicos se regulan.") {
+    SettingCard(tr("Mando"), tr("Cambia cómo entra la potencia y cómo frena el coche. Menos ohmios: la potencia entra antes. Más ohmios: más control con poco gatillo. Los electrónicos se regulan.")) {
         d.jArr("list").forEach { m ->
             val on = m.jBool("on"); val owned = m.jBool("owned")
             PitCard(Modifier.fillMaxWidth(), accent = if (on) Pit.Red else Color(0xFFD3DDE8), accentWidth = if (on) 2.dp else 1.dp) {
@@ -584,18 +589,18 @@ private fun MandosCard(snackbar: SnackbarHostState) {
                             Text(m.jStr("type"), fontSize = 11.sp, color = Pit.Fog)
                         }
                         when {
-                            on -> Text("En uso", color = Color(0xFF12A150), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            owned -> OutlinedButton(onClick = { act("use", m.jStr("id")) }) { Text("Usar") }
+                            on -> Text(tr("En uso"), color = Color(0xFF12A150), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            owned -> OutlinedButton(onClick = { act("use", m.jStr("id")) }) { Text(tr("Usar")) }
                             else -> Button(onClick = { act("buy", m.jStr("id")) }) { Text(formatMoney(m.jDbl("price"))) }
                         }
                     }
                     Text(m.jStr("desc"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (on && set != null) {
                         val adj = m.jArr("adj").map { it.jText }
-                        if ("sens" in adj) MandoSlider("Sensibilidad", "Suave", "Agresivo", set.jDbl("sens").toFloat(), 0.5f..1.8f, invert = true) { act("set", m.jStr("id"), "sens", it.toDouble()) }
-                        if ("brake" in adj) MandoSlider("Freno", "Flojo", "Fuerte", set.jDbl("brake").toFloat(), 0.6f..1.2f) { act("set", m.jStr("id"), "brake", it.toDouble()) }
-                        if ("choke" in adj) MandoSlider("Choke (potencia máxima)", "70 %", "100 %", set.jDbl("choke").toFloat(), 0.7f..1f) { act("set", m.jStr("id"), "choke", it.toDouble()) }
-                        if ("anti" in adj) MandoSlider("Antipatinaje", "Nada", "Máximo", set.jDbl("anti").toFloat(), 0f..1f) { act("set", m.jStr("id"), "anti", it.toDouble()) }
+                        if ("sens" in adj) MandoSlider(tr("Sensibilidad"), tr("Suave"), tr("Agresivo"), set.jDbl("sens").toFloat(), 0.5f..1.8f, invert = true) { act("set", m.jStr("id"), "sens", it.toDouble()) }
+                        if ("brake" in adj) MandoSlider(tr("Freno"), tr("Flojo"), tr("Fuerte"), set.jDbl("brake").toFloat(), 0.6f..1.2f) { act("set", m.jStr("id"), "brake", it.toDouble()) }
+                        if ("choke" in adj) MandoSlider(tr("Choke (potencia máxima)"), "70 %", "100 %", set.jDbl("choke").toFloat(), 0.7f..1f) { act("set", m.jStr("id"), "choke", it.toDouble()) }
+                        if ("anti" in adj) MandoSlider(tr("Antipatinaje"), tr("Nada"), tr("Máximo"), set.jDbl("anti").toFloat(), 0f..1f) { act("set", m.jStr("id"), "anti", it.toDouble()) }
                     }
                 }
             }

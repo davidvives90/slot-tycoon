@@ -96,23 +96,23 @@ fun ChampScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(msg) { if (!msg.isNullOrEmpty()) { snackbar.showSnackbar(msg); onMsgShown() } }
     var confirmQuit by remember { mutableStateOf(false) }
-    GameScreenScaffold(v?.name ?: "Campeonato", v?.money ?: 0.0, snackbar, { act("home") }) { mod ->
+    GameScreenScaffold(v?.name ?: tr("Campeonato"), v?.money ?: 0.0, snackbar, { act("home") }) { mod ->
         if (v == null || !v.active) return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item(key = "track") {
                 PitCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Carrera ${v.race} de ${v.total}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("Carrera ${v.race} de ${v.total}"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(v.track.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (v.track.country.isNotEmpty()) Text("${v.track.country}, ${v.track.km} km reales", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (v.track.country.isNotEmpty()) Text(tr("${v.track.country}, ${v.track.km} km reales"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                (v.forecast.ifEmpty { if (v.rain) "🌧 Lluvia" else "☀️ Seco" }) + (if (v.twoComp) "\n🛞 Dos compuestos de seco obligatorios (parada en boxes)" else "") + "\n" + (if (v.night) "🌙 Noche" else if (v.dusk) "🌇 Atardecer" else "🌤 Mañana"),
+                                (v.forecast.ifEmpty { if (v.rain) tr("🌧 Lluvia") else tr("☀️ Seco") }) + (if (v.twoComp) tr("\n🛞 Dos compuestos de seco obligatorios (parada en boxes)") else "") + "\n" + (if (v.night) tr("🌙 Noche") else if (v.dusk) tr("🌇 Atardecer") else tr("🌤 Mañana")),
                                 fontSize = 13.sp, color = if (v.rain || v.night || v.dusk) Pit.Braid else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                (if (v.minutes > 0) "Resistencia de ${v.minutes} min" else "${v.laps} vueltas") + ", cuerda ${v.track.length} m" +
-                                    (if (v.track.record.isNotEmpty()) ", récord ${v.track.record}" else ""),
+                                (if (v.minutes > 0) tr("Resistencia de ${v.minutes} min") else "${v.laps} vueltas") + tr(", cuerda ${v.track.length} m") +
+                                    (if (v.track.record.isNotEmpty()) tr(", récord ${v.track.record}") else ""),
                                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -168,11 +168,11 @@ fun ChampScreen(
                     v.nemesis?.let { n ->
                         val d = n.diff
                         Text(
-                            "⚔️ Rival directo: ${n.name}, " + when { d > 0 -> "te saca $d pts"; d < 0 -> "a ${-d} pts de ti"; else -> "empatados a puntos" } + ". Ganarle da un 15 % extra.",
+                            tr("⚔️ Rival directo: ${n.name}, ") + when { d > 0 -> tr("te saca $d pts"); d < 0 -> tr("a ${-d} pts de ti"); else -> tr("empatados a puntos") } + tr(". Ganarle da un 15 % extra."),
                             fontSize = 13.sp, color = Color(0xFFD84336),
                         )
                     }
-                    if (v.mods.isNotEmpty()) Text("Para esta carrera: " + v.mods.joinToString(", "), fontSize = 13.sp, color = Pit.Braid)
+                    if (v.mods.isNotEmpty()) Text(tr("Para esta carrera: ") + v.mods.joinToString(", "), fontSize = 13.sp, color = Pit.Braid)
                 }
             }
             v.sponsor?.let { sp ->
@@ -200,11 +200,11 @@ fun ChampScreen(
                                 Text(car.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
                             }
                             StatBars(car.bars)
-                            WearBar("Neumáticos", car.tyre)
-                            WearBar("Trencillas", car.braid)
+                            WearBar(tr("Neumáticos"), car.tyre)
+                            WearBar(tr("Trencillas"), car.braid)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { act("setup") }, modifier = Modifier.weight(1f)) { Text("Puesta a punto") }
-                                OutlinedButton(onClick = onShop, modifier = Modifier.weight(1f)) { Text("Taller") }
+                                OutlinedButton(onClick = { act("setup") }, modifier = Modifier.weight(1f)) { Text(tr("Puesta a punto")) }
+                                OutlinedButton(onClick = onShop, modifier = Modifier.weight(1f)) { Text(tr("Taller")) }
                             }
                         }
                     }
@@ -215,11 +215,11 @@ fun ChampScreen(
                     PitCard(Modifier.fillMaxWidth(), accent = if (q.done) Pit.Red else Color(0xFFD3DDE8), accentWidth = if (q.done) 2.dp else 1.dp) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (!q.done) {
-                                Text("Clasificación", style = MaterialTheme.typography.titleMedium)
+                                Text(tr("Clasificación"), style = MaterialTheme.typography.titleMedium)
                                 Text(q.text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { act("quali") }, modifier = Modifier.weight(1f)) { Text("Clasificar") }
-                                    OutlinedButton(onClick = { act("skip") }, modifier = Modifier.weight(1f)) { Text("Saltar y salir último") }
+                                    Button(onClick = { act("quali") }, modifier = Modifier.weight(1f)) { Text(tr("Clasificar")) }
+                                    OutlinedButton(onClick = { act("skip") }, modifier = Modifier.weight(1f)) { Text(tr("Saltar y salir último")) }
                                 }
                             } else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,16 +228,16 @@ fun ChampScreen(
                                     if (q.laneColor.isNotEmpty()) Box(Modifier.size(12.dp).clip(CircleShape).background(parseHex(q.laneColor)))
                                     Text("  ${q.text}", style = MaterialTheme.typography.titleSmall)
                                 }
-                                RaceButton(if (v.event != null) "Decide antes el evento" else "¡A la parrilla!", { act("race") }, Modifier.fillMaxWidth(), enabled = v.event == null)
+                                RaceButton(if (v.event != null) tr("Decide antes el evento") else tr("¡A la parrilla!"), { act("race") }, Modifier.fillMaxWidth(), enabled = v.event == null)
                             }
                         }
                     }
                 }
             }
-            item(key = "st") { SectionTitle(if (v.quick) "Parrilla" else "Clasificación general") }
+            item(key = "st") { SectionTitle(if (v.quick) tr("Parrilla") else tr("Clasificación general")) }
             item(key = "table") { Standings(v.standings) }
             if (v.upcoming.size > 1) {
-                item(key = "upt") { SectionTitle("Calendario") }
+                item(key = "upt") { SectionTitle(tr("Calendario")) }
                 item(key = "up") {
                     PitCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(vertical = 6.dp)) {
@@ -257,12 +257,12 @@ fun ChampScreen(
                 }
             }
             if (v.news.isNotEmpty()) {
-                item(key = "newst") { SectionTitle("Noticias del paddock") }
+                item(key = "newst") { SectionTitle(tr("Noticias del paddock")) }
                 items(v.news.size, key = { "nw$it" }) { i -> Text("• ${v.news[i]}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
             }
             if (v.team.isNotEmpty()) item(key = "team") { Text(v.team, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (v.log.isNotEmpty()) {
-                item(key = "lt") { SectionTitle("Resultados") }
+                item(key = "lt") { SectionTitle(tr("Resultados")) }
                 items(v.log.size, key = { "l$it" }) { i ->
                     val l = v.log[i]
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
@@ -273,7 +273,7 @@ fun ChampScreen(
             }
             item(key = "quit") {
                 TextButton(onClick = { confirmQuit = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (v.quick) "Cancelar carrera" else "Abandonar campeonato", color = Color(0xFFD93025))
+                    Text(if (v.quick) tr("Cancelar carrera") else tr("Abandonar campeonato"), color = Color(0xFFD93025))
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
@@ -281,10 +281,10 @@ fun ChampScreen(
     }
     if (confirmQuit) AlertDialog(
         onDismissRequest = { confirmQuit = false },
-        title = { Text(if (v?.quick == true) "¿Cancelar la carrera?" else "¿Abandonar el campeonato?") },
-        text = { Text(if (v?.quick == true) "Vuelves al menú." else "Perderás la inscripción y los puntos conseguidos.") },
-        confirmButton = { Button(onClick = { confirmQuit = false; act("quit") }) { Text(if (v?.quick == true) "Cancelar carrera" else "Abandonar") } },
-        dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text("Seguir") } },
+        title = { Text(if (v?.quick == true) tr("¿Cancelar la carrera?") else tr("¿Abandonar el campeonato?")) },
+        text = { Text(if (v?.quick == true) tr("Vuelves al menú.") else tr("Perderás la inscripción y los puntos conseguidos.")) },
+        confirmButton = { Button(onClick = { confirmQuit = false; act("quit") }) { Text(if (v?.quick == true) tr("Cancelar carrera") else tr("Abandonar")) } },
+        dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text(tr("Seguir")) } },
     )
 }
 

@@ -60,24 +60,24 @@ fun ChampsRoute(vm: ChampsViewModel = viewModel()) {
 fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
     val snackbar = remember { SnackbarHostState() }
     val data = ui.data
-    GameScreenScaffold("Campeonatos", data?.money ?: 0.0, snackbar, actions::onBack) { mod ->
+    GameScreenScaffold(tr("Campeonatos"), data?.money ?: 0.0, snackbar, actions::onBack) { mod ->
         if (data == null) return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             data.current?.let { cur ->
                 item(key = "cur") {
                     PitCard(Modifier.fillMaxWidth(), accent = Pit.Red, accentWidth = 2.dp) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("En curso: ${cur.name}", style = MaterialTheme.typography.titleMedium)
-                            Text("Carrera ${minOf(cur.race + 1, cur.total)} de ${cur.total}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                            RaceButton("Continuar campeonato", actions::onContinue, Modifier.fillMaxWidth())
+                            Text(tr("En curso: ${cur.name}"), style = MaterialTheme.typography.titleMedium)
+                            Text(tr("Carrera ${minOf(cur.race + 1, cur.total)} de ${cur.total}"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                            RaceButton(tr("Continuar campeonato"), actions::onContinue, Modifier.fillMaxWidth())
                         }
                     }
                 }
             }
             item(key = "find") {
-                OutlinedButton(onClick = actions::onFind, modifier = Modifier.fillMaxWidth()) { Text("🔍 Buscar campeonatos (oficiales y de la comunidad)") }
+                OutlinedButton(onClick = actions::onFind, modifier = Modifier.fillMaxWidth()) { Text(tr("🔍 Buscar campeonatos (oficiales y de la comunidad)")) }
             }
-            if (data.season > 1) item(key = "season") { Text("Temporada ${data.season}: premios más altos y rivales más rápidos.", color = Pit.Gold, fontSize = 13.sp) }
+            if (data.season > 1) item(key = "season") { Text(tr("Temporada ${data.season}: premios más altos y rivales más rápidos."), color = Pit.Gold, fontSize = 13.sp) }
             data.sections.forEach { sec ->
                 val open = sec.plan || sec.title in ui.expanded
                 item(key = "h_" + sec.title) {
@@ -93,10 +93,10 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
                 }
                 if (open) {
                     if (sec.custom) item(key = "create") {
-                        OutlinedButton(onClick = actions::onCreate, modifier = Modifier.fillMaxWidth()) { Text("Crear campeonato a medida") }
+                        OutlinedButton(onClick = actions::onCreate, modifier = Modifier.fillMaxWidth()) { Text(tr("Crear campeonato a medida")) }
                     }
                     if (sec.custom && sec.champs.isEmpty()) item(key = "none") {
-                        Text("Todavía no has creado ninguno.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Text(tr("Todavía no has creado ninguno."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     }
                     items(sec.champs, key = { (if (sec.plan) "p_" else "c_") + it.id }) { ChampCard(it, actions) }
                 }
@@ -110,19 +110,19 @@ fun ChampsScreen(ui: ChampsUiState, actions: ChampsActions) {
             title = { Text(c.champ.name) },
             text = {
                 Text(
-                    (if (c.replacing != null) "Abandonarás «${c.replacing}». " else "") +
-                        (if (c.champ.fee > 0) "La inscripción cuesta ${formatMoney(c.champ.fee)}." else "Inscripción gratuita."),
+                    (if (c.replacing != null) tr("Abandonarás «${c.replacing}». ") else "") +
+                        (if (c.champ.fee > 0) tr("La inscripción cuesta ${formatMoney(c.champ.fee)}.") else tr("Inscripción gratuita.")),
                 )
             },
-            confirmButton = { Button(onClick = actions::onConfirm) { Text("Inscribirme") } },
-            dismissButton = { TextButton(onClick = actions::onDismiss) { Text("Cancelar") } },
+            confirmButton = { Button(onClick = actions::onConfirm) { Text(tr("Inscribirme")) } },
+            dismissButton = { TextButton(onClick = actions::onDismiss) { Text(tr("Cancelar")) } },
         )
         is ChampConfirm.Delete -> AlertDialog(
             onDismissRequest = actions::onDismiss,
-            title = { Text("¿Borrar «${c.champ.name}»?") },
-            text = { Text("Se borra el campeonato que creaste. No afecta a tu dinero ni a tus coches.") },
-            confirmButton = { Button(onClick = actions::onConfirm) { Text("Borrar") } },
-            dismissButton = { TextButton(onClick = actions::onDismiss) { Text("Cancelar") } },
+            title = { Text(tr("¿Borrar «${c.champ.name}»?")) },
+            text = { Text(tr("Se borra el campeonato que creaste. No afecta a tu dinero ni a tus coches.")) },
+            confirmButton = { Button(onClick = actions::onConfirm) { Text(tr("Borrar")) } },
+            dismissButton = { TextButton(onClick = actions::onDismiss) { Text(tr("Cancelar")) } },
         )
         null -> Unit
     }
@@ -148,24 +148,24 @@ private fun ChampCard(c: ChampInfo, actions: ChampsActions) {
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!c.friendly) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Money("Inscripción", c.fee); Money("Ganar carrera", c.prize); Money("Campeón", c.bonus)
-            } else Text("Amistoso: sin premios", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Money(tr("Inscripción"), c.fee); Money(tr("Ganar carrera"), c.prize); Money(tr("Campeón"), c.bonus)
+            } else Text(tr("Amistoso: sin premios"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Dificultad ", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 repeat(10) { i -> Box(Modifier.padding(end = 2.dp).size(width = 8.dp, height = 6.dp).clip(RoundedCornerShape(1.dp)).background(if (i < c.diff) Color(0xFFFF7A1A) else Color(0x1A0C1828))) }
             }
             if (!c.unlocked) Text("🔒 ${c.lock}", fontSize = 13.sp, color = Color(0xFFB26A00))
             else if (c.eligible == 0) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("No tienes ningún coche válido. Cómpralo o alquila un ${c.rentCar} solo para este campeonato.", fontSize = 12.sp, color = Color(0xFFB26A00))
+                Text(tr("No tienes ningún coche válido. Cómpralo o alquila un ${c.rentCar} solo para este campeonato."), fontSize = 12.sp, color = Color(0xFFB26A00))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { actions.onDealer(c) }, modifier = Modifier.weight(1f)) { Text("Comprar desde ${formatMoney(c.buyFrom)}", maxLines = 1) }
+                    OutlinedButton(onClick = { actions.onDealer(c) }, modifier = Modifier.weight(1f)) { Text(tr("Comprar desde ${formatMoney(c.buyFrom)}"), maxLines = 1) }
                     Button(onClick = { actions.onRent(c) }, modifier = Modifier.weight(1f)) { Text("Alquilar ${formatMoney(c.rentFee)}", maxLines = 1) }
                 }
             }
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                if (c.custom) TextButton(onClick = { actions.onDelete(c) }) { Text("Borrar", color = Color(0xFFD93025)) }
-                Button(onClick = { actions.onEnter(c) }, enabled = c.eligible > 0, modifier = Modifier.width(132.dp)) { Text(if (c.custom) "Correr" else "Inscribirme") }
+                if (c.custom) TextButton(onClick = { actions.onDelete(c) }) { Text(tr("Borrar"), color = Color(0xFFD93025)) }
+                Button(onClick = { actions.onEnter(c) }, enabled = c.eligible > 0, modifier = Modifier.width(132.dp)) { Text(if (c.custom) tr("Correr") else tr("Inscribirme")) }
             }
         }
     }

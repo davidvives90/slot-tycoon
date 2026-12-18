@@ -49,6 +49,10 @@ class NativeBridge(
         true
     }.getOrDefault(false)
 
+    /** v6.12: idioma elegido en el juego (es / en). */
+    @JavascriptInterface
+    fun setLang(l: String) { runOnMain(Runnable { com.slottycoon.game.ui.I18n.lang = if (l == "en") "en" else "es" }) }
+
     /** v6.10: compartir un texto (retos entre amigos). */
     @JavascriptInterface
     fun shareText(text: String) { runOnMain(Runnable { onShareText(text) }) }

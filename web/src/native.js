@@ -344,8 +344,8 @@ window.NATIVE_ON = false; // lo pone la app: true mientras hay una pantalla nati
 if (NATIVE) {
   // mensajes del juego: si hay pantalla nativa encima, los muestra la app
   var _toast = toast, _info = infoBox;
-  toast = function (t) { if (window.NATIVE_ON && NATIVE.toast) NATIVE.toast(nativeStrip(String(t))); else _toast(t); };
-  infoBox = function (html, btn, cb) { if (window.NATIVE_ON && NATIVE.message) { NATIVE.message(nativeStrip(String(html).replace(/<br\s*\/?>/g, '\n'))); if (cb) cb(); } else _info(html, btn, cb); };
+  toast = function (t) { if (window.NATIVE_ON && NATIVE.toast) NATIVE.toast(T(nativeStrip(String(t)))); else _toast(t); };
+  infoBox = function (html, btn, cb) { if (window.NATIVE_ON && NATIVE.message) { NATIVE.message(T(nativeStrip(String(html).replace(/<br\s*\/?>/g, '\n')))); if (cb) cb(); } else _info(html, btn, cb); };
   // al empezar una sesión en pista se quita la pantalla nativa
   var _startSession = startSession;
   startSession = function (mode, opt) { window.NATIVE_ON = false; if (NATIVE.toWeb) NATIVE.toWeb(); return _startSession(mode, opt); };
@@ -416,7 +416,7 @@ var NATIVE_API = {
   },
   settings: function () {
     return { trig: S.trig || 'lin', cam: S.cam || 'follow', assist: +S.assist || 0, trigMin: S.trigMin || 0.03, trigMax: S.trigMax || 1, tilt: S.tilt !== false, gfx3d: S.gfx3d !== false, has3d: webglOK(), gfxQ: S.gfxQ || 'high', fps: !!S.fps, replayMode: S.replayMode || 'close',
-      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe, sndStyle: S.sndStyle || 'mix' };
+      ctl: S.ctl || 'vert', proStart: !!S.proStart, trigTap: !!S.trigTap, hudFull: !!S.hudFull, fpsMode: S.fpsMode || 'auto', lefty: !!S.lefty, sound: !!S.sound, vibe: !!S.vibe, sndStyle: S.sndStyle || 'mix', lang: curLang() };
   },
   shareClip: function () { return shareClip(); },
   mandos: function () { return nativeMandos(); },
@@ -428,6 +428,7 @@ var NATIVE_API = {
     S[k] = v; save();
     if (k === 'sound') { if (v) audioInit(); else audioSilence(); }
     if (k === 'lefty') document.body.classList.toggle('lefty', !!v);
+    if (k === 'lang') { I18N.memo = {}; if (v === 'en') i18nStart(); else i18nStop(); if (NATIVE && NATIVE.setLang) NATIVE.setLang(v); }
     return true;
   },
   team: function () {
@@ -561,7 +562,11 @@ function checkUnlocks() {
   if (now.length) S.unlockMsg = '¡Nuevo en el menú! ' + now.map(function (u) { return u.n; }).join(', ') + '.';
 }
 function nativeCall(name, a, b, c, d) {
-  if (typeof a === 'string' && a.charAt(0) === '{') try { a = JSON.parse(a); } catch (e) { } var f = NATIVE_API[name]; if (!f) return null; return f(a, b, c, d); }
+  if (typeof a === 'string' && a.charAt(0) === '{') try { a = JSON.parse(a); } catch (e) { } var f = NATIVE_API[name]; if (!f) return null;
+  var res = f(a, b, c, d);
+  // v6.12: en inglés se traduce una copia (nunca el estado del juego)
+  if (curLang() === 'en' && res && (typeof res === 'object' || typeof res === 'string')) { try { res = trDeep(typeof res === 'string' ? res : JSON.parse(JSON.stringify(res)), 0); } catch (e) { } }
+  return res; }
 
 // navegación desde Compose: abre otra pantalla (nativa si existe)
 function nativeGo(name, o) {
@@ -698,3 +703,13 @@ function setupEst(car, o, su, tid) {
     return { lap: fmtT(t0), type: ch.name, typeDesc: ch.desc, mag: ch.mag, gear: ch.gear, tyre: best ? 'Para ' + laps + ' vueltas: ' + TYRE_C[best].n.toLowerCase() : 'Corta: blando · media: medio · larga: duro' };
   } catch (e) { return null; }
 }
+
+// v6.12: las pantallas nativas también leen estos datos directamente (sin nativeCall): en inglés, copia traducida
+['nativeState', 'nativeAction', 'nativeShop', 'nativeShopAction', 'nativeChamp', 'nativeResult', 'nativeChamps', 'nativeChampAction'].forEach(function (n) {
+  var f = window[n]; if (typeof f !== 'function') return;
+  window[n] = function () {
+    var r = f.apply(this, arguments);
+    if (curLang() !== 'en' || r == null) return r;
+    try { return typeof r === 'string' ? T(r) : typeof r === 'object' ? trDeep(JSON.parse(JSON.stringify(r)), 0) : r; } catch (e) { return r; }
+  };
+});
