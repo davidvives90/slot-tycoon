@@ -1,5 +1,7 @@
 package com.slottycoon.game.race
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -345,11 +347,41 @@ fun SetupRoute() {
             item { StepCard(tr("Altura del imán"), tr("Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán.") + estOf("mag"), tr("Alto"), tr("Bajo"), su.jInt("mag")) { set("mag", it) } }
             item { StepCard(tr("Relación piñón / corona"), tr("Corta: sale disparado de las curvas. Larga: más punta en las rectas.") + estOf("gear"), tr("Corta"), tr("Larga"), su.jInt("gear")) { set("gear", it) } }
             item {
-                // v6.10: tipos de neumático (slicks, rayado y tacos) y previsión de la carrera
+                // v6.13: seco (slick o con surcos) y mojado separados; toda la explicación detrás de «?»
                 val fc = d.jStr("forecast")
-                SettingCard(tr("Neumático de salida"), (if (fc.isNotEmpty()) tr("Previsión: $fc\n\n") else "") + tr("Slicks: blando (+3 % de agarre, se gasta antes), medio y duro (−2 %, casi no se gasta). Rayado: para pista húmeda, un 5 % peor en seco. Tacos: para mucha lluvia, barro o nieve; en seco es lento y se destroza. Con lluvia, los slicks pierden hasta un 30 %. En carreras de 4 vueltas o más puedes cambiar de neumático en BOXES.") + estOf("tyre")) {
-                    ChoiceChips(listOf("B" to tr("🔴 Blando"), "M" to tr("🟡 Medio"), "D" to tr("⚪ Duro"), "I" to tr("🟢 Rayado"), "W" to tr("🔵 Tacos")), su.jStr("tyre")) { set("tyre", it) }
+                val rally = d.jStr("tyreFam") == "rally"
+                val rule = d.jStr("tyreRule")
+                var help by remember { mutableStateOf(false) }
+                val tyre = su.jStr("tyre")
+                val wet = tyre == "I" || tyre == "W"
+                val lf = d.jGet("tyreLife")
+                SettingCard(tr("Neumático de salida"), listOfNotNull(fc.takeIf { it.isNotEmpty() }?.let { tr("Previsión: $it") }, rule.takeIf { it.isNotEmpty() }?.let { "📋 " + tr(it) }).joinToString("\n"),
+                    trailing = { OutlinedButton(onClick = { help = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("?", fontWeight = FontWeight.Black) } }) {
+                    Text(if (rally) tr("☀ Seco · neumático de rally (siempre con surcos)") else tr("☀ Seco"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    ChoiceChips(listOf("B" to tr("🔴 Blando"), "M" to tr("🟡 Medio"), "D" to tr("⚪ Duro")), if (wet) "" else tyre) { set("tyre", it) }
+                    if (!wet && !rally && rule.isEmpty()) ChoiceChips(listOf("slick" to tr("Slick"), "surcos" to tr("Con surcos")), if (d.jBool("groove")) "surcos" else "slick") { set("groove", it == "surcos") }
+                    if (!wet && lf != null && tyre.isNotEmpty()) Text(tr("Dura unas ${lf.jInt(tyre)} vueltas hasta quedar al 10 %."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("🌧 Mojado"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    ChoiceChips(listOf("I" to tr("🟢 Intermedio"), "W" to tr("🔵 Lluvia")), if (wet) tyre else "") { set("tyre", it) }
                 }
+                if (help) AlertDialog(
+                    onDismissRequest = { help = false },
+                    title = { Text(tr("Neumáticos")) },
+                    text = {
+                        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(tr("☀ SECO"), fontWeight = FontWeight.Black)
+                            Text(tr("Blando: +3 % de agarre, pero en 5 vueltas queda al 10 %. Medio: dura unas 8 vueltas. Duro: −2 % de agarre y aguanta unas 12."), fontSize = 13.sp)
+                            Text(tr("Slick: liso, el que más agarra en seco. Con surcos: siempre un poco menos de agarre (−3 %), pero dura un 10 % más y va algo mejor si cae agua."), fontSize = 13.sp)
+                            Text(tr("Algunos campeonatos obligan: los clásicos y algunos turismos exigen surcos; fórmulas y prototipos, solo slicks. Si hay regla, se aplica sola."), fontSize = 13.sp)
+                            Text(tr("🌧 MOJADO"), fontWeight = FontWeight.Black)
+                            Text(tr("Intermedio: pista húmeda o secándose; un 5 % peor en seco. Lluvia: mucha agua, barro o nieve; en seco es lento y se destroza. Con lluvia, un slick pierde hasta un 30 %."), fontSize = 13.sp)
+                            Text(tr("🏁 POR COCHE"), fontWeight = FontWeight.Black)
+                            Text(tr("Cada categoría lleva su neumático: los coches de rally y raid usan neumático de rally, siempre con surcos. Los de circuito eligen slick o surcos."), fontSize = 13.sp)
+                            Text(tr("Desgaste: el % del marcador es la vida que le queda. Por debajo del 15 % el agarre cae en picado. Derrapar lo gasta antes."), fontSize = 13.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { help = false }) { Text(tr("Entendido")) } },
+                )
             }
             if (d.jBool("hp")) item {
                 ToggleCard(tr("Neumático de clasificación"), tr("Solo en la clasificación: +6 % de agarre en la vuelta rápida, pero se destroza en 2-3 vueltas. En carrera se usa el compuesto elegido arriba."), su.jBool("qtyre")) { set("qtyre", it) }

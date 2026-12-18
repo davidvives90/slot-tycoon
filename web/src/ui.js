@@ -1214,6 +1214,8 @@ function startSession(mode, opt) {
   if (mode === 'race' && c && c.endur && R.timed) initEndur(c);
   if (!S.trigTap) R.player.brakeMul = mandoBrake(); // v6.10: freno según el mando
   wxInit(opt); // v6.10: lluvia con previsión, neumáticos de agua y regla de dos compuestos
+  R.tyreRule = c && (mode === 'race' || mode === 'quali' || mode === 'practice') ? champTyreRule(c) : ''; // v6.13: surcos o slicks por reglamento
+  if (R.tyreRule && !R.endur) setTimeout(function () { if (R && R.tyreRule) flash('🛞 ' + tyreRuleText(R.tyreRule), false, 'y'); }, 900);
   setupRaceCanvas(); bindEndurPanel(); bindTyrePanel();
   if (mode === 'practice') practiceGhost();
   $('btnGhost').style.display = mode === 'practice' ? 'block' : 'none'; $('btnGhost').style.top = ($('hud').offsetHeight + 8) + 'px';
@@ -1384,7 +1386,7 @@ function update(dt) {
   R.vibT -= dt;
   if (Math.abs(p.slide) > 0.12 && R.vibT <= 0 && !p.off) { vibrate(Math.round(8 + Math.abs(p.slide) * 40)); R.vibT = 0.16; }
   if (R.mode === 'race' && R.t > 2) { var mp = positions().indexOf(p) + 1; if (R.lastPos && mp < R.lastPos) R.ovt += R.lastPos - mp; R.lastPos = mp; }
-  if (R.done) { finishSession(); return; }
+  if (R.done && !onlineWaiting()) { finishSession(); return; } // v6.13: en online se espera a los demás
   var riv = 0, nr = 0; R.racers.forEach(function (r) { if (!r.isPlayer) { riv += r.v / r.st.vmax; nr++; } });
   audioMotor(p.v / p.st.vmax, S.trigTap ? (R.tapT || 0) : curveThr(input.thr), Math.abs(p.slide), nr ? riv / nr : 0, R.mode === 'race' ? 0.05 : 0.0);
   audioJoints(p.v * dt, p.v / p.st.vmax);
@@ -1570,8 +1572,8 @@ function stepAll(h, silent) {
     if (r._lapped && !r.finished && r.lap < 0) { r.lap = 0; r.lapStart = R.t; }
     else if (r._lapped && !r.finished) {
       var lt = R.t - r.lapStart; r.lapStart = R.t; r.lap++;
-      if (r.lap > 1) { r.tyreLaps = (r.tyreLaps || 0) + 1; r.tyreM = 1 - (1 - tyreDegF(r.compound, r.tyreLaps) / tyreDegF(r.compound, 0)) * (r.tyreDegK || 1); } // el neumático se degrada vuelta a vuelta
-      if (r.isPlayer && !silent && r.tyreM < 0.94 && !r.tyreWarned && R.phase === 'race') { r.tyreWarned = true; flash('🛞 Tu neumático ha perdido un ' + Math.round((1 - r.tyreM) * 100) + ' % de agarre', true); }
+      if (r.lap > 1) r.tyreLaps = (r.tyreLaps || 0) + 1; // v6.13: la vida se gasta por distancia en sim.js
+      if (r.isPlayer && !silent && r.tyreLife < 0.35 && !r.tyreWarned && R.phase === 'race') { r.tyreWarned = true; flash('🛞 Neumático al ' + Math.round(r.tyreLife * 100) + ' %: cada vez agarra menos', true); }
       if (R.evs && r.lap > (R.leadLap || 0)) { R.leadLap = r.lap; raceEventsLap(r.lap); }
       if (r.isPlayer && !silent) R.hudShowT = performance.now() + 3500; // al pasar por meta se ven un momento sectores y rivales
       r.lapCol = classify(lt, r.bestLap, R.sessLap);
@@ -2035,7 +2037,8 @@ function endRace(abandon) {
 }
 
 SCREENS.result = function (root, last) {
-  var c = champById(S.current.champ);
+  if (last && last.online) { var c = { tracks: [] }, cur0 = S.current; S.current = S.current || { race: 0 }; }
+  else var c = champById(S.current.champ);
   root.innerHTML = topbar('Resultado', null) +
     '<div class="hero small"><div class="place p' + last.myPos + '">' + last.myPos + 'º</div><div class="sub">' + esc(last.track) + '</div></div>' +
     '<div class="card prize"><div class="grow">Premio' + (last.replay ? ' <small>(campeonato ya ganado: 45%)</small>' : '') + '</div><b>+' + fmt(last.prize) + '</b></div>' +
@@ -2050,8 +2053,10 @@ SCREENS.result = function (root, last) {
         '<td>+' + r.pts + (r.fl ? '<div class="tiny">+1 VR</div>' : '') + '</td></tr>';
     }).join('') + '</table><p class="hint">Lila: mejor de la carrera · Verde: mejor personal · Sectores: mejores parciales de cada piloto</p>' +
     '<div class="card"><div class="grow"><div class="meta">Desgaste de tu coche</div><div class="meta">Neumáticos ' + wearBar(last.wear.t) + ' Trencillas ' + wearBar(last.wear.b) + '</div></div></div>' +
-    '<button class="btn big" id="next">' + (S.current.race >= c.tracks.length ? 'Ver clasificación final' : 'Continuar') + '</button>';
+    '<button class="btn big" id="next">' + (last.online ? 'Volver a la sala' : S.current.race >= c.tracks.length ? 'Ver clasificación final' : 'Continuar') + '</button>';
+  if (last.online && !cur0) S.current = null;
   root.querySelector('#next').onclick = function () {
+    if (last.online) { show('online'); return; }
     if (S.current.race >= c.tracks.length) show('final'); else show('champ');
   };
 };
@@ -2120,8 +2125,8 @@ window.addEventListener('load', boot);
 function hudCarState(p) {
   var el = $('hCar'); if (!el) return;
   if (R.mode !== 'race' && R.mode !== 'practice') { el.textContent = ''; return; }
-  var tyre = Math.max(0, Math.round((1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd)) * (p.tyreM || 1) * 100)), dm = Math.round(p.dmg * 100);
-  el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">' + ({ B: 'BLANDO', M: 'MEDIO', D: 'DURO', Q: 'CLASIF.', I: 'RAYADO', W: 'TACOS' }[p.compound] || 'NEUM') + ' ' + tyre + '%</span>' + (R.wx && (R.wx.maxWet > 0.05 || R.wx.wins.length) ? ' <span class="' + (bestTyreFor(R.wx.wet, p.dryC) !== p.compound ? 'mid' : '') + '">' + (R.wx.wet > 0.66 ? '🌧' : R.wx.wet > 0.3 ? '🌦' : R.wx.wet > 0.08 ? '💧' : '☀') + ' ' + Math.round(R.wx.wet * 100) + '%</span>' : '') + (R.twoComp && R.wx && R.wx.maxWet < 0.3 && dryCount(p) < 2 ? ' <span class="mid">2º COMP.</span>' : '') + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
+  var tyre = Math.max(0, Math.round((p.tyreLife == null ? 1 : p.tyreLife) * (1 - Math.min(1, (p.st.tyreBase || 0) + p.wearAdd * 0.5)) * 100)), dm = Math.round(p.dmg * 100);
+  el.innerHTML = '<span class="' + (tyre < 55 ? 'bad' : tyre < 75 ? 'mid' : '') + '">' + ({ B: 'BLANDO', M: 'MEDIO', D: 'DURO', Q: 'CLASIF.', I: 'INTERM.', W: 'LLUVIA' }[p.compound] || 'NEUM') + (isSlick(p.compound) && grooveOn(p) ? '·S' : '') + ' ' + tyre + '%</span>' + (R.wx && (R.wx.maxWet > 0.05 || R.wx.wins.length) ? ' <span class="' + (bestTyreFor(R.wx.wet, p.dryC) !== p.compound ? 'mid' : '') + '">' + (R.wx.wet > 0.66 ? '🌧' : R.wx.wet > 0.3 ? '🌦' : R.wx.wet > 0.08 ? '💧' : '☀') + ' ' + Math.round(R.wx.wet * 100) + '%</span>' : '') + (R.twoComp && R.wx && R.wx.maxWet < 0.3 && dryCount(p) < 2 ? ' <span class="mid">2º COMP.</span>' : '') + (dm > 0 ? ' <span class="' + (dm > 30 ? 'bad' : dm > 12 ? 'mid' : '') + '">DAÑOS ' + dm + '%</span>' : '');
   if (p.repairable && !p.dmgWarned && (p.dmg > 0.3 || p.wearAdd > 0.45) && R.phase === 'race') { p.dmgWarned = true; flash('🔧 Coche tocado: pulsa BOXES para repararlo', true); }
   if (p.dmgWarned && p.dmg < 0.05 && p.wearAdd < 0.1) p.dmgWarned = false;
 }

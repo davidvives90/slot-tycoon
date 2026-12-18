@@ -2,6 +2,27 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.13.0
+
+### Online
+- La pantalla Online va por pestañas: **Jugar** (salas, salas abiertas, retos), **Evento** (semanal), **Récords** (ranking y mis puestos) y **Cuenta**.
+- Guardado en la nube 100 % automático: al acabar cada carrera, cada 2 minutos si hay cambios y al salir del juego.
+- Salida a la vez: los móviles sincronizan su reloj con el servidor, así el semáforo se apaga a la vez para todos.
+- Los coches rivales ya no se quedan congelados al salirse: vuelven a la pista y siguen moviéndose.
+- La posición del rival se corrige según el retraso de la red y sin saltos.
+- Ves los tiempos por vuelta, mejor vuelta y sectores de los demás.
+- Al acabar, se espera a que lleguen todos (máximo 25 s) y sale la hoja de resultados completa, como en una carrera normal: clasificación, ritmo, sectores y telemetría.
+
+### Neumáticos
+- Desgaste mucho más marcado. El blando queda al 10 % en 5 vueltas, el medio en 8 y el duro en 12.
+- Por debajo del 15 % de vida el agarre cae en picado. El marcador muestra la vida que queda.
+- En seco eliges **slick** o **con surcos**. Con surcos agarra un 3 % menos, dura un 10 % más y va algo mejor con agua.
+- Los de mojado se separan: **Intermedio** y **Lluvia**.
+- Reglamento por campeonato: los clásicos y algunos turismos exigen surcos; fórmulas y prototipos, solo slicks.
+- Los coches de rally y raid llevan neumático de rally, siempre con surcos.
+- Toda la explicación está detrás del botón «?».
+- En carreras con reparaciones, la IA entra a cambiar neumáticos cuando están gastados.
+
 ## [6.12.0] - 2026-12-18
 
 ### English

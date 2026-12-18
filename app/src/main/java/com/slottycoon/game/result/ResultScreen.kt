@@ -105,7 +105,7 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
             item(key = "cls") { ClassTable(v.rows) }
             item(key = "pace") { PaceTable(v.rows) }
             item(key = "secs") { SectorTable(v.rows) }
-            item(key = "prize") {
+            if (!v.online) item(key = "prize") {
                 PitCard(Modifier.fillMaxWidth(), accent = Pit.Gold.copy(alpha = 0.5f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Line(tr("Premio") + if (v.replay) tr(" (campeonato ya ganado: 45 %)") else "", "+" + formatMoney(v.prize), Pit.Gold, big = true)
@@ -125,7 +125,7 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { v.notes.forEach { Text(it, fontSize = 13.sp) } }
                 }
             }
-            item(key = "wear") {
+            if (!v.online) item(key = "wear") {
                 PitCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr("Desgaste de tu coche"), style = MaterialTheme.typography.titleSmall)
@@ -135,7 +135,7 @@ fun ResultScreen(v: ResultView?, onNext: () -> Unit, onShare: () -> Unit = {}) {
                     }
                 }
             }
-            item(key = "next") { RaceButton(if (v.isFinal) tr("Ver clasificación final") else tr("Continuar"), onNext, Modifier.fillMaxWidth()) }
+            item(key = "next") { RaceButton(if (v.online) tr("Volver a la sala") else if (v.isFinal) tr("Ver clasificación final") else tr("Continuar"), onNext, Modifier.fillMaxWidth()) }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }

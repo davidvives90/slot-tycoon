@@ -6,14 +6,14 @@
 // Tipos de neumático (además de B/M/D/Q, que siguen en TYRE_C de sim.js):
 //   I · Rayado (intermedio): un 5 % menos de agarre en seco, aguanta bien la pista húmeda.
 //   W · Tacos / lluvia: el peor en seco y se destroza si la pista se seca; el mejor con mucha agua, barro o nieve.
-TYRE_C.I = { g: 0.95, d: 0.0026, c: 9, k: 0.009, w: 1.25, n: 'Rayado' };
-TYRE_C.W = { g: 0.90, d: 0.0032, c: 7, k: 0.011, w: 1.45, n: 'Tacos' };
+TYRE_C.I = { g: 0.95, life: 7, w: 1.25, n: 'Intermedio' };
+TYRE_C.W = { g: 0.90, life: 6, w: 1.45, n: 'Lluvia' };
 var TYRE_INFO = {
   B: { icon: '🔴', short: 'Blando', desc: 'Slick blando: el que más agarra en seco, pero se gasta rápido.' },
   M: { icon: '🟡', short: 'Medio', desc: 'Slick medio: equilibrio entre agarre y duración.' },
   D: { icon: '⚪', short: 'Duro', desc: 'Slick duro: agarra menos y casi no se gasta. Para carreras largas.' },
-  I: { icon: '🟢', short: 'Rayado', desc: 'Rayado (intermedio): con la pista húmeda o secándose. En seco va un 5 % peor y se gasta más.' },
-  W: { icon: '🔵', short: 'Tacos', desc: 'Tacos (lluvia): para mucha agua, barro o nieve. En seco es lento y se destroza.' },
+  I: { icon: '🟢', short: 'Intermedio', desc: 'Intermedio: con la pista húmeda o secándose. En seco va un 5 % peor y se gasta más.' },
+  W: { icon: '🔵', short: 'Lluvia', desc: 'Lluvia (tacos): para mucha agua, barro o nieve. En seco es lento y se destroza.' },
   Q: { icon: '🟣', short: 'Clasif.', desc: 'Clasificación: máximo agarre durante 1-2 vueltas.' }
 };
 function isSlick(t) { return t === 'B' || t === 'M' || t === 'D' || t === 'Q'; }
@@ -66,7 +66,7 @@ function wxInit(opt) {
 function wxSwapTyre(r, t, quiet) {
   var a = TYRE_C[r.compound] || TYRE_C.M, b = TYRE_C[t]; if (!b) return;
   r.st.grip *= b.g / a.g; r.compound = t; r.tyreType = t; r.tyreF0 = (r.tyreF0 || r.tyreF) * b.w / a.w; r.tyreF = r.tyreF0;
-  r.usedC = r.usedC || {}; r.usedC[t] = 1; if (t === 'B' || t === 'M' || t === 'D') r.dryC = t; r.wearAdd = 0; r.tyreLaps = 0; r.tyreM = 1;
+  r.usedC = r.usedC || {}; r.usedC[t] = 1; if (t === 'B' || t === 'M' || t === 'D') r.dryC = t; r.wearAdd = 0; r.tyreLaps = 0; r.tyreUse = 0; r.tyreLife = 1; r.tyreM = 1;
 }
 function raceProgress() {
   var best = 0; R.racers.forEach(function (r) { best = Math.max(best, r.lap + (r.s || 0) / R.track.lanes[r.lane].len); });
@@ -103,7 +103,7 @@ function wxTick(dt) {
 }
 function wxGrip(r) {
   if (!R.wx) return 1;
-  var t = r.compound || 'M', g = wetGripMul(t, R.wx.wet), f = R.track.feat && R.track.feat[r.idx];
+  var t = r.compound || 'M', g = isSlick(t) && grooveOn(r) ? 1 - 0.2 * R.wx.wet : wetGripMul(t, R.wx.wet), f = R.track.feat && R.track.feat[r.idx];
   if (f === 'mud' || f === 'slip') g *= t === 'W' ? 1.1 : t === 'I' ? 1.04 : 0.96; // tacos en barro y nieve
   return g;
 }

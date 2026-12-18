@@ -68,6 +68,9 @@ function netRestore(code) {
 }
 // subida automática: tras cada carrera, como mucho cada 2 minutos
 function netAutoSync() { NET.dirty = true; if (netOn() && Date.now() - NET.lastSync > 120000) { NET.lastSync = Date.now(); netUpload(true); netProfile(); } }
+// v6.13: guardado 100 % automático — lo pendiente se sube a los 2 min aunque no corras más, y al salir del juego
+function netFlush() { if (netOn() && NET.dirty) { NET.lastSync = Date.now(); netUpload(true); } }
+setInterval(function () { if (NET.dirty && netOn() && Date.now() - NET.lastSync > 120000) netFlush(); }, 30000);
 
 // ---------- vueltas, rankings y sombras ----------
 function netTrackKey(track, nm) { if (R && R.event && R.track === track) return R.event.key; return track.def.id + (nm ? '_nm' : ''); }
@@ -165,10 +168,10 @@ function netRoomJoin(code, host, cfg) {
   ch.on('broadcast', { event: 'lobby' }, function (m) { room.players = m.payload.players; room.cfg = m.payload.cfg; room.players[me.id] = room.players[me.id] || me; });
   ch.on('broadcast', { event: 'start' }, function (m) { room.cfg = m.payload.cfg; room.players = m.payload.players; onlineStart(room, m.payload.at); });
   ch.on('broadcast', { event: 'st' }, function (m) { if (R && R.mode === 'online') onlineRemote(m.payload); });
-  ch.on('broadcast', { event: 'fin' }, function (m) { room.results[m.payload.id] = m.payload; });
+  ch.on('broadcast', { event: 'fin' }, function (m) { onlineGotFin(m.payload); });
   ch.on('broadcast', { event: 'bye' }, function (m) { delete room.players[m.payload.id]; });
   ch.subscribe(function (status) {
-    if (status === 'SUBSCRIBED') { NET.msg = host ? 'Sala ' + code + ' creada. Pasa el código a tus amigos.' : 'Conectado a la sala ' + code; ch.send({ type: 'broadcast', event: 'hello', payload: me }); }
+    if (status === 'SUBSCRIBED') { netClockSync(); NET.msg = host ? 'Sala ' + code + ' creada. Pasa el código a tus amigos.' : 'Conectado a la sala ' + code; ch.send({ type: 'broadcast', event: 'hello', payload: me }); }
     else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') NET.msg = '⚠ No se pudo conectar a la sala';
   });
   room.ch = ch;
@@ -205,51 +208,116 @@ function netRoomStart() {
   var room = NET.room; if (!room || !room.host) return 'Solo quien crea la sala puede empezar';
   if (Object.keys(room.players).length < 2) return 'Hace falta al menos otro jugador';
   assignLanes(room);
-  var at = Date.now() + 2500;
+  var at = serverNow() + 3500; // hora del servidor: los dos móviles salen a la vez
   room.ch.send({ type: 'broadcast', event: 'start', payload: { cfg: room.cfg, players: room.players, at: at } });
   room.started = false; if (room.cfg.pub) { clearInterval(NET.pubT); netRoomPub(true); }
   onlineStart(room, at); return '';
+}
+// ---------- v6.13: reloj común con el servidor ----------
+// Cada móvil tiene su hora y pueden diferir segundos: la salida y los mensajes usan la hora del servidor.
+function serverNow() { return Date.now() + (NET.off || 0); }
+function netClockSync() {
+  var best = null, n = 0;
+  var one = function () {
+    var t0 = Date.now();
+    return netRpc('sr_now', {}).then(function (sv) {
+      var t1 = Date.now(), rtt = t1 - t0, off = +sv - (t0 + t1) / 2;
+      if (isFinite(off) && (!best || rtt < best.rtt)) best = { rtt: rtt, off: off };
+      if (++n < 4) return one();
+      if (best) { NET.off = best.off; NET.rtt = best.rtt; }
+    });
+  };
+  return one().catch(function () { });
 }
 function onlineStart(room, at) {
   if (room.started) return; room.started = true; room.results = {};
   var me = room.players[room.me.id] || room.me;
   audioInit();
-  startSession('online', { tid: room.cfg.tid, laps: room.cfg.laps, lane: me.lane == null ? 1 : me.lane, room: room, at: at });
+  // «at» viene en hora del servidor: se pasa a la hora de este móvil
+  startSession('online', { tid: room.cfg.tid, laps: room.cfg.laps, lane: me.lane == null ? 1 : me.lane, room: room, at: at - (NET.off || 0) });
 }
 // estado de un rival recibido por la red
 function onlineRemote(st) {
-  var r = R.racers.filter(function (x) { return x.netId === st.id; })[0]; if (!r) return;
-  var L = R.track.lanes[r.lane];
-  r.lap = st.lap; r.s = Math.max(0, Math.min(L.len - 0.0001, st.s)); r.idx = laneSample(L, r.s, r.idx || 0).i; r.v = st.v; r.netT = performance.now(); r.netV = st.v;
-  if (st.off && !r.off) knockOff(r, R.track); r.finished = !!st.fin; if (st.fin && st.ft) r.finishTime = st.ft;
+  if (!R || !R.track) return;
+  var r = R.racers.filter(function (x) { return x.netId === st.id; })[0]; if (!r || r.finished) return;
+  var L = R.track.lanes[r.lane], len = L.len;
+  r.netV = st.v; r.netT = performance.now(); r.offs = st.offs || r.offs || 0; r.trapBest = Math.max(r.trapBest || 0, st.top || 0);
+  // fuera de pista: se ve el trompo; al volver a la pista se reengancha (antes se quedaba congelado)
+  if (st.off && !r.off) { knockOff(r, R.track); r.offs = st.offs || r.offs; }
+  if (!st.off && r.off) { r.off = null; r.slide = 0; r.slideW = 0; }
+  // vueltas y tiempos del rival
+  if (st.lt && st.lap > (r.lapSeen || 0)) { r.lapSeen = st.lap; r.lastLap = st.lt; if (st.bl) r.bestLap = st.bl; if (st.sb) r.secBest = st.sb.slice(); r.lapStart = R.t; }
+  if (st.fin && !r.finished) { r.finished = true; r.finishTime = st.ft; }
+  // posición: se compensa el retraso del mensaje y se corrige poco a poco para que no dé saltos
+  var age = Math.max(0, Math.min(0.6, (serverNow() - (st.t || serverNow())) / 1000));
+  var target = st.lap * len + st.s + (st.off || st.fin ? 0 : st.v * age), cur = r.lap * len + r.s, err = target - cur;
+  if (Math.abs(err) > 1.2 || r.off) { r.lap = Math.floor(target / len); r.s = Math.max(0, target - r.lap * len); r.idx = laneSample(L, r.s, r.idx || 0).i; r.netErr = 0; }
+  else r.netErr = err;
+  r.v = st.v;
 }
-// cada fotograma: los rivales remotos avanzan con su última velocidad hasta el siguiente mensaje; el jugador envía su estado
+// cada fotograma: los rivales remotos avanzan con su velocidad y absorben el error poco a poco; el jugador envía su estado
 function onlineTick(dt) {
   if (!R || R.mode !== 'online' || !NET.room) return;
   var room = NET.room, p = R.player;
   R.racers.forEach(function (r) {
-    if (!r.remote || r.finished || r.off) return;
-    var L = R.track.lanes[r.lane]; r.s += (r.netV || 0) * dt; if (r.s >= L.len) { r.s -= L.len; r.lap++; } r.idx = laneSample(L, r.s, r.idx || 0).i;
+    if (!r.remote || r.finished || r.off || R.phase !== 'race') return;
+    var L = R.track.lanes[r.lane], corr = (r.netErr || 0) * Math.min(1, dt * 6);
+    r.netErr = (r.netErr || 0) - corr;
+    r.s += (r.netV || 0) * dt + corr;
+    while (r.s >= L.len) { r.s -= L.len; r.lap++; } if (r.s < 0) r.s = 0;
+    r.idx = laneSample(L, r.s, r.idx || 0).i;
   });
   R.netT = (R.netT || 0) + dt;
-  if (R.netT >= 0.1) {
+  if (R.netT >= 0.08) {
     R.netT = 0;
-    room.ch.send({ type: 'broadcast', event: 'st', payload: { id: room.me.id, lap: p.lap, s: +p.s.toFixed(4), v: +p.v.toFixed(3), off: !!p.off, fin: !!p.finished, ft: p.finishTime || 0 } });
+    room.ch.send({ type: 'broadcast', event: 'st', payload: { id: room.me.id, t: serverNow(), lap: p.lap, s: +p.s.toFixed(4), v: +p.v.toFixed(3), off: !!p.off, fin: !!p.finished, ft: p.finishTime || 0,
+      lt: p.lastLap || 0, bl: p.bestLap || 0, sb: p.secBest ? p.secBest.map(function (x) { return +(x || 0).toFixed(3); }) : null, offs: p.offs || 0, top: p.trapBest || 0 } });
   }
+  if (p.finished && !R.finSent) onlineSendFin();
 }
+// al cruzar la meta se manda la telemetría de la vuelta rápida (una vez)
+function onlineSendFin() {
+  var room = NET.room, p = R.player; if (!room || R.finSent) return;
+  R.finSent = true; R.doneAt = performance.now();
+  var tb = p.telBest ? { v: p.telBest.v.map(function (x) { return +x.toFixed(3); }), t: p.telBest.t.map(function (x) { return +x.toFixed(2); }), lap: p.telBest.lap || 0 } : null;
+  room.ch.send({ type: 'broadcast', event: 'fin', payload: { id: room.me.id, name: room.me.name, t: p.finishTime, best: p.bestLap || 0, tel: tb } });
+}
+// ¿seguimos esperando a que lleguen los demás? (máximo 25 s desde que cruzas la meta)
+function onlineWaiting() {
+  if (!R || R.mode !== 'online') return false;
+  if (!R.finSent) onlineSendFin();
+  var pending = R.racers.filter(function (r) { return r.remote && !r.finished; });
+  if (!pending.length) return false;
+  if (!R.waitMsg) { R.waitMsg = true; flash('🏁 Esperando a que lleguen los demás…', false, 'y'); }
+  return performance.now() - (R.doneAt || performance.now()) < 25000;
+}
+function onlineGotFin(m) {
+  var room = NET.room; if (room) room.results[m.id] = m;
+  if (!R || R.mode !== 'online') return;
+  var r = R.racers.filter(function (x) { return x.netId === m.id; })[0]; if (!r) return;
+  r.finished = true; r.finishTime = m.t; if (m.best) r.bestLap = m.best; if (m.tel) r.telBest = m.tel;
+}
+// v6.13: al acabar, la misma hoja de resultados que una carrera normal (clasificación, ritmo, sectores y telemetría)
 function onlineFinish() {
   var room = NET.room, p = R.player;
-  if (room) room.ch.send({ type: 'broadcast', event: 'fin', payload: { id: room.me.id, name: room.me.name, t: p.finishTime, best: p.bestLap || 0 } });
-  var rows = R.racers.map(function (r) { return { me: !r.remote, name: r.remote ? r.name : myName(), t: r.finished ? r.finishTime : null, prog: racerProgress(r, R.track) }; })
-    .sort(function (a, b) { return (a.t || 1e9) - (b.t || 1e9) || b.prog - a.prog; });
-  var html = '<b>Carrera online · sala ' + (room ? room.code : '') + '</b><br><br>' + rows.map(function (x, i) { return (i + 1) + 'º ' + esc(x.name) + (x.t ? ' · ' + fmtT(x.t) : ' · en pista'); }).join('<br>');
-  var won = rows[0] && rows[0].me;
-  if (p.bestLap) html += '<br><br>Tu vuelta rápida: ' + fmtT(p.bestLap);
-  if (R.postRec) html += '<br>🏆 ¡Nuevo récord del circuito! ' + fmtT(R.postRec);
-  if (R.postRank) html += '<br>' + esc(R.postRank);
-  if (won) { addXP(40); sfx('record'); }
+  var pos = positions();
+  var fastest = R.racers.filter(function (r) { return r.bestLap; }).sort(function (a, b) { return a.bestLap - b.bestLap; })[0];
+  var res = pos.map(function (r, i) {
+    return { name: r.isPlayer ? myName() : r.name, car: r.car.name, best: r.bestLap || 0, offs: r.offs || 0, pts: 0, me: r.isPlayer, fl: r === fastest,
+      stops: r.stops || 0, laps: r.finished ? R.laps : r.lap, kmh: r.finishTime && R.laps ? kmhOf(R.track.lanes[r.lane].len * R.laps / r.finishTime, r.car.cls) : 0, pen: r.pen || 0,
+      total: r.finished ? r.finishTime : null, gap: i && pos[0].finished && r.finished ? r.finishTime - pos[0].finishTime : null, secB: (r.secBest || [0, 0, 0]).slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
+  });
+  var sess = [0, 1, 2].map(function (k) { var v = res.map(function (x) { return x.secB[k]; }).filter(function (x) { return x; }); return v.length ? Math.min.apply(null, v) : 0; });
+  res.forEach(function (x) { x.secC = x.secB.map(function (v, k) { return !v ? '' : v <= sess[k] ? 'p' : 'g'; }); });
+  var myPos = pos.indexOf(p) + 1, notes = [];
+  if (myPos === 1) { notes.push('🏆 ¡Has ganado la carrera online! +40 XP'); addXP(40); sfx('record'); }
+  if (R.postRec) notes.push('🏆 ¡Nuevo récord del circuito! ' + fmtT(R.postRec));
+  if (R.postRank) notes.push(R.postRank);
+  save(); netAutoSync();
+  var report = null; try { report = raceReportData(pos); } catch (e) { }
+  var last = { online: true, room: room ? room.code : '', myPos: myPos, track: R.track.def.name, prize: 0, laps: R.laps, res: res, notes: notes, report: report, extras: [], wear: { t: 0, b: 0 } };
   R = null; if (room) room.started = false;
-  confirmBox(html, function () { show('online'); }, 'Volver a la sala');
+  show('result', last);
 }
 
 // ---------- datos para la pantalla nativa «Online» ----------

@@ -227,7 +227,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() { super.onResume(); webView.onResume(); webView.resumeTimers() }
-    override fun onPause() { webView.onPause(); webView.pauseTimers(); super.onPause() }
+    override fun onPause() {
+        // v6.13: al salir, la partida pendiente se sube a la nube sola
+        runCatching { webView.evaluateJavascript("try{netFlush()}catch(e){}", null) }
+        webView.onPause(); webView.pauseTimers(); super.onPause()
+    }
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); webView.saveState(outState) }
     override fun onDestroy() {
         if (isFinishing) { (application as SlotTycoonApp).engine.detach(); webView.destroy() }

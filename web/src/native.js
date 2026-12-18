@@ -304,13 +304,13 @@ function resGap(res, i, j) {
   return b.total != null ? fmtGap(a.total - b.total) : '';
 }
 function nativeResult() {
-  var last = NATIVE_ARG.result; if (!last || !S.current) return { ok: false };
-  var c = champById(S.current.champ);
+  var last = NATIVE_ARG.result; if (!last || (!S.current && !last.online)) return { ok: false };
+  var c = last.online ? null : champById(S.current.champ);
   return {
     ok: true, clip: !!(LAST_CLIP || CLIP_PEND), pos: last.myPos, track: last.track, prize: last.prize, replay: !!last.replay, timed: !!last.timed, laps: last.laps || 0, money: S.money,
     mate: last.mate ? { name: last.mate.name, pos: last.mate.pos, prize: last.mate.prize } : null, wages: last.wages || 0,
     sponsor: last.spon ? { name: last.spon.name, goal: nativeStrip(last.spon.goal), ok: !!last.spon.ok, pay: last.spon.pay || 0 } : null,
-    tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: S.current.race >= c.tracks.length,
+    tyre: last.wear.t, braid: last.wear.b, dmg: last.dmg ? last.dmg.now : 0, hits: last.dmg ? last.dmg.hits : 0, final: c ? S.current.race >= c.tracks.length : false, online: !!last.online,
     extras: (last.extras || []).map(function (x) { return { label: x.label, amount: x.amount }; }), notes: last.notes || [], report: last.report || null,
     format: last.fmt && last.fmt !== 'normal' ? FORMATS[last.fmt].label : '',
     rows: last.res.map(function (r, i) {
@@ -325,6 +325,8 @@ function nativeResult() {
 }
 var _nativeChampAction = nativeChampAction;
 nativeChampAction = function (a, id) {
+  // v6.13: tras una carrera online, «Siguiente» vuelve a la sala
+  if (a === 'next' && NATIVE_ARG.result && NATIVE_ARG.result.online) { NATIVE_ARG.result = null; show('online'); return true; }
   var cur = S.current;
   if (a === 'quali') { if (!cur) return false; audioInit(); startSession('quali'); return true; }
   if (a === 'skip') { if (!cur) return false; finishQuali(0); return true; }
@@ -542,6 +544,10 @@ var NATIVE_API = {
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
       gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid),
+      // v6.13: familia de neumáticos del coche, surcos y reglamento del campeonato
+      tyreFam: tyreFamily(car.cls), groove: tyreFamily(car.cls) === 'rally' || !!su.groove,
+      tyreRule: (function () { var cur = S.current; if (!cur || setupBack !== 'champ') return ''; return tyreRuleText(champTyreRule(champById(cur.champ))); })(),
+      tyreLife: { B: TYRE_C.B.life, M: TYRE_C.M.life, D: TYRE_C.D.life, I: TYRE_C.I.life, W: TYRE_C.W.life },
       // v6.10: previsión de la carrera del campeonato si es este circuito
       forecast: (function () { var cur = S.current; if (!cur || setupBack !== 'champ') return ''; var c = champById(cur.champ); if (!c || c.timed || c.tracks[cur.race] !== tid) return ''; var cd = (cur.cond || [])[cur.race] || {}; return wxForecast(cd.wx || (cd.rain ? { start: 1, wins: [[0, 1.01]], kind: 'wet' } : null), roundLaps(cur, c)) + (roundFmt(cur) === 'two' ? '\nRegla: dos compuestos de seco obligatorios (si no llueve).' : ''); })() };
   },

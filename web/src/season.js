@@ -156,7 +156,7 @@ function raceReport(pos) {
     var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
     out.push('💥 Salidas: ' + top.map(function (c) { return 'curva ' + c + (cnt[c] > 1 ? ' (×' + cnt[c] + ')' : ''); }).join(', '));
   }
-  if (p.compound) out.push('🛞 Neumático ' + TYRE_C[p.compound].n.toLowerCase() + ': acabaste con el ' + Math.round((p.tyreM || 1) * 100) + ' % del agarre');
+  if (p.compound) out.push('🛞 Neumático ' + TYRE_C[p.compound].n.toLowerCase() + ': acabaste con el ' + Math.round((p.tyreLife == null ? 1 : p.tyreLife) * 100) + ' % de vida (' + Math.round((p.tyreM || 1) * 100) + ' % del agarre)');
   return out;
 }
 
@@ -251,7 +251,7 @@ function raceReportData(pos) {
   if (p.secBest && R.sessSec) for (var s = 0; s < 3; s++) if (p.secBest[s] && R.sessSec[s]) { var dd = p.secBest[s] - R.sessSec[s]; rows.push({ k: 'Sector ' + (s + 1), you: p.secBest[s].toFixed(2), ref: R.sessSec[s].toFixed(2), d: dd < 0.005 ? 'mejor' : '+' + dd.toFixed(2), good: dd < 0.005 }); }
   var offs = p.offLog || [], cnt = {}; offs.forEach(function (c) { cnt[c] = (cnt[c] || 0) + 1; });
   rows.push({ k: 'Salidas de pista', you: String(p.offs || 0), ref: Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(function (c) { return 'C' + c + (cnt[c] > 1 ? '×' + cnt[c] : ''); }).join(' '), d: p.offs ? String(p.offs) : '0', good: !p.offs });
-  if (p.compound) { var tp = Math.round((p.tyreM || 1) * 100); rows.push({ k: 'Neumático ' + TYRE_C[p.compound].n.toLowerCase(), you: tp + ' %', ref: 'agarre al final', d: tp + ' %', good: tp >= 92 }); }
+  if (p.compound) { var tp = Math.round((p.tyreLife == null ? 1 : p.tyreLife) * 100); rows.push({ k: 'Neumático ' + TYRE_C[p.compound].n.toLowerCase(), you: tp + ' %', ref: 'vida al final', d: Math.round((p.tyreM || 1) * 100) + ' % agarre', good: tp >= 25 }); }
   // telemetría: tu vuelta rápida contra la de cada rival
   var tel = null;
   if (p.telBest) {
