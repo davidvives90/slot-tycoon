@@ -413,7 +413,7 @@ function isoWeek(d) {
 function weekEvent(off) {
   var now = new Date(Date.now() + (off || 0) * 7 * 86400000), iw = isoWeek(now), id = iw.y + 'w' + ('0' + iw.w).slice(-2);
   var r = seeded(iw.y * 100 + iw.w + 7919); for (var k = 0; k < 5; k++) r();
-  var cls = CLASS_ORDER[Math.floor(r() * CLASS_ORDER.length)];
+  var cls = CLASS_ORDER[Math.floor(r() * (CLASS_ORDER.length - 1))]; // sin dragsters en el evento semanal
   var cars = CARS.map(function (c, i) { return i; }).filter(function (i) { return CARS[i].cls === cls; });
   var car = cars[Math.floor(r() * cars.length)];
   var pool = []; CHAMPS.forEach(function (c) { if (c.cls === cls && !c.hidden) c.tracks.forEach(function (t) { if (pool.indexOf(t) < 0 && !getTrack(t).digital && !getTrack(t).stage && !getTrack(t).drag) pool.push(t); }); });

@@ -134,7 +134,7 @@ function signAt(g, cam, track, i, off, text, bg, fg, avg) {
 // ---------- utilidades de escenario ----------
 function distToTrack(track, x, y) {
   var m = 1e9;
-  for (var i = 0; i < track.n; i += 6) { var d = Math.hypot(track.cx[i] - x, track.cy[i] - y); if (d < m) m = d; }
+  for (var i = 0; i < track.n; i += 6) { if (track.cz[i] < -0.5) continue; var d = Math.hypot(track.cx[i] - x, track.cy[i] - y); if (d < m) m = d; }
   return m;
 }
 function seeded(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }

@@ -1706,7 +1706,7 @@
 "Tramo del Volcán": "Volcano Stage",
 "Recta de 1/4 de milla": "Quarter-mile strip",
 "Recta de 1/8 de milla": "Eighth-mile strip",
-"Media milla": "Half-mile strip",
+"Media milla": "Half mile",
 "Rally de Tierra Novel": "Novice Dirt Rally",
 "Nacional de Tramos": "National Stage Rally",
 "Raid por Tramos": "Raid Stages",
@@ -1724,5 +1724,17 @@
 "Tramo de tierra de salida a meta (unos 50-60 s). Derrapa mucho más: entra suave y abre gas a la salida.": "Dirt stage from start to finish (about 50-60 s). It slides much more: go in gently and open the throttle on the exit.",
 "Sal al verde (cuenta tu reacción) y dosifica el gatillo: a fondo parado, patina. Gana quien llega antes a la meta.": "Go on the green (your reaction counts) and feather the trigger: flat out from a standstill, the wheels spin. First to the line wins.",
 "🚦 Dragster: sal al verde y no aprietes a fondo parado (patina)": "🚦 Drag: go on the green and don't floor it from a standstill (wheelspin)",
-"💨 ¡Patina! Aprieta un poco menos al salir": "💨 Wheelspin! Ease off a little at launch"
+"💨 ¡Patina! Aprieta un poco menos al salir": "💨 Wheelspin! Ease off a little at launch",
+"1/4 de milla": "Quarter mile",
+"Milla entera": "Full mile",
+"2 millas bestial": "Beastly 2 miles",
+"Dragster Júnior": "Junior Dragster",
+"Dragster": "Dragster",
+"Alerón delantero": "Front wing",
+"Alerón trasero": "Rear wing",
+"Alto: entra mejor en curva, pero la cola se va antes. Bajo: más punta.": "High: better turn-in, but the rear steps out sooner. Low: more top speed.",
+"Alto: más apoyo atrás, derrapa menos y aguanta más cruzado. Bajo: más velocidad punta.": "High: more rear downforce, less sliding and it holds bigger slides. Low: more top speed.",
+"Los alerones se desbloquean en el nivel 3 de piloto.": "Wings unlock at driver level 3.",
+"Nitro Rail clásico": "Classic Nitro Rail",
+"Fuel Altered Hemi": "Hemi Fuel Altered"
 }

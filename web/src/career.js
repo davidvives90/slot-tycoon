@@ -180,7 +180,8 @@ function careerSeasonEnd() {
 var NEMESES = {
   KART: { name: 'Iván «Turbo» Ruiz', trait: 'agresivo' }, CLA: { name: 'Don Ernesto Valls', trait: 'veterano' }, TUR: { name: 'Clara Montes', trait: 'metodico' },
   CAM: { name: 'Paco «Gordo» Herrera', trait: 'agresivo' }, RAL: { name: 'Iker Etxebarria', trait: 'lluvia' }, RAID: { name: 'Sara Dunas', trait: 'metodico' },
-  GT: { name: 'Marco Bellini', trait: 'agresivo' }, PRO: { name: 'Hélène Durand', trait: 'lluvia' }, F: { name: 'Max Steiner', trait: 'metodico' }
+  GT: { name: 'Marco Bellini', trait: 'agresivo' }, PRO: { name: 'Hélène Durand', trait: 'lluvia' }, F: { name: 'Max Steiner', trait: 'metodico' },
+  DRAG: { name: 'Big Joe Cortés', trait: 'agresivo' }
 };
 TRAITS.lluvia = { label: 'Especialista en lluvia', skill: 0.004, mis: 0.9, lines: ['Ojalá llueva. Entonces verás lo que es pilotar.', 'Con agua el gatillo se toca con la yema, no con el dedo.', 'El seco es para los que no saben conducir.'] };
 // añade la némesis a la parrilla de un campeonato (sustituye al último rival)

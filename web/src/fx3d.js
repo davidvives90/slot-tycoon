@@ -166,6 +166,7 @@ function fxPuddles(scene, track) {
   var geos = [], rr = seeded(77), n = Math.max(6, Math.round(track.n / 70));
   for (var k = 0; k < n; k++) {
     var i = Math.floor(rr() * track.n), lat = (rr() - 0.5) * track.half * 1.5, h = track.ch[i];
+    if (track.cz[i] < -0.5) continue;
     var x = track.cx[i] - Math.sin(h) * lat, y = track.cy[i] + Math.cos(h) * lat, rad = 0.025 + rr() * 0.05;
     var pts = [], m = 18; for (var q = 0; q < m; q++) { var a = q / m * 6.283, rq = rad * (0.75 + 0.45 * Math.sin(a * 2 + k) * 0.5 + rr() * 0.25); pts.push(new THREE.Vector2(Math.cos(a) * rq * 1.6, Math.sin(a) * rq)); }
     var g = new THREE.ShapeGeometry(new THREE.Shape(pts)); g.rotateX(-Math.PI / 2); g.rotateY(h); g.translate(x, (track.cz[i] || 0) + 0.00386, -y);

@@ -35,6 +35,9 @@ var ARCH = {
 };
 
 // [arquetipo, patrón, c1 (carrocería), c2, c3, dorsal]
+// v6.15: dragster — cuerpo larguísimo y fino, ruedas delanteras de bici y traseras gigantes, alerón muy alto
+ARCH.dragster = { L: 0.26, W: 0.066, h: 0.011, prof: [[-.5, .34], [-.44, .46], [-.3, .4], [-.18, .2], [.1, .12], [.5, .07]], cab: { t: 'open', x: -.28 }, wf: .45, wr: -.37, open: true, drag: true, wing: { x: -.5, d: .08, w: .86 } };
+ARCH.altered = { L: 0.18, W: 0.066, h: 0.013, prof: [[-.5, .5], [-.4, .62], [-.2, .56], [0, .34], [.3, .26], [.5, .18]], cab: { t: 'open', x: -.2 }, wf: .4, wr: -.33, open: true, drag: true, wing: { x: -.48, d: .07, w: .8 } };
 var LIVERY = [
   ['mini', 'roof', '#c8102e', '#f4f4f4', '#f4f4f4', 37], ['fiat', 'stripes', '#f2f2f2', '#d71920', '#d71920', 7],
   ['alpine', 'plain', '#2457c5', '#f5c400', '#e8e8e8', 18], ['coupe', 'hood', '#c62828', '#f5f5f5', '#111111', 14],
@@ -189,7 +192,11 @@ var LIVERY = [
   ['raid', 'stripes', '#f2f2f2', '#1e57b8', '#f5c400', 205],
   ['raid', 'split', '#f2f2f2', '#d32f2f', '#1a1a1a', 201],
   ['raid', 'diag', '#1a1a1a', '#f5c400', '#f5c400', 333],
-  ['raidtrk', 'stripes', '#1e57b8', '#f5c400', '#f2f2f2', 510]
+  ['raidtrk', 'stripes', '#1e57b8', '#f5c400', '#f2f2f2', 510],
+  ['dragster', 'stripes', '#d32f2f', '#f5f5f5', '#111111', 1], ['dragster', 'plain', '#1a1a1a', '#f5c400', '#f5c400', 2],
+  ['dragster', 'stripes', '#1565c0', '#ffffff', '#111111', 3], ['dragster', 'plain', '#2e7d32', '#f5f5f5', '#111111', 4],
+  ['altered', 'stripes', '#6a1b9a', '#ffd54f', '#111111', 5], ['dragster', 'diag', '#ff6f00', '#212121', '#212121', 6],
+  ['altered', 'plain', '#00acc1', '#ffffff', '#111111', 7], ['altered', 'stripes', '#c62828', '#212121', '#f5f5f5', 8]
 ];
 
 function bodyPoints(a, Lp, Wp, n) {

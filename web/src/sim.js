@@ -56,6 +56,7 @@ function buildTrack(def) {
       var z = 0, g = 1, w = 1, f = '';
       if (o.bridge) { z = BRIDGE_H * (u < 0.42 ? smooth01(smooth01(u / 0.42)) : u > 0.58 ? smooth01(smooth01((1 - u) / 0.42)) : 1); f = 'bridge'; }
       if (o.hump) { z = 0.04 * Math.pow(Math.sin(Math.PI * u), 2); f = 'hump'; }
+      if (o.under) z = -2.5; // v6.15: tramo oculto bajo el tablero (vuelta de la recta de dragster)
       if (o.slip) { g = 0.6; f = 'slip'; }
       if (o.skid) { g = 0.74; f = 'skid'; }
       if (o.bank) { g = 1.2; f = 'bank'; }
@@ -173,14 +174,18 @@ function carStats(car, up, setup, wear, opt) {
   base *= f * f;
   var mech = base * 0.55 * (1 + 0.073 * u('tyr') + 0.022 * u('cha')) * (nm ? 1 + 0.03 * u('tyr') : 1);
   var magn = base * 0.45 * (1 + 0.167 * u('mag')) * (1 + 0.09 * sm);
+  // v6.15: alerones (−2 bajo … +2 alto). Delantero: entra mejor en curva pero la cola se va antes.
+  // Trasero: más apoyo atrás, derrapa menos y aguanta más cruzado. Los dos restan punta.
+  var wF = setup.wf || 0, wR = setup.wr || 0, wingG = 1 + 0.022 * wF + 0.016 * wR;
+  mech *= wingG; magn *= wingG;
   return {
-    vmax: f * (C.pw || 1) * SPEED * STRAIGHT * (1.55 + 0.52 * lp) * pm.v * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg) * (1 - 0.05 * dw),
+    vmax: f * (C.pw || 1) * SPEED * STRAIGHT * (1.55 + 0.52 * lp) * pm.v * (1 - 0.009 * (wF + wR)) * (nm ? 1.02 : (1 - 0.015 * sm)) * (1 + 0.03 * sg) * (1 - 0.05 * dw),
     kAcc: f * (C.pw || 1) * 1.25 * (1.0 + 0.42 * lp) * wf * (1 + 0.075 * u('tra') + 0.02 * u('tyr') + 0.035 * u('cha')) * pm.a * (1 - 0.06 * sg) * (1 - 0.15 * bw) * (1 - 0.08 * dw) * (nm ? 0.93 : 1),
     kBrake: f * 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * pm.b * (nm ? 0.82 : (1 + 0.03 * sm)),
     grip: nm ? mech : mech + magn,
     noMag: nm,
-    driftGain: (nm ? 2.5 : 3.5) * (C.nerv || 1),               // cuánto se cruza por cada 1 % de exceso
-    slideMax: ((nm ? 1.15 : 0.9) + 0.08 * u('gui')) / Math.sqrt(C.nerv || 1),  // ángulo máximo (rad) antes de salirse
+    driftGain: (nm ? 2.5 : 3.5) * (C.nerv || 1) * (1 + 0.07 * wF - 0.09 * wR),               // cuánto se cruza por cada 1 % de exceso
+    slideMax: ((nm ? 1.15 : 0.9) + 0.08 * u('gui')) / Math.sqrt(C.nerv || 1) * (1 + 0.04 * wR - 0.02 * wF),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
     braid: bw,
     tyreBase: tw,
@@ -374,10 +379,12 @@ function stepRacer(r, track, dt, t, rnd) {
     else if (rnd() < dt * (st.braid - 0.3) * 4) { r.cut = 0.06 + rnd() * 0.1; r.cutEv = true; }
   }
   var dmgP = 1 - 0.09 * r.dmg; // motor y transmisión tocados
-  var target = thr * st.vmax * dmgP;
+  // v6.15: con poco agarre las ruedas no transmiten: acelera menos y no llega a la misma punta
+  var trc = Math.max(0.3, Math.min(1, racerGrip(r) / st.grip));
+  var target = thr * st.vmax * dmgP * (0.84 + 0.16 * trc);
   var massF = r.fuelOn ? 1 + Math.max(0, r.fuel) * 0.018 : 1; // el depósito lleno pesa
   if (r.airT > 0) { r.airT -= dt; thr = 0; target = r.v; } // en el aire: las ruedas no empujan
-  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) : st.kBrake * (r.brakeMul || 1) / Math.sqrt(massF) * (target - r.v) - 0.15; // v6.10: freno del mando
+  var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) * Math.pow(trc, 1.6) : st.kBrake * (r.brakeMul || 1) / Math.sqrt(massF) * (target - r.v) - 0.15; // v6.10: freno del mando
   // pendientes del puente: cuesta arriba frena, cuesta abajo empuja
   var i1 = (r.idx + 1) % L.n; a -= 2.4 * (L.z[i1] - L.z[r.idx]) / SIM_DS;
   if (target > r.v && r.v < 0.25) a = Math.max(a, st.kAcc * 0.6 * thr); // arranque

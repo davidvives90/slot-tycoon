@@ -389,6 +389,7 @@ body.lefty #race.vtrig #fps{left:auto;right:8px}
 #race.vtrig .glabel .gbar{flex:none;height:6px;min-width:100px}
 #race.vtrig #tRail{bottom:40px}
 
+.lights i.amb{background:radial-gradient(#ffe08a,#ff9800);box-shadow:0 0 14px #ffb300}
 .lights i.go{background:radial-gradient(#b9ffc0,#00c853);box-shadow:0 0 16px #00e676}
 
 /* resistencia: panel de neumático/relevo encima de BOXES y avance rápido mientras conduce el compañero */

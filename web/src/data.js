@@ -9,9 +9,11 @@ var CLASSES = {
   RAL: { name: 'Rally', grip: 4.6, brake: 3.3, price: 7000, upg: 450, spd: 0.78, kmh: 1.25 },
   GT:  { name: 'GT', grip: 5.2, brake: 3.5, price: 14000, upg: 850, spd: 0.85, kmh: 1.3 },
   PRO: { name: 'Prototipos', grip: 5.9, brake: 3.8, price: 26000, upg: 1500, spd: 0.91, kmh: 1.22, pw: 1.08, nerv: 1.3 },
-  F:   { name: 'Fórmula', grip: 6.6, brake: 4.1, price: 46000, upg: 2600, spd: 0.96, kmh: 1.2 }
+  F:   { name: 'Fórmula', grip: 6.6, brake: 4.1, price: 46000, upg: 2600, spd: 0.96, kmh: 1.2 },
+  // v6.15: dragsters — potencia brutal, ruedas traseras enormes; giran fatal
+  DRAG: { name: 'Dragster', grip: 4.2, brake: 2.8, price: 38000, upg: 2200, spd: 0.98, kmh: 1.55, pw: 1.12, nerv: 1.25 }
 };
-var CLASS_ORDER = ['KART', 'CLA', 'TUR', 'CAM', 'RAL', 'RAID', 'GT', 'PRO', 'F'];
+var CLASS_ORDER = ['KART', 'CLA', 'TUR', 'CAM', 'RAL', 'RAID', 'GT', 'PRO', 'F', 'DRAG'];
 
 // [nombre, año, clase, CV, kg, potencial(puntos de mejora máx), color1, color2]
 var CAR_RAW = [
@@ -222,6 +224,17 @@ var CAR_RAW = [
   ['Tatra 815 Dakar', 1999, 'RAID', 969, 9000, 18, '#1e57b8', '#f5c400']
 ];
 
+// v6.15: dragsters (al final para no mover los números de los demás coches)
+CAR_RAW.push(
+  ['Top Fuel Dragster', 2024, 'DRAG', 11000, 1050, 12, '#d32f2f', '#f5f5f5'],
+  ['Nitro Rail clásico', 1972, 'DRAG', 2500, 820, 18, '#1a1a1a', '#f5c400'],
+  ['Top Alcohol Dragster', 2020, 'DRAG', 3600, 920, 16, '#1565c0', '#ffffff'],
+  ['Super Comp Rail', 2018, 'DRAG', 1250, 760, 22, '#2e7d32', '#f5f5f5'],
+  ['Pro Mod Rail', 2019, 'DRAG', 4600, 1000, 15, '#6a1b9a', '#ffd54f'],
+  ['Jet Dragster Afterburner', 2015, 'DRAG', 6000, 1000, 14, '#ff6f00', '#212121'],
+  ['Junior Dragster', 2022, 'DRAG', 820, 520, 25, '#00acc1', '#ffffff'],
+  ['Fuel Altered Hemi', 1975, 'DRAG', 3000, 860, 17, '#c62828', '#212121']
+);
 var CARS = CAR_RAW.map(function (r, i) {
   return { id: i, name: r[0], year: r[1], cls: r[2], cv: r[3], kg: r[4], pot: r[5], c1: r[6], c2: r[7] };
 });
@@ -440,14 +453,15 @@ var MOTORS = [
   { id: 'nsr-king21', brand: 'NSR', name: 'King EVO3 21K', rpm: 21400, tq: 350, can: 'L' }
 ];
 // motor que trae de serie cada clase
-var MOTOR_STOCK = { KART: 'sit-v12-19', CLA: 'sit-v12-19', TUR: 'nsr-shark20', CAM: 'nsr-babyking', RAL: 'sit-flat6-205', RAID: 'nsr-babyking', GT: 'sit-v12-21', PRO: 'sit-flat6-205', F: 'policar-dfv' };
+var MOTOR_STOCK = { DRAG: 'policar-dfv', KART: 'sit-v12-19', CLA: 'sit-v12-19', TUR: 'nsr-shark20', CAM: 'nsr-babyking', RAL: 'sit-flat6-205', RAID: 'nsr-babyking', GT: 'sit-v12-21', PRO: 'sit-flat6-205', F: 'policar-dfv' };
 // v4.7: cada clase solo admite cuatro motores, de menos a más: un paso suave, uno equilibrado y dos tope (uno de punta, otro de par)
 var MOTOR_SETS = {
   KART: ['nsr-shark20', 'sit-v123-215', 'nsr-shark25', 'nsr-babyking'], CLA: ['nsr-shark20', 'sit-v123-215', 'nsr-shark25', 'nsr-babyking'],
   TUR: ['sit-flat6-205', 'sit-v123-29', 'nsr-babyking', 'sit-flat6rs-25'], CAM: ['ninco-nc6', 'sa-sprinter', 'nsr-shark32', 'nsr-king21'],
   RAL: ['ninco-nc6', 'sa-sprinter', 'sit-boxer2', 'nsr-king21'], RAID: ['ninco-nc6', 'sa-sprinter', 'nsr-shark32', 'nsr-king21'],
   GT: ['ts-mach21', 'sit-v123-29', 'ninco-nc6', 'sa-sprinter'], PRO: ['sit-flat6r-22', 'sit-flat6rs-25', 'nsr-shark32', 'sit-boxer2'],
-  F: ['sit-v12-21', 'sit-v12-23', 'sit-v123-25', 'sit-v123-29']
+  F: ['sit-v12-21', 'sit-v12-23', 'sit-v123-25', 'sit-v123-29'],
+  DRAG: ['sit-v12-21', 'sit-v12-23', 'sit-v123-25', 'sit-v123-29']
 };
 var MOTOR_TIER = 1.14; // cada «nivel» de potencial equivale a un 14 % más de potencia del motor
 function motorById(id) { for (var i = 0; i < MOTORS.length; i++) if (MOTORS[i].id === id) return MOTORS[i]; return null; }

@@ -181,7 +181,8 @@ var VOICES = {
   RAL: { base: 38, range: 170, w1: 'sawtooth', w2: 'sawtooth', o2: 0.5, lfo: 0.42, q: 2.8, bp: 300, bpT: 1700, vol: 1.05 },
   GT: { base: 25, range: 150, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.55, q: 2.4, bp: 220, bpT: 1500, vol: 1.15 },
   PRO: { base: 44, range: 230, w1: 'sawtooth', w2: 'sawtooth', o2: 1, lfo: 0.22, q: 2, bp: 380, bpT: 2100, vol: 1.05 },
-  F: { base: 58, range: 330, w1: 'sawtooth', w2: 'triangle', o2: 2, lfo: 0.1, q: 1.8, bp: 500, bpT: 2600, vol: 1 }
+  F: { base: 58, range: 330, w1: 'sawtooth', w2: 'triangle', o2: 2, lfo: 0.1, q: 1.8, bp: 500, bpT: 2600, vol: 1 },
+  DRAG: { base: 30, range: 300, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.6, q: 1.4, bp: 320, bpT: 2400, vol: 1.1 }
 };
 var VOICE = { id: 'TUR0', base: 34, range: 150, w1: 'sawtooth', w2: 'square', o2: 0.5, lfo: 0.38, q: 2.2, bp: 260, bpT: 1500, vol: 1, wh: 1, whF: 1 };
 function setEngineVoice(cls, up) {
@@ -1034,7 +1035,7 @@ var DIFFS = {
 };
 var LAP_EST = {};
 // Circuito a la medida de la clase: si la vuelta típica se aleja del objetivo, usa el trazado ampliado o reducido
-var CLASS_LAP = { KART: 14.5, CLA: 14.5, TUR: 15.5, CAM: 15.5, RAL: 16.5, RAID: 16.5, GT: 17.5, PRO: 18.5, F: 19 };
+var CLASS_LAP = { DRAG: 19, KART: 14.5, CLA: 14.5, TUR: 15.5, CAM: 15.5, RAL: 16.5, RAID: 16.5, GT: 17.5, PRO: 18.5, F: 19 };
 var AUTO_TRACK = {};
 function autoTrack(tid, cls, nm) {
   tid = String(tid).split('@')[0];
@@ -1692,7 +1693,7 @@ function positions() {
 function ghostPose() {
   var gh = R.ghost; if (!gh || R.phase !== 'race') return null;
   var t = (R.t - (R.ghostStart || 0)) / 0.05, i = Math.floor(t);
-  if (i >= gh.s.length - 1) return null;
+  if (i < 0 || i >= gh.s.length - 1) return null;
   var s = gh.s[i] + (gh.s[i + 1] - gh.s[i]) * (t - i);
   var L = R.track.lanes[R.player.lane], sm = laneSample(L, s, 0), a = carArch(CARS[gh.car]), pv = a.L * CAR_VIS * 0.36;
   return { x: sm.x - Math.cos(sm.h) * pv, y: sm.y - Math.sin(sm.h) * pv, yaw: sm.h, z: 0 };

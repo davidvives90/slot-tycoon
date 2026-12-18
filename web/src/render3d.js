@@ -196,6 +196,7 @@ function trackRibbon(track, offA, offB, step, lift, keep, uvLen, colorFn) {
   for (var i = 0; i < n; i += step) {
     var j = Math.min(i + step, n), jj = j % n;
     if (keep && !(keep(i) && keep(jj))) continue;
+    if (track.cz[i] < -0.5 || track.cz[jj] < -0.5) continue; // v6.15: bajo tierra
     var a1 = edgePoint(track, i, offA), b1 = edgePoint(track, i, offB), a2 = edgePoint(track, jj, offA), b2 = edgePoint(track, jj, offB);
     var za1 = zAt(track, i, offA) + lift, zb1 = zAt(track, i, offB) + lift, za2 = zAt(track, jj, offA) + lift, zb2 = zAt(track, jj, offB) + lift;
     pos.push(a1[0], za1, -a1[1], b1[0], zb1, -b1[1], a2[0], za2, -a2[1], b2[0], zb2, -b2[1]);
@@ -223,12 +224,14 @@ function faceUp(geo, idx) {
 }
 // cinta a lo largo de un carril (desplazamientos respecto al propio carril)
 function laneRibbon(track, L, dA, dB, lift, uvLen) {
-  var pos = [], uv = [], idx = [], n = track.n, vi = 0;
+  var pos = [], uv = [], idx = [], n = track.n, vi = 0, gap = false;
   for (var i = 0; i <= n; i += 2) {
     var j = i % n, nx = -Math.sin(L.h[j]), ny = Math.cos(L.h[j]), z = L.z[j] + lift;
+    if (L.z[j] < -0.5) { gap = true; continue; } // v6.15: bajo tierra, corta la cinta
     pos.push(L.x[j] + nx * dA, z, -(L.y[j] + ny * dA), L.x[j] + nx * dB, z, -(L.y[j] + ny * dB));
     var u = i * SIM_DS / (uvLen || 1); uv.push(u, 0, u, 1);
-    if (i > 0) { idx.push(vi - 2, vi, vi - 1, vi - 1, vi, vi + 1); }
+    if (i > 0 && !gap) { idx.push(vi - 2, vi, vi - 1, vi - 1, vi, vi + 1); }
+    gap = false;
     vi += 2;
   }
   var geo = new THREE.BufferGeometry();
@@ -242,6 +245,7 @@ function wallRibbon(track, off, z0, z1, step, keep) {
   for (var i = 0; i < n; i += step) {
     var j = Math.min(i + step, n) % n;
     if (keep && !(keep(i) && keep(j))) continue;
+    if (track.cz[i] < -0.5 || track.cz[j] < -0.5) continue;
     var a = edgePoint(track, i, off), b = edgePoint(track, j, off), za = zAt(track, i, off), zb = zAt(track, j, off);
     pos.push(a[0], za + z0, -a[1], a[0], za + z1, -a[1], b[0], zb + z0, -b[1], b[0], zb + z1, -b[1]);
     idx.push(vi, vi + 2, vi + 1, vi + 1, vi + 2, vi + 3); vi += 4;
@@ -823,7 +827,7 @@ function openWheelModel(car, lv, a, key, helmetCols, upg) {
   var tyreMat = new THREE.MeshStandardMaterial({ map: tyreTexture(), roughness: 0.85 }), rimMat = new THREE.MeshStandardMaterial({ map: rimTexture(kart ? 'rally' : 'race', ['#c9ced4', '#2b2d31', '#d4af37'][car.id % 3]), metalness: 0.55, roughness: 0.35 });
   var wheels = [], armM = new THREE.MeshStandardMaterial({ color: '#1a1b1e', roughness: 0.5, metalness: 0.4 });
   [[a.wf, 1, 0], [a.wf, -1, 0], [a.wr, 1, 1], [a.wr, -1, 1]].forEach(function (q) {
-    var wr = L * (kart ? 0.085 : q[2] ? 0.074 : 0.066), ww = W * (kart ? 0.17 : q[2] ? 0.25 : 0.19), wz = q[1] * (W / 2 - ww / 2);
+    var wr = L * (kart ? 0.085 : a.drag ? (q[2] ? 0.1 : 0.028) : q[2] ? 0.074 : 0.066), ww = W * (kart ? 0.17 : a.drag ? (q[2] ? 0.36 : 0.09) : q[2] ? 0.25 : 0.19), wz = q[1] * (a.drag && !q[2] ? W * 0.16 : W / 2 - ww / 2);
     var prf = []; for (var i = 0; i <= 12; i++) { var an = -Math.PI / 2 + i / 12 * Math.PI; prf.push(new THREE.Vector2(wr * 0.62 + wr * 0.38 * Math.pow(Math.cos(an), 0.25), ww / 2 * Math.sin(an))); }
     prf = [new THREE.Vector2(wr * 0.62, -ww / 2)].concat(prf, [new THREE.Vector2(wr * 0.62, ww / 2)]);
     var tg = new THREE.LatheGeometry(prf, 26); tg.rotateX(Math.PI / 2);
@@ -843,7 +847,7 @@ function openWheelModel(car, lv, a, key, helmetCols, upg) {
     var fep = plateGeo(fc * 1.6, Hr * 0.2, L * 0.003, fc * 0.2); [1, -1].forEach(function (sd) { add(fep, carbon, true, a.fwing.x * L - fc * 0.2, fy - Hr * 0.06, sd * fsp / 2); });
   }
   if (a.wing) {
-    var rc = a.wing.d * L * 1.2, rsp = a.wing.w * W, ry = Hr * (key === 'f70' ? 1.12 : 0.98);
+    var rc = a.wing.d * L * 1.2, rsp = a.wing.w * W, ry = Hr * (a.drag ? 3.4 : key === 'f70' ? 1.12 : 0.98);
     add(airfoilGeo(rc, rsp, 0.12, 0.06, 0.2), paint2, true, a.wing.x * L, ry, 0);
     add(airfoilGeo(rc * 0.55, rsp, 0.1, 0.06, 0.45), paint2, true, a.wing.x * L - rc * 0.55, ry + rc * 0.3, 0);
     var rep = plateGeo(rc * 1.9, Hr * 0.42, L * 0.004, rc * 0.4); [1, -1].forEach(function (sd) { add(rep, paint, true, a.wing.x * L - rc * 0.25, ry - Hr * 0.22, sd * rsp / 2); });
@@ -942,7 +946,7 @@ function foliageGeo(rnd, detail, lump) {
 }
 function leafyGeo(rnd, detail) { return foliageGeo(rnd, detail || 2, 1); }
 function buildEnvironment(scene, track, T, rnd, bb, m) {
-  var keepFlat = function (i) { return track.cz[i] < 0.005 && !track.bank[i]; };
+  var keepFlat = function (i) { return track.cz[i] < 0.005 && track.cz[i] > -0.5 && !track.bank[i]; };
   // rejilla de distancias a la pista (para repartir miles de objetos sin recalcular)
   var gx0 = bb[0] - m, gy0 = bb[1] - m, GS = 0.04, GW = Math.ceil((bb[2] - bb[0] + 2 * m) / GS) + 1, GH = Math.ceil((bb[3] - bb[1] + 2 * m) / GS) + 1, grid = new Float32Array(GW * GH);
   for (var gy = 0; gy < GH; gy++) for (var gx = 0; gx < GW; gx++) grid[gy * GW + gx] = distToTrack(track, gx0 + gx * GS, gy0 + gy * GS);
@@ -984,7 +988,7 @@ function buildEnvironment(scene, track, T, rnd, bb, m) {
   // vallas publicitarias en las rectas
   var boards = [], runB = 0;
   for (var ib = 0; ib < track.n; ib++) {
-    var stb = Math.abs(track.ck[ib]) < 1e-6 && track.cz[ib] < 0.003; runB = stb ? runB + 1 : 0;
+    var stb = Math.abs(track.ck[ib]) < 1e-6 && track.cz[ib] < 0.003 && track.cz[ib] > -0.5; runB = stb ? runB + 1 : 0;
     if (runB > 0 && runB % 40 === 20) { var sdb = ((ib / 37) | 0) % 2 ? 1 : -1, eb = edgePoint(track, ib, sdb * (TRACK_HALF + 0.235)); if (dist(eb[0], eb[1]) > TRACK_HALF + 0.2 && inBoard(eb[0], eb[1])) boards.push([eb[0], eb[1], track.ch[ib], sdb, boards.length % 8]); }
   }
   if (boards.length) {
@@ -1006,7 +1010,7 @@ function buildEnvironment(scene, track, T, rnd, bb, m) {
   // farolas de circuito en las rectas
   var lamps = [], run = 0;
   for (var i2 = 0; i2 < track.n; i2++) {
-    var straight = Math.abs(track.ck[i2]) < 1e-6 && track.cz[i2] < 0.003; run = straight ? run + 1 : 0;
+    var straight = Math.abs(track.ck[i2]) < 1e-6 && track.cz[i2] < 0.003 && track.cz[i2] > -0.5; run = straight ? run + 1 : 0;
     if (run % 110 === 55) { var sd2 = ((i2 / 110) | 0) % 2 ? 1 : -1, e2 = edgePoint(track, i2, sd2 * (TRACK_HALF + 0.3)); if (clear(e2[0], e2[1], 0.25) && inBoard(e2[0], e2[1])) lamps.push([e2[0], e2[1], track.ch[i2], sd2]); }
   }
   var poleGeo = new THREE.CylinderGeometry(0.004, 0.006, 0.3, 8); poleGeo.translate(0, 0.15, 0);
@@ -1113,7 +1117,7 @@ function buildEnvironment(scene, track, T, rnd, bb, m) {
   // público de pie junto a las rectas
   var people = [], run2 = 0, groupsN = 0;
   for (var i3 = 0; i3 < track.n && groupsN < 10; i3++) {
-    var st2 = Math.abs(track.ck[i3]) < 1e-6 && track.cz[i3] < 0.003; run2 = st2 ? run2 + 1 : 0;
+    var st2 = Math.abs(track.ck[i3]) < 1e-6 && track.cz[i3] < 0.003 && track.cz[i3] > -0.5; run2 = st2 ? run2 + 1 : 0;
     if (run2 !== 70) continue;
     var sd3 = rnd() < 0.5 ? 1 : -1, off3 = sd3 * (TRACK_HALF + 0.27), e3 = edgePoint(track, i3, off3);
     if (!clear(e3[0], e3[1], 0.22) || !inBoard(e3[0], e3[1])) continue;

@@ -2,6 +2,25 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.15.0
+
+### Dragster
+- Las rectas ya solo se ven rectas: la vuelta a la parrilla va oculta bajo el tablero.
+- Distancias: 1/4 de milla, media milla, milla entera y 2 millas bestial.
+- 8 dragsters nuevos con muchísima potencia, ruedas traseras gigantes, delanteras finas y alerón altísimo: Top Fuel, Nitro Rail clásico, Top Alcohol, Super Comp, Pro Mod, Jet Afterburner, Junior y Fuel Altered.
+- Árbol de luces completo: rojo para prepararse, se encienden los ámbar de uno en uno y verde. Antes el semáforo no se veía.
+- Campeonatos nuevos: Dragster Júnior y Top Fuel Scalextric (ahora con dragsters de verdad).
+
+### Reglaje
+- Alerones delantero y trasero para GT, prototipos, fórmulas, rally, raid y dragster, desde el nivel 3 de piloto.
+- Delantero alto: entra mejor en curva, pero la cola se va antes. Trasero alto: derrapa menos y aguanta más cruzado. Los dos restan velocidad punta.
+
+### Agarre y neumáticos
+- El agarre manda también en recta: con el neumático gastado, con lluvia o con el coche dañado acelera menos y no llega a la misma punta.
+
+### Correcciones
+- El fantasma del entrenamiento en dragster ya no da error al repetir.
+
 ## 6.14.0
 
 ### Rally de tramos (tierra)

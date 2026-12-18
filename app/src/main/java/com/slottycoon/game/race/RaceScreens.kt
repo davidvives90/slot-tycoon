@@ -351,6 +351,11 @@ fun SetupRoute() {
             fun estOf(k: String) = est?.jStr(k)?.takeIf { it.isNotEmpty() }?.let { "\n👉 $it" } ?: ""
             item { StepCard(tr("Altura del imán"), tr("Más bajo: más agarre y frenada, pero frena el coche en recta. Sin efecto en campeonatos sin imán.") + estOf("mag"), tr("Alto"), tr("Bajo"), su.jInt("mag")) { set("mag", it) } }
             item { StepCard(tr("Relación piñón / corona"), tr("Corta: sale disparado de las curvas. Larga: más punta en las rectas.") + estOf("gear"), tr("Corta"), tr("Larga"), su.jInt("gear")) { set("gear", it) } }
+            // v6.15: alerones (GT, prototipos, fórmulas, rally y dragster)
+            if (d.jStr("wings") == "ok") {
+                item { StepCard(tr("Alerón delantero"), tr("Alto: entra mejor en curva, pero la cola se va antes. Bajo: más punta."), tr("Bajo"), tr("Alto"), su.jInt("wf")) { set("wf", it) } }
+                item { StepCard(tr("Alerón trasero"), tr("Alto: más apoyo atrás, derrapa menos y aguanta más cruzado. Bajo: más velocidad punta."), tr("Bajo"), tr("Alto"), su.jInt("wr")) { set("wr", it) } }
+            } else if (d.jStr("wingsLock").isNotEmpty()) item { Text("🔒 " + tr(d.jStr("wingsLock")), fontSize = 12.sp, color = Pit.Fog) }
             item {
                 // v6.13: seco (slick o con surcos) y mojado separados; toda la explicación detrás de «?»
                 val fc = d.jStr("forecast")

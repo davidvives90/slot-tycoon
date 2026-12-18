@@ -548,6 +548,8 @@ var NATIVE_API = {
     var a1 = carStats(car, o.up, su, o.wear), a2 = carStats(car, o.up, su, o.wear, { noMag: true }), b = statBars(a1);
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
       gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid),
+      // v6.15: alerones para GT, prototipos, fórmulas, rally y dragster (desde el nivel 3 de piloto)
+      wings: wingsFor(car), wingsLock: wingsFor(car) === 'lock' ? 'Los alerones se desbloquean en el nivel 3 de piloto.' : '', wf: su.wf || 0, wr: su.wr || 0,
       // v6.13: familia de neumáticos del coche, surcos y reglamento del campeonato
       tyreFam: tyreFamily(car.cls), groove: tyreFamily(car.cls) === 'rally' || !!su.groove,
       tyreRule: (function () { var cur = S.current; if (!cur || setupBack !== 'champ') return ''; return tyreRuleText(champTyreRule(champById(cur.champ))); })(),
@@ -707,7 +709,7 @@ function trackCharacter(tid) {
 function setupEst(car, o, su, tid) {
   try {
     var cur = S.current && champById(S.current.champ), nm = cur && cur.tracks[S.current.race] === tid ? !!cur.noMag : false;
-    var t0 = lapEst(car, o.up, tid, { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel }, nm), ch = trackCharacter(tid);
+    var t0 = lapEst(car, o.up, tid, { mag: su.mag, gear: su.gear, tyre: su.tyre, fuel: su.fuel, wf: su.wf, wr: su.wr }, nm), ch = trackCharacter(tid);
     var laps = cur && cur.tracks[S.current.race] === tid && !cur.timed ? cur.laps : 0;
     var best = laps ? (laps <= 6 ? 'B' : laps <= 14 ? 'M' : 'D') : '';
     return { lap: fmtT(t0), type: ch.name, typeDesc: ch.desc, mag: ch.mag, gear: ch.gear, tyre: best ? 'Para ' + laps + ' vueltas: ' + TYRE_C[best].n.toLowerCase() : 'Corta: blando · media: medio · larga: duro' };

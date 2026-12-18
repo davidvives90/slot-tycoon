@@ -34,6 +34,15 @@ function stageSegs(rows, turns, width) {
   segs.push(['S', maxR + 0.55, { link: true }], ['T', -90, R3], ['S', null], ['T', -90, R3], ['S', null], ['T', -90, R3], ['S', 0.7], ['T', -90, R3]);
   return segs;
 }
+// recta de dragster: salida, meta y zona de frenada; la vuelta a la parrilla va bajo tierra (no se ve)
+function dragSegs(d) {
+  var out = [], k = Math.ceil(d / 16), i; // las rectas se trocean (cada pieza como mucho 16 m)
+  for (i = 0; i < k; i++) out.push(['S', d / k]);
+  out.push(['S', 3.0], ['T', 180, R3, { under: true }]);
+  for (i = 0; i < k; i++) out.push(['S', (d + 4.2) / k, { under: true }]);
+  out.push(['T', 180, R3, { under: true }], ['S', 1.2]); // 1,2 m de pista visible detrás de la línea: ahí espera el coche
+  return out;
+}
 var SPECIAL_TRACKS = [
   // ---- tramos de rally (tierra) ----
   { id: 'st_pinar', name: 'Tramo del Pinar', stage: true, dirt: true, km: 8.4,
@@ -52,9 +61,10 @@ var SPECIAL_TRACKS = [
     segs: stageSegs([[['w', 50, R3], ['w', 30, RL], ['w', 55, R2]], [['w', 38, RS], ['w', 38, RS], ['w', 30, RL]], [['w', 55, R2], ['w', 50, R3], ['w', 30, RL]], [['w', 30, RL], ['w', 38, RS], ['w', 50, R3]], [['w', 55, R2], ['w', 30, RL], ['w', 38, RS]]],
       [['q', R1, 1.0], ['r', 0.9], ['q', R2, 0.8]], 6.6) },
   // ---- dragster: recta de salida, meta al final y vuelta por detrás para volver a la parrilla ----
-  { id: 'dr_cuarto', name: 'Recta de 1/4 de milla', drag: true, fin: 0, dist: 8.0, segs: [['S', 8.0], ['T', 180, R3], ['S', 8.0], ['T', 180, R3]] },
-  { id: 'dr_octavo', name: 'Recta de 1/8 de milla', drag: true, fin: 0, dist: 4.6, segs: [['S', 4.6], ['T', 180, R3], ['S', 4.6], ['T', 180, R3]] },
-  { id: 'dr_milla', name: 'Media milla', drag: true, fin: 0, dist: 11.5, segs: [['S', 11.5], ['T', 180, R3], ['S', 11.5], ['T', 180, R3]] }
+  { id: 'dr_cuarto', name: '1/4 de milla', drag: true, dist: 8.0, segs: dragSegs(8.0) },
+  { id: 'dr_media', name: 'Media milla', drag: true, dist: 16.0, segs: dragSegs(16.0) },
+  { id: 'dr_milla', name: 'Milla entera', drag: true, dist: 32.0, segs: dragSegs(32.0) },
+  { id: 'dr_2millas', name: '2 millas bestial', drag: true, dist: 64.0, segs: dragSegs(64.0) }
 ];
 function discOf(def) { return !def ? 'circuito' : def.stage ? 'rally' : def.drag ? 'drag' : 'circuito'; }
 var DISC_NAMES = { circuito: 'Circuito', rally: 'Rally', drag: 'Dragster' };
@@ -64,9 +74,10 @@ CHAMPS.push(
   { id: 'rt_novel', name: 'Rally de Tierra Novel', cls: 'RAL', req: null, fee: 300, cup: 'stage', tracks: ['st_rambla', 'st_pinar', 'st_cortal'], laps: 1, lvl: 0.35, skill: 0.9, prize: 900, bonus: 2600 },
   { id: 'rt_nacional', name: 'Nacional de Tramos', cls: 'RAL', req: 'rt_novel', fee: 900, cup: 'stage', tracks: ['st_pinar', 'st_sierra', 'st_volcan', 'st_cortal', 'st_rambla'], laps: 1, lvl: 0.7, skill: 0.94, prize: 1600, bonus: 6500 },
   { id: 'rt_raid', name: 'Raid por Tramos', cls: 'RAID', req: 'rt_novel', fee: 1400, cup: 'stage', tracks: ['st_volcan', 'st_sierra', 'st_cortal', 'st_pinar'], laps: 1, lvl: 0.8, skill: 0.95, prize: 2100, bonus: 8000 },
-  { id: 'dg_calle', name: 'Drag de Calle', cls: 'TUR', req: null, fee: 200, cup: 'drag', tracks: ['dr_octavo', 'dr_cuarto', 'dr_octavo', 'dr_cuarto'], laps: 1, lvl: 0.3, skill: 0.9, prize: 700, bonus: 1800 },
-  { id: 'dg_gt', name: 'Drag GT', cls: 'GT', req: 'dg_calle', fee: 1500, cup: 'drag', tracks: ['dr_cuarto', 'dr_milla', 'dr_cuarto', 'dr_octavo', 'dr_milla'], laps: 1, lvl: 0.75, skill: 0.95, prize: 2600, bonus: 9000 },
-  { id: 'dg_top', name: 'Top Fuel Scalextric', cls: 'F', req: 'dg_gt', fee: 4000, cup: 'drag', tracks: ['dr_cuarto', 'dr_milla', 'dr_cuarto', 'dr_milla', 'dr_cuarto'], laps: 1, lvl: 0.9, skill: 0.97, prize: 5200, bonus: 20000 }
+  { id: 'dg_calle', name: 'Drag de Calle', cls: 'TUR', req: null, fee: 200, cup: 'drag', tracks: ['dr_cuarto', 'dr_media', 'dr_cuarto', 'dr_media'], laps: 1, lvl: 0.3, skill: 0.9, prize: 700, bonus: 1800 },
+  { id: 'dg_gt', name: 'Drag GT', cls: 'GT', req: 'dg_calle', fee: 1500, cup: 'drag', tracks: ['dr_cuarto', 'dr_media', 'dr_milla', 'dr_cuarto', 'dr_media'], laps: 1, lvl: 0.75, skill: 0.95, prize: 2600, bonus: 9000 },
+  { id: 'dg_junior', name: 'Dragster Júnior', cls: 'DRAG', req: 'dg_calle', fee: 2500, cup: 'drag', tracks: ['dr_cuarto', 'dr_media', 'dr_cuarto', 'dr_milla'], laps: 1, lvl: 0.6, skill: 0.93, prize: 3000, bonus: 9000 },
+  { id: 'dg_top', name: 'Top Fuel Scalextric', cls: 'DRAG', req: 'dg_junior', fee: 6000, cup: 'drag', tracks: ['dr_cuarto', 'dr_milla', 'dr_media', 'dr_2millas', 'dr_cuarto'], laps: 1, lvl: 0.9, skill: 0.97, prize: 5200, bonus: 20000 }
 );
 function champDisc(c) { if (!c || !c.tracks || !c.tracks.length) return 'circuito'; return discOf(trackDef(c.tracks[0])); }
 
@@ -128,6 +139,7 @@ function discFinish(r, silent) {
       if (R.disc === 'rally') flash('🏁 Tramo ' + fmtT(t) + (wasBest ? ' · tu mejor' : ''), false, wasBest ? 'p' : 'y');
       if (R.disc === 'drag') flash('🏁 ET ' + t.toFixed(3) + ' s · ' + kmhOf(r.v, r.car.cls) + ' km/h' + (r.rt != null ? ' · reacción ' + r.rt.toFixed(3) : ''), false, wasBest ? 'p' : 'y');
     }
+    R.ghostStart = R.disc === 'drag' ? 0 : R.t; // el fantasma sale contigo en la siguiente pasada
     r.s = 0; r.idx = 0; r.v = 0; r.slide = 0; r.slideW = 0; r.lapStart = R.t; r.splitK = 0; r.rt = null; r.spinWarned = false;
     if (R.disc === 'drag') { R.phase = 'lights'; R.lightT = 0; R.jumped = false; R.goAt = 0; $('hudLights').className = 'lights on'; }
     return;
@@ -151,7 +163,12 @@ function dragLaunch(r, thr) {
   return r.spin ? 0.42 : 1 - Math.max(0, lim - thr) * 0.6;
 }
 // el árbol de luces del dragster: ámbar · ámbar · ámbar · ámbar · ámbar → verde
-function discLight(i, n) { return R.disc === 'drag' ? (i < n ? 'amb' : '') : (i < n ? 'on' : ''); }
+function discLight(i, n) {
+  if (R.disc !== 'drag') return i < n ? 'on' : '';
+  var t = R.lightT; // 0-1,5 s: todo en rojo (en posición) · luego se encienden los ámbar de uno en uno · y verde
+  if (t < 1.5) return 'on';
+  return i < Math.floor((t - 1.5) / 0.4) + 1 ? 'amb' : 'on';
+}
 function discNotes(p) {
   if (!R || !R.disc) return [];
   var out = [];
@@ -166,4 +183,10 @@ function discQuali(c) {
   for (var i = 0; i < n; i++) lanes.push(tr && tr.drag ? i % 4 : 1);
   cur.quali = { times: lanes.map(function () { return 0; }), order: lanes.map(function (x, i) { return i; }), lanes: lanes, picking: false };
   save();
+}
+
+// v6.15: ¿este coche tiene reglaje de alerones? ('ok', 'lock' por nivel o '')
+function wingsFor(car) {
+  if (['GT', 'PRO', 'F', 'RAL', 'RAID', 'DRAG'].indexOf(car.cls) < 0) return '';
+  return ((pilot() || {}).lvl || 1) >= 3 ? 'ok' : 'lock';
 }
