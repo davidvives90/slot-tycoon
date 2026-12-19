@@ -186,7 +186,10 @@ function discQuali(c) {
 }
 
 // v6.15: ¿este coche tiene reglaje de alerones? ('ok', 'lock' por nivel o '')
+// 'both' = delantero y trasero · 'rear' = solo trasero (rally y raid, desde nivel 5) · '' = nada (no se enseña)
 function wingsFor(car) {
-  if (['GT', 'PRO', 'F', 'RAL', 'RAID', 'DRAG'].indexOf(car.cls) < 0) return '';
-  return ((pilot() || {}).lvl || 1) >= 3 ? 'ok' : 'lock';
+  var lvl = (pilot() || {}).lvl || 1;
+  if (car.cls === 'RAL' || car.cls === 'RAID') return lvl >= 5 ? 'rear' : '';
+  if (['GT', 'PRO', 'F', 'DRAG'].indexOf(car.cls) < 0) return '';
+  return lvl >= 3 ? 'both' : '';
 }

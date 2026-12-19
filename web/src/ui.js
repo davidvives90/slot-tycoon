@@ -94,7 +94,8 @@ function champUnlocked(c) { return !c.req || (S.results[c.req] && S.results[c.re
 // v6.9: monomarca online: reglajes guardados también para coches que no tienes (evento semanal y salas monomarca)
 function specRec(id) { S.specSetup = S.specSetup || {}; S.specSetup[id] = S.specSetup[id] || {}; return { up: {}, wear: { tyre: 0, braid: 0, dmg: 0 }, setup: S.specSetup[id], spec: true }; }
 function carRec(id) { return S.owned[id] || specRec(id); }
-function setupFor(id, tid) { var o = carRec(id), s0 = (o && o.setup[tid]) || {}; return { mag: s0.mag || 0, gear: s0.gear || 0, tyre: s0.tyre || 'M', fuel: s0.fuel || 1, qtyre: !!s0.qtyre }; }
+// v6.16: también surcos y alerones (antes se guardaban pero no llegaban a la carrera)
+function setupFor(id, tid) { var o = carRec(id), s0 = (o && o.setup[tid]) || {}; return { mag: s0.mag || 0, gear: s0.gear || 0, tyre: s0.tyre || 'M', fuel: s0.fuel || 1, qtyre: !!s0.qtyre, groove: !!s0.groove, wf: s0.wf || 0, wr: s0.wr || 0 }; }
 function playerStats(id, tid, nm) { var o = S.owned[id]; return carStats(CARS[id], o.up, setupFor(id, tid), o.wear, { noMag: nm }); }
 function curveThr(x) {
   var a = S.trigMin || 0.03, b = S.trigMax || 1;

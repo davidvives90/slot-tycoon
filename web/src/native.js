@@ -388,12 +388,14 @@ var NATIVE_API = {
     o = o || {}; var tid = o.tid || SCREENS.practice.tid || TRACKS[0].id, dig = getTrack(tid).digital, lane = o.lane != null ? o.lane : (SCREENS.practice.lane || 1);
     if (o.disc) tid = o.disc === 'rally' ? 'st_pinar' : o.disc === 'drag' ? 'dr_cuarto' : TRACKS[0].id; // v6.14: elegir disciplina
     var stg = getTrack(tid).stage; if (stg) lane = 1; // el tramo tiene un solo carril
+    if (o.tyre) { var su0 = setupFor(S.active, tid); su0.tyre = o.tyre; carRec(S.active).setup[tid] = su0; save(); } // v6.16: neumático elegido en la pantalla de entrenar
     if (dig && lane > 1) lane = 0;
     var nm = !!o.nm, gh = S.ghosts[tid + '_' + lane + (nm ? '_nm' : '')] || S.ghosts[tid + '_' + lane];
     SCREENS.practice.tid = tid; SCREENS.practice.lane = lane; SCREENS.practice.nm = nm;
     if (o.rain != null) SCREENS.practice.rain = !!o.rain; if (o.tod) { SCREENS.practice.night = o.tod === 'night'; SCREENS.practice.dusk = o.tod === 'dusk'; }
     return { car: carBrief(S.active, null, null, tid, nm), tid: tid, lane: lane, nm: nm, rain: !!SCREENS.practice.rain, tod: SCREENS.practice.night ? 'night' : SCREENS.practice.dusk ? 'dusk' : 'day', track: NATIVE_API.trackMap(tid), record: S.records[tid] ? fmtT(S.records[tid]) : '',
       ghost: gh ? { t: fmtT(gh.t), car: CARS[gh.car] ? CARS[gh.car].name : '', imported: !!gh.imported } : null,
+      tyre: setupFor(S.active, tid).tyre,
       disc: discOf(trackDef(tid)), discHelp: stg ? 'Tramo de tierra de salida a meta (unos 50-60 s). Derrapa mucho más: entra suave y abre gas a la salida.' : getTrack(tid).drag ? 'Sal al verde (cuenta tu reacción) y dosifica el gatillo: a fondo parado, patina. Gana quien llega antes a la meta.' : '',
       lanes: (stg ? [1] : dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l] }; }),
       laneRecs: (stg ? [1] : dig ? [0, 1] : [0, 1, 2, 3]).map(function (l) { var r = ((S.laneRec || {})[tid] || {})[l + (nm ? '_nm' : '')]; return { id: l, name: LANE_NAMES[l], color: LANE_COLORS[l], t: r ? fmtT(r.t) : '', avg: r ? r.avg : 0, top: r ? r.top || 0 : 0, car: r && CARS[r.car] ? CARS[r.car].name : '' }; }),
@@ -549,7 +551,7 @@ var NATIVE_API = {
     return { ok: true, tid: tid, track: t.name, saved: !!o.setup[tid], car: { id: id, name: car.name }, su: su, hp: highPerf(car.cls), bars: [Math.round(b.vel), Math.round(b.acc), Math.round(b.agr)],
       gMag: +(a1.grip / 9.81).toFixed(2), gNoMag: +(a2.grip / 9.81).toFixed(2), less: Math.round((1 - a2.grip / a1.grip) * 100), back: setupBack || 'shop', est: setupEst(car, o, su, tid),
       // v6.15: alerones para GT, prototipos, fórmulas, rally y dragster (desde el nivel 3 de piloto)
-      wings: wingsFor(car), wingsLock: wingsFor(car) === 'lock' ? 'Los alerones se desbloquean en el nivel 3 de piloto.' : '', wf: su.wf || 0, wr: su.wr || 0,
+      wings: wingsFor(car), wf: su.wf || 0, wr: su.wr || 0, tank: (function () { var cur = S.current; return cur && setupBack === 'champ' ? (champById(cur.champ).tank || 0) : 0; })(),
       // v6.13: familia de neumáticos del coche, surcos y reglamento del campeonato
       tyreFam: tyreFamily(car.cls), groove: tyreFamily(car.cls) === 'rally' || !!su.groove,
       tyreRule: (function () { var cur = S.current; if (!cur || setupBack !== 'champ') return ''; return tyreRuleText(champTyreRule(champById(cur.champ))); })(),
@@ -558,7 +560,42 @@ var NATIVE_API = {
       forecast: (function () { var cur = S.current; if (!cur || setupBack !== 'champ') return ''; var c = champById(cur.champ); if (!c || c.timed || c.tracks[cur.race] !== tid) return ''; var cd = (cur.cond || [])[cur.race] || {}; return wxForecast(cd.wx || (cd.rain ? { start: 1, wins: [[0, 1.01]], kind: 'wet' } : null), roundLaps(cur, c)) + (roundFmt(cur) === 'two' ? '\nRegla: dos compuestos de seco obligatorios (si no llueve).' : ''); })() };
   },
   shopFor: function () { SHOP_CAR = S.current && S.owned[S.current.car] ? S.current.car : null; return true; },
-  setupSet: function (tid, k, v) { var id = shopCarId(), o = carRec(id), su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; }
+  setupSet: function (tid, k, v) { var id = shopCarId(), o = carRec(id), su = setupFor(id, tid); su[k] = v; o.setup[tid] = su; save(); return true; },
+  // v6.16: ventana rápida antes de clasificar o salir a la parrilla: tiempo por vueltas, neumáticos y (si hay repostaje) combustible
+  preRace: function (kind) {
+    var cur = S.current; if (!cur) return { ok: false };
+    var c = champById(cur.champ), tid = c.tracks[cur.race], t = getTrack(tid), car = CARS[cur.car], su = setupFor(cur.car, tid);
+    var cd = (cur.cond || [])[cur.race] || {}, quali = kind === 'quali', laps = c.timed ? 0 : roundLaps(cur, c);
+    var wx = cd.wx || (cd.rain ? { start: 1, wins: [[0, 1.01]], kind: 'wet' } : null);
+    var rainAt = function (f) { return !!(wx && wx.wins && wx.wins.some(function (w) { return f >= w[0] && f < w[1]; })); };
+    var blocks = [];
+    if (quali) blocks.push({ label: 'Clasif.', rain: rainAt(0) });
+    else if (!laps) blocks.push({ label: Math.round((c.time || 0) / 60) + ' min', rain: rainAt(0.5) });
+    else {
+      var nb = Math.min(8, laps);
+      for (var k = 0; k < nb; k++) {
+        var a = Math.floor(k * laps / nb) + 1, b = Math.floor((k + 1) * laps / nb);
+        blocks.push({ label: a === b ? 'V' + a : 'V' + a + '-' + b, rain: rainAt((k + 0.5) / nb) });
+      }
+    }
+    var wetStart = blocks[0].rain, anyRain = blocks.some(function (x) { return x.rain; }), firstRain = -1;
+    blocks.forEach(function (x, i) { if (x.rain && firstRain < 0) firstRain = i; });
+    var slick = isSlick(su.tyre), warn = '';
+    if (wetStart && slick) warn = '⚠️ ¡Ojo, llueve! Con slicks en mojado pierdes hasta un 30 % de agarre.';
+    else if (!wetStart && anyRain && slick && !quali) warn = '🌧 Ojo: lloverá hacia ' + blocks[firstRain].label + '. Tendrás que entrar a boxes o salir con intermedios.';
+    else if (!anyRain && !slick) warn = quali ? '☀️ Pista seca en la clasificación: con neumático de agua irás lentísimo.' : '☀️ Pista seca toda la carrera: con neumático de agua irás lentísimo y se destroza.';
+    var rally = tyreFamily(car.cls) === 'rally', rule = champTyreRule(c);
+    return { ok: true, kind: kind, track: t.name, laps: quali ? 0 : laps, blocks: blocks, forecast: wxForecast(wx, laps || c.laps), warn: warn,
+      tyre: su.tyre, groove: rally || (rule ? rule === 'surcos' : !!su.groove), grooveChoice: !rally && !rule, rule: tyreRuleText(rule), rally: rally,
+      life: { B: TYRE_C.B.life, M: TYRE_C.M.life, D: TYRE_C.D.life, I: TYRE_C.I.life, W: TYRE_C.W.life },
+      qtyre: quali && highPerf(car.cls), qOn: !!su.qtyre, twoComp: !quali && roundFmt(cur) === 'two',
+      fuel: c.tank && !quali ? su.fuel : 0, tank: c.tank || 0 };
+  },
+  preRaceSet: function (k, v) {
+    var cur = S.current; if (!cur) return false;
+    var c = champById(cur.champ), tid = c.tracks[cur.race], o = carRec(cur.car), su = setupFor(cur.car, tid);
+    su[k] = v; o.setup[tid] = su; save(); return true;
+  }
 };
 // v6.10: primeros pasos guiados. El menú se abre poco a poco según las carreras corridas, para no abrumar al empezar.
 var UNLOCKS = [

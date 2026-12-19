@@ -259,7 +259,7 @@
 "Circuitos Scalextric": "Slot circuits",
 "Circuitos del mundo": "World circuits",
 "Clase": "Class",
-"Clasif.": "Quali.",
+"Clasif.": "Quali",
 "Clasificación": "Qualifying",
 "Clasificación final": "Final standings",
 "Clasificación general": "Overall standings",
@@ -1736,5 +1736,15 @@
 "Alto: más apoyo atrás, derrapa menos y aguanta más cruzado. Bajo: más velocidad punta.": "High: more rear downforce, less sliding and it holds bigger slides. Low: more top speed.",
 "Los alerones se desbloquean en el nivel 3 de piloto.": "Wings unlock at driver level 3.",
 "Nitro Rail clásico": "Classic Nitro Rail",
-"Fuel Altered Hemi": "Hemi Fuel Altered"
+"Fuel Altered Hemi": "Hemi Fuel Altered",
+"Antes de clasificar": "Before qualifying",
+"Antes de salir": "Before the start",
+"Previsión": "Forecast",
+"⚠️ ¡Ojo, llueve! Con slicks en mojado pierdes hasta un 30 % de agarre.": "⚠️ Careful, it's raining! Slicks lose up to 30 % grip in the wet.",
+"☀️ Pista seca toda la carrera: con neumático de agua irás lentísimo y se destroza.": "☀️ Dry track all race: wet tyres will be very slow and get destroyed.",
+"☀️ Pista seca en la clasificación: con neumático de agua irás lentísimo.": "☀️ Dry track for qualifying: wet tyres will be very slow.",
+"📋 Carrera de dos compuestos: tienes que usar dos neumáticos de seco distintos (si no, +20 s).": "📋 Two-compound race: you must use two different dry tyres (otherwise +20 s).",
+"+6 % de agarre en la vuelta rápida; se destroza en 2-3 vueltas.": "+6 % grip on the fast lap; it's gone in 2-3 laps.",
+"🛞 Neumáticos y combustible se eligen justo antes de salir (al clasificar o ir a la parrilla), con la previsión del tiempo a la vista.": "🛞 Tyres and fuel are chosen right before going out (qualifying or grid), with the weather forecast in view.",
+"Rally: más alto, la trasera derrapa menos y aguanta más cruzada; más bajo, más punta en las rectas.": "Rally: higher, the rear slides less and holds bigger slides; lower, more top speed on the straights."
 }

@@ -98,6 +98,8 @@ fun ChampScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(msg) { if (!msg.isNullOrEmpty()) { snackbar.showSnackbar(msg); onMsgShown() } }
     var confirmQuit by remember { mutableStateOf(false) }
+    var preRace by remember { mutableStateOf<String?>(null) } // v6.16: ventana rápida de neumáticos y tiempo
+    preRace?.let { k -> PreRaceDialog(k, onDismiss = { preRace = null }, onGo = { preRace = null; act(k) }) }
     GameScreenScaffold(v?.name ?: tr("Campeonato"), v?.money ?: 0.0, snackbar, { act("home") }) { mod ->
         if (v == null || !v.active) return@GameScreenScaffold
         LazyColumn(mod.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -220,7 +222,7 @@ fun ChampScreen(
                                 Text(tr("Clasificación"), style = MaterialTheme.typography.titleMedium)
                                 Text(q.text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { act("quali") }, modifier = Modifier.weight(1f)) { Text(tr("Clasificar")) }
+                                    Button(onClick = { preRace = "quali" }, modifier = Modifier.weight(1f)) { Text(tr("Clasificar")) }
                                     OutlinedButton(onClick = { act("skip") }, modifier = Modifier.weight(1f)) { Text(tr("Saltar y salir último")) }
                                 }
                             } else {
@@ -230,7 +232,7 @@ fun ChampScreen(
                                     if (q.laneColor.isNotEmpty()) Box(Modifier.size(12.dp).clip(CircleShape).background(parseHex(q.laneColor)))
                                     Text("  ${q.text}", style = MaterialTheme.typography.titleSmall)
                                 }
-                                RaceButton(if (v.event != null) tr("Decide antes el evento") else tr("¡A la parrilla!"), { act("race") }, Modifier.fillMaxWidth(), enabled = v.event == null)
+                                RaceButton(if (v.event != null) tr("Decide antes el evento") else tr("¡A la parrilla!"), { preRace = "race" }, Modifier.fillMaxWidth(), enabled = v.event == null)
                             }
                         }
                     }

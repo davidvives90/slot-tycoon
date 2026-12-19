@@ -2,6 +2,20 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.16.0
+
+### Puesta a punto más limpia
+- La puesta a punto solo enseña lo que puedes cambiar en ese coche: imán, desarrollo y, si los tiene, alerones. Los neumáticos y el combustible salen de aquí.
+- Alerones: GT, prototipos, fórmulas y dragster ajustan delantero y trasero desde el nivel 3. Rally y raid ajustan solo el trasero, desde el nivel 5. Si no se pueden tocar, no aparecen.
+- Corrección: los surcos y los alerones se guardaban, pero no llegaban a la carrera. Ahora sí cuentan.
+
+### Ventana antes de salir
+- Al pulsar «Clasificar» o «¡A la parrilla!» sale una ventana rápida con la previsión del tiempo por vueltas, en hasta 8 bloques de sol o lluvia.
+- En la misma ventana eliges el neumático (seco: blando, medio o duro, slick o con surcos; mojado: intermedio o lluvia) y el de clasificación.
+- Avisos claros: «¡Ojo, llueve!» si sales con slicks en mojado, cuándo va a llover y si llevas neumático de agua en seco.
+- El combustible solo aparece en carreras con repostaje.
+- En Entrenar, el neumático se elige en la propia pantalla.
+
 ## 6.15.0
 
 ### Dragster
