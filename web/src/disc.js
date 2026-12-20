@@ -193,3 +193,13 @@ function wingsFor(car) {
   if (['GT', 'PRO', 'F', 'DRAG'].indexOf(car.cls) < 0) return '';
   return lvl >= 3 ? 'both' : '';
 }
+
+// ---------- v6.17: Fórmula, prototipos y GT en circuitos más grandes ----------
+// La Fórmula da vueltas de unos 30 s (antes ~20) y se corren menos vueltas; prototipos y GT, algo más grandes.
+var BIG_LAP = { F: 1.55, PRO: 1.25, GT: 1.15 };
+CHAMPS.forEach(function (c) {
+  var cls = c.cls || (c.model != null && CARS[c.model] ? CARS[c.model].cls : null), k = BIG_LAP[cls];
+  if (!k || c.timed || c.custom || champDisc(c) !== 'circuito') return;
+  c.tracks = c.tracks.map(function (t) { var p = String(t).split('@'), sc = (p[1] ? +p[1] : 1) * k; return p[0] + '@' + sc.toFixed(2); });
+  if (c.laps && c.laps < 900) c.laps = Math.max(3, Math.round(c.laps / (cls === 'F' ? k * 1.6 : k)));
+});

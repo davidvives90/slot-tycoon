@@ -2,6 +2,22 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.17.0
+
+### Coches potentes más difíciles
+- Como en un Scalextric de verdad, si entras demasiado rápido en una curva la guía salta del carril, aunque el coche no vaya cruzado.
+- El margen es menor cuanto más potente es el coche:
+  - Un GT o un prototipo a fondo en una horquilla se va fuera.
+  - Un clásico perdona más.
+- El agarre extra de las curvas cerradas (pensado para coches lentos) casi no ayuda a los potentes.
+- Los coches potentes tienen algo menos de agarre relativo, se cruzan antes y aguantan menos cruzados.
+- Las mejoras de imán y neumáticos dan algo menos de agarre: ya no se puede ir a fondo en todo el circuito con un coche mejorado al máximo.
+
+### Circuitos de Fórmula más grandes
+- La Fórmula corre en circuitos más grandes, con vueltas de unos 30 s, y menos vueltas por carrera (de 3 a 5).
+- Los circuitos de prototipos y GT también son algo más grandes (vueltas de unos 21-25 s).
+- Los campeonatos personalizados y las carreras rápidas de Fórmula también apuntan a vueltas de unos 30 s.
+
 ## 6.16.0
 
 ### Puesta a punto más limpia

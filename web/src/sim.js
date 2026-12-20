@@ -41,7 +41,7 @@ function smooth01(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * 
 
 function buildTrack(def) {
   var solved = solveSegs(def.segs);
-  var cx = [], cy = [], ch = [], ck = [], cz = [], gm = [], bank = [], mw = [], feat = [];
+  var cx = [], cy = [], ch = [], ck = [], cz = [], gm = [], tg = [], bank = [], mw = [], feat = [];
   var x = 0, y = 0, h = 0, humps = [], changers = [], cnum = [], curveNo = 0, linkAt = null;
   var dig = !!def.digital, HALF = dig ? DIG_HALF : TRACK_HALF_STD, OFFS = dig ? DIG_OFFS : LANE_OFFS;
   solved.segs.forEach(function (s) {
@@ -66,7 +66,7 @@ function buildTrack(def) {
       // estaba en el 20-29 % de la punta y un 35-40 % de gatillo era imposible de trazar
       if (k) g *= tightGrip(Math.abs(k));
       if (o.dirt) g *= 0.8; // v6.14: tierra
-      cz.push(z); gm.push(g); bank.push(o.bank ? 1 : 0); mw.push(w); feat.push(f);
+      cz.push(z); gm.push(g); tg.push(k ? tightGrip(Math.abs(k)) : 1); bank.push(o.bank ? 1 : 0); mw.push(w); feat.push(f);
       if (k === 0) { x += st * Math.cos(h); y += st * Math.sin(h); }
       else {
         var h2 = h + st * k;
@@ -113,7 +113,7 @@ function buildTrack(def) {
     var k2 = new Float32Array(N);
     for (i = 0; i < N; i++) k2[i] = (L.k[(i - 2 + N) % N] + 2 * L.k[(i - 1 + N) % N] + 3 * L.k[i] + 2 * L.k[(i + 1) % N] + L.k[(i + 2) % N]) / 9;
     for (i = 0; i < N; i++) L.k[i] = Math.abs(ck[i]) < 1e-9 && mw[i] === 1 && Math.abs(L.lat[(i + 1) % N] - L.lat[(i - 1 + N) % N]) < 1e-6 ? 0 : k2[i];
-    L.s[N] = acc; L.len = acc; L.n = N; L.gm = gm;
+    L.s[N] = acc; L.len = acc; L.n = N; L.gm = gm; L.tg = tg;
     return L;
   }
   // cruces: en pistas de 4 carriles, dos veces por vuelta cada carril pasa al lado contrario (0↔3, 1↔2),
@@ -141,7 +141,7 @@ function buildTrack(def) {
   var hasUpper = cz.some(function (v) { return v > Z_SPLIT; });
   // v6.14: tramos de rally (meta antes de cerrar el recorrido) y rectas de dragster (meta al final de la recta)
   var finIdx = def.stage ? (linkAt != null ? linkAt : Math.round(N * (def.fin || 0.9))) : def.drag ? Math.max(10, Math.round(def.dist / SIM_DS) - 2) : 0;
-  return { stage: !!def.stage, drag: !!def.drag, dirt: !!def.dirt, finIdx: finIdx, cnum: cnum, def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, cross: cross, inCross: inCross, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
+  return { stage: !!def.stage, drag: !!def.drag, dirt: !!def.dirt, finIdx: finIdx, cnum: cnum, def: def, digital: dig, half: HALF, offs: OFFS, nMain: OFFS.length, changers: changers, cross: cross, inCross: inCross, paths: paths, pit: [22, 22 + Math.round(0.42 / SIM_DS)], name: def.name, cx: cx, cy: cy, ch: ch, ck: ck, cz: cz, gm: gm, tg: tg, bank: bank, mw: mw, feat: feat, merges: merges, humps: humps, hasUpper: hasUpper,
     n: N, len: N * SIM_DS, lanes: lanes, bbox: [minx, miny, maxx, maxy], closeErr: Math.hypot(x - cx[0], y - cy[0]), endH: h };
 }
 
@@ -172,8 +172,11 @@ function carStats(car, up, setup, wear, opt) {
   var base = CORNER * SPEED * SPEED * C.grip * Math.pow(1000 / car.kg, 0.07) * tyG * (1 - 0.14 * tw) * (1 - 0.07 * dw);
   var f = C.spd || 1; // ritmo de la clase: escala velocidades (f), ritmos (f) y aceleraciones laterales (f²)
   base *= f * f;
-  var mech = base * 0.55 * (1 + 0.073 * u('tyr') + 0.022 * u('cha')) * (nm ? 1 + 0.03 * u('tyr') : 1);
-  var magn = base * 0.45 * (1 + 0.167 * u('mag')) * (1 + 0.09 * sm);
+  var mech = base * 0.55 * (1 + 0.055 * u('tyr') + 0.022 * u('cha')) * (nm ? 1 + 0.03 * u('tyr') : 1);
+  var magn = base * 0.45 * (1 + 0.12 * u('mag')) * (1 + 0.09 * sm);
+  // v6.17: cuanto más potente, más difícil: menos agarre relativo, se cruza antes y aguanta menos cruzado
+  var hpw = Math.max(0, lp - 1.3), hpG = 1 / (1 + 0.08 * hpw);
+  mech *= hpG; magn *= hpG;
   // v6.15: alerones (−2 bajo … +2 alto). Delantero: entra mejor en curva pero la cola se va antes.
   // Trasero: más apoyo atrás, derrapa menos y aguanta más cruzado. Los dos restan punta.
   var wF = setup.wf || 0, wR = setup.wr || 0, wingG = 1 + 0.022 * wF + 0.016 * wR;
@@ -184,9 +187,11 @@ function carStats(car, up, setup, wear, opt) {
     kBrake: f * 1.45 * C.brake * wf * (1 + 0.06 * u('cha')) * pm.b * (nm ? 0.82 : (1 + 0.03 * sm)),
     grip: nm ? mech : mech + magn,
     noMag: nm,
-    driftGain: (nm ? 2.5 : 3.5) * (C.nerv || 1) * (1 + 0.07 * wF - 0.09 * wR),               // cuánto se cruza por cada 1 % de exceso
-    slideMax: ((nm ? 1.15 : 0.9) + 0.08 * u('gui')) / Math.sqrt(C.nerv || 1) * (1 + 0.04 * wR - 0.02 * wF),  // ángulo máximo (rad) antes de salirse
+    driftGain: (nm ? 2.5 : 3.5) * (C.nerv || 1) * (1 + 0.07 * wF - 0.09 * wR) * (1 + 0.25 * hpw),               // cuánto se cruza por cada 1 % de exceso
+    slideMax: ((nm ? 1.15 : 0.9) + 0.08 * u('gui')) / Math.sqrt(C.nerv || 1) * (1 + 0.04 * wR - 0.02 * wF) / (1 + 0.12 * hpw),  // ángulo máximo (rad) antes de salirse
     recover: 1 + 0.12 * u('gui'),
+    tightK: Math.max(0.1, Math.min(1, 1.6 - 0.55 * lp)),
+    offRatio: Math.max(1.55, 3.4 - 0.75 * lp) * (nm ? 1.2 : 1),
     braid: bw,
     tyreBase: tw,
     pace: f
@@ -229,6 +234,8 @@ function rivalUpgrades(car, frac) {
   return up;
 }
 
+// v6.17: la ayuda de las curvas cerradas es para coches lentos; a los potentes casi no les llega
+function gmFor(g, t, st) { var kk = st && st.tightK != null ? st.tightK : 1; return t === 1 ? g : g / t * (1 + (t - 1) * kk); }
 function tightGrip(k) { return 1 + 0.9 * Math.max(0, Math.min(1, (k - 1.6) / (1 / 0.3 - 1.6))); }
 
 // Perfil de velocidad de la IA para un carril
@@ -237,7 +244,7 @@ function aiProfile(L, st, skill) {
   var lim = st.grip * skill * skill;
   for (var i = 0; i < n; i++) {
     var k = Math.abs(L.k[i]);
-    p[i] = k > 1e-6 ? Math.min(st.vmax, Math.sqrt(lim * (L.gm ? L.gm[i] : 1) / k)) : st.vmax;
+    p[i] = k > 1e-6 ? Math.min(st.vmax, Math.sqrt(lim * (L.gm ? gmFor(L.gm[i], L.tg ? L.tg[i] : 1, st) : 1) / k)) : st.vmax;
     if (L.humpCap && L.humpCap[i]) p[i] = Math.min(p[i], L.humpCap[i] * (0.95 + skill * 0.12));
   }
   // pasada hacia atrás: frenada con freno motor (dv/ds = -kBrake)
@@ -399,7 +406,7 @@ function stepRacer(r, track, dt, t, rnd) {
   // fuerza lateral vs agarre
   if (track.feat[smp.i] === 'mud') r.v *= 1 - 0.45 * dt; // el barro frena
   var lat = r.v * r.v * Math.abs(smp.k);
-  var ratio = r.airT > 0 ? 0 : lat / (racerGrip(r) * track.gm[smp.i]);
+  var ratio = r.airT > 0 ? 0 : lat / (racerGrip(r) * gmFor(track.gm[smp.i], track.tg ? track.tg[smp.i] : 1, r.st));
   // badén / salto: si llegas rápido, el coche vuela y al caer puede cruzarse
   if (track.humps.length && !r.airT) for (var hj = 0; hj < track.humps.length; hj++) {
     var hp = track.humps[hj];
@@ -432,7 +439,13 @@ function stepRacer(r, track, dt, t, rnd) {
   r.tyreLife = tyreLife(r.compound, r.tyreUse, grooveOn(r)); r.tyreM = tyreGripOfLife(r.tyreLife);
   if (abs > 0.015) r.v *= 1 - Math.min(0.5, (0.08 + abs * 0.75 + Math.max(0, ex) * 0.45) * dt);
   var ev = null;
-  if (abs > st.slideMax * (r.tapAid ? 1.15 : 1) * (track.dirt ? 1.7 : 1)) { // con el pulsador, un 15 % más de margen antes de salirse
+  // v6.17: como en un Scalextric de verdad, si entras demasiado rápido la guía salta del carril aunque no estés cruzado.
+  // El margen es menor cuanto más potente es el coche: un GT a fondo en una horquilla se va fuera.
+  var offR = st.offRatio * (r.tapAid ? 1.15 : 1) * (track.dirt ? 1.4 : 1);
+  if (ratio > offR && !r.airT) r.overT = (r.overT || 0) + dt; else r.overT = Math.max(0, (r.overT || 0) - dt * 2);
+  var deslot = r.overT > 0.07;
+  if (deslot) r.overT = 0;
+  if (deslot || abs > st.slideMax * (r.tapAid ? 1.15 : 1) * (track.dirt ? 1.7 : 1)) { // con el pulsador, un 15 % más de margen antes de salirse
     // demasiado cruzado: ¡fuera! Cuanto más rápido, más se rompe
     r.offs++; if (typeof R !== 'undefined' && R && R.track && R.track.cnum) (r.offLog || (r.offLog = [])).push(curveAt(R.track, r.idx));
     addDamage(r, 0.035 + 0.07 * Math.min(1, r.v / st.vmax));

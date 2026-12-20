@@ -1036,7 +1036,7 @@ var DIFFS = {
 };
 var LAP_EST = {};
 // Circuito a la medida de la clase: si la vuelta típica se aleja del objetivo, usa el trazado ampliado o reducido
-var CLASS_LAP = { DRAG: 19, KART: 14.5, CLA: 14.5, TUR: 15.5, CAM: 15.5, RAL: 16.5, RAID: 16.5, GT: 17.5, PRO: 18.5, F: 19 };
+var CLASS_LAP = { DRAG: 19, KART: 14.5, CLA: 14.5, TUR: 15.5, CAM: 15.5, RAL: 16.5, RAID: 16.5, GT: 20, PRO: 23, F: 30 }; // v6.17: Fórmula ~30 s por vuelta
 var AUTO_TRACK = {};
 function autoTrack(tid, cls, nm) {
   tid = String(tid).split('@')[0];
@@ -1046,7 +1046,7 @@ function autoTrack(tid, cls, nm) {
   var lt = function (id) { try { var tr = getTrack(id); return simLapTime(car, rivalUpgrades(car, 0.5), tr, Math.min(1, tr.nMain - 1), 0.95, 2, rnd, null, nm); } catch (e) { return null; } };
   var t0 = lt(tid), out = tid;
   if (t0 != null && Math.abs(t0 - T) > 0.9) {
-    var lo = 0.4, hi = 3.6, k = 1;
+    var lo = 0.4, hi = 6.5, k = 1;
     for (var i = 0; i < 10; i++) { k = (lo + hi) / 2; var t = lt(tid + '@' + k.toFixed(3)); if (t == null || t > T) hi = k; else lo = k; }
     k = Math.round(k * 100) / 100; if (lt(tid + '@' + k.toFixed(2)) != null) out = tid + '@' + k.toFixed(2);
   }
