@@ -203,3 +203,62 @@ CHAMPS.forEach(function (c) {
   c.tracks = c.tracks.map(function (t) { var p = String(t).split('@'), sc = (p[1] ? +p[1] : 1) * k; return p[0] + '@' + sc.toFixed(2); });
   if (c.laps && c.laps < 900) c.laps = Math.max(3, Math.round(c.laps / (cls === 'F' ? k * 1.6 : k)));
 });
+
+
+// ---------- v6.19: rivales que aprietan, límites de potencia y siguiente reto ----------
+// Límite de potencia de cada campeonato (CV por tonelada). Monomarca: el coche de serie +15 %.
+// Por categoría: el más potente de serie de la clase +10 %. Las mejoras de motor por encima se cortan (limitador).
+var PW_CAP = {};
+function champPwCap(c) {
+  if (!c) return 0;
+  if (c.pwCap) return c.pwCap;
+  if (PW_CAP[c.id]) return PW_CAP[c.id];
+  var pool = CARS.filter(function (k) { return eligible(c, k); });
+  if (!pool.length) return 0;
+  var mx = Math.max.apply(null, pool.map(function (k) { return k.cv / k.kg * 1000; }));
+  return (PW_CAP[c.id] = Math.round(mx * (c.model != null ? 1.15 : 1.1)));
+}
+function capCv(c, car) { var cap = champPwCap(c); return cap ? Math.round(cap * car.kg / 1000) : 0; }
+
+// Ritmo de los rivales en cada carrera: los ajusta a TU coche para que haya pelea.
+// gap = cuánto más lentos que tu vuelta ideal va el mejor rival. Fácil: unos 4 % · medio: ~1 % · difícil: más rápidos que tú.
+// Si los rivales ya son más rápidos por sí mismos, no se les frena. Repetir un campeonato ganado lo pone más difícil.
+function champGap(c) {
+  var sea = Math.min(4, (S.season || 1) - 1), won = S.results && S.results[c.id] === 1;
+  return 0.045 - 0.065 * (c.lvl || 0.5) - 0.004 * sea - (won ? 0.01 : 0) - (c.skill > 0.95 ? 0.005 : 0);
+}
+function aiPace(cur, c, tid) {
+  var key = cur.race + '|' + tid + '|' + JSON.stringify(S.owned[cur.car] ? S.owned[cur.car].up : {});
+  if (cur.aiq && cur.aiq.key === key) return cur.aiq.q;
+  var q = cur.rivals.map(function () { return 1; });
+  try {
+    var tr = getTrack(tid), lane = c.digital ? 0 : 1, half = function () { return 0.5; }, cap = champPwCap(c), o = carRec(cur.car);
+    var pT = simLapTime(CARS[cur.car], o.up, tr, lane, 0.985, 2, half, setupFor(cur.car, tid), c.noMag, { pwCap: cap });
+    var nat = cur.rivals.map(function (r) { return simLapTime(CARS[r.car], r.up, tr, lane, Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), 2, half, null, c.noMag, { pwCap: cap }); });
+    var best = Math.min.apply(null, nat), target = pT * (1 + champGap(c));
+    q = nat.map(function (t) {
+      var rel = Math.min(0.03, t / best - 1);            // el orden entre rivales se respeta, pero apretados (máx. 3 %)
+      var tt = target * (1 + rel * 0.7);
+      return t > tt ? Math.min(1.25, t / tt) : 1;
+    });
+  } catch (e) { console.warn('aiPace', e); }
+  cur.aiq = { key: key, q: q }; save();
+  return q;
+}
+
+// La portada propone el siguiente campeonato por calidad y premio (no el primero del calendario)
+function bestNextChamp() {
+  var mineCls = {}, money = S.money || 0;
+  Object.keys(S.owned).forEach(function (id) { if (S.owned[id] && !S.owned[id].rented) mineCls[id] = 1; });
+  var canRun = function (c) {
+    if (Object.keys(mineCls).some(function (id) { return eligible(c, CARS[id]); })) return 'own';
+    var cheap = CARS.filter(function (k) { return eligible(c, k); }).sort(function (a, b) { return a.price - b.price; })[0];
+    return cheap && cheap.price + (c.fee || 0) <= money ? 'buy' : '';
+  };
+  var list = CHAMPS.filter(function (c) { return !c.hidden && !c.club && !c.custom && champUnlocked(c) && (c.fee || 0) <= money; })
+    .map(function (c) { return { c: c, how: canRun(c), won: S.results[c.id] === 1, val: (c.prize || 0) * (c.tracks ? c.tracks.length : 1) + (c.bonus || 0) }; })
+    .filter(function (x) { return x.how; });
+  if (!list.length) return null;
+  list.sort(function (a, b) { return (a.won - b.won) || (b.val - a.val); });
+  return list[0];
+}

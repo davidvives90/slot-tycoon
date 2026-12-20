@@ -15,7 +15,7 @@ function planMake(div, n) {
   var pool = CHAMPS.filter(function (c) { return !c.hidden && champUnlocked(c) && !c.timed && !c.club; });
   var mine = pool.filter(function (c) { return Object.keys(S.owned).some(function (id) { return S.owned[id] && !S.owned[id].rented && eligible(c, CARS[id]); }); });
   // en divisiones altas, más campeonatos de categorías rápidas
-  var order = function (c) { return CLASS_ORDER.indexOf(champCls(c)) + (S.results[c.id] ? 0 : 0.5); };
+  var order = function (c) { return -CLASS_ORDER.indexOf(champCls(c)) - (c.prize || 0) / 10000 + (S.results[c.id] === 1 ? 3 : 0); }; // v6.19: primero lo mejor que aún no has ganado
   var rest = pool.filter(function (c) { return mine.indexOf(c) < 0; });
   var pick = mine.slice().sort(function (a, b) { return order(a) - order(b); }).concat(rest.sort(function (a, b) { return order(a) - order(b); })); // primero los que puedes correr con tus coches
   var from = Math.floor(Math.min(Math.max(0, mine.length - 1), mine.length * div / 4));
@@ -82,6 +82,12 @@ function nextStep() {
   if (cur && !cur.quick) { var tr = getTrack(cur.tracks[S.current.race]); return { title: cur.name, sub: 'Carrera ' + (S.current.race + 1) + ' de ' + cur.tracks.length + ' · ' + tr.name + (S.current.quali ? '' : ' · falta la clasificación'), btn: 'Continuar', go: 'champ', icon: 'flag' }; }
   if (pilot().pts > 0) return { title: 'Tienes ' + pilot().pts + ' punto' + (pilot().pts > 1 ? 's' : '') + ' de piloto', sub: 'Repártelos en frenada, gatillo, salidas… y se nota en pista.', btn: 'Ver piloto', go: 'pilot', icon: 'helmet' };
   var P = planEnsure(), e = P.events.filter(function (x) { return !P.done[planKey(x)]; })[0];
+  // v6.19: el siguiente reto por calidad y premio
+  var bn = bestNextChamp();
+  if (bn) {
+    var inCal = P.events.some(function (x) { return x.t === 'champ' && x.id === bn.c.id && !P.done[x.id]; });
+    return { title: bn.c.name, sub: (bn.won ? 'Revancha (más difícil)' : 'Tu siguiente reto') + ' · ' + CLASSES[champCls(bn.c)].name + ' · premio ' + fmt(bn.c.prize || 0) + ' por carrera' + (bn.c.bonus ? ' + ' + fmt(bn.c.bonus) + ' al ganarlo' : '') + (bn.how === 'buy' ? ' · necesitas comprar un coche' : '') + (inCal ? ' · cuenta para el calendario' : ''), btn: bn.how === 'buy' ? 'Ir al concesionario' : 'Ir a campeonatos', go: bn.how === 'buy' ? 'dealer' : 'champs', icon: 'flag' };
+  }
   if (e && e.t === 'champ') { var c = champById(e.id); if (c) return { title: c.name, sub: 'Siguiente cita del calendario · División ' + DIVS[P.div].name + ' · ' + P.pts + '/' + DIVS[P.div].goal + ' pts', btn: 'Ir a campeonatos', go: 'champs', icon: 'calendar' }; }
   if (e && e.t === 'weekly') return { title: 'Evento semanal online', sub: 'Siguiente cita del calendario: mismo coche para todos, gana la vuelta más rápida.', btn: 'Correr el evento', go: 'online', icon: 'globe' };
   return { title: 'Elige tu próximo campeonato', sub: 'Usa el buscador para encontrar uno a tu medida.', btn: 'Campeonatos', go: 'champs', icon: 'flag' };

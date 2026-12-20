@@ -205,7 +205,7 @@ function nativeChampInfo(c, custom) {
   if (c.noMag) badges.push('Sin imán'); if (c.tank) badges.push('Repostaje'); if (c.timed) badges.push('Resistencia'); if (c.friendly) badges.push('Amistoso');
   return {
     id: c.id, name: c.name, custom: !!custom, cls: c.model != null ? CARS[c.model].cls : c.cls,
-    req: c.model != null ? 'Solo ' + CARS[c.model].name : 'Clase ' + CLASSES[c.cls].name,
+    req: (c.model != null ? 'Solo ' + CARS[c.model].name : 'Clase ' + CLASSES[c.cls].name) + (champPwCap(c) ? ' · límite ' + champPwCap(c) + ' CV/t' : ''),
     races: c.tracks.length, laps: c.timed ? 0 : c.laps, minutes: c.timed ? Math.round(c.timed / 60) : 0,
     fee: c.fee || 0, prize: Math.round((c.prize || 0) * seasonPrize()), bonus: Math.round((c.bonus || 0) * seasonPrize()), friendly: !!c.friendly,
     diff: Math.max(1, Math.min(10, Math.round((c.skill - 0.86) * 60 + c.lvl * 3))), badges: badges.filter(Boolean),
@@ -276,6 +276,7 @@ function nativeChamp() {
   var c = champById(cur.champ), tid = c.tracks[cur.race], tr = getTrack(tid), car = CARS[cur.car], o = S.owned[cur.car], q = cur.quali, cd = (cur.cond || [])[cur.race] || {};
   var notes = [];
   if (c.noMag) notes.push('Sin imán: el coche se cruza mucho más en las curvas.');
+  var capN = capCv(c, car), cvNow = cvEff(car, o.up); if (capN && cvNow > capN) notes.push('🔒 Limitador del campeonato: ' + champPwCap(c) + ' CV/t. Tu coche (' + cvNow + ' CV) corre aquí a ' + capN + ' CV.');
   if (c.tank) notes.push('Depósito para ' + c.tank + ' vueltas: tendrás que parar en boxes: en carrera pulsa 🔧 BOXES y el coche entra solo en la zona PIT, justo después de la meta. Sales con ' + Math.round(setupFor(cur.car, tid).fuel * 100) + ' %.');
   var sp = cur.sponsor;
   return {

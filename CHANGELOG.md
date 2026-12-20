@@ -2,6 +2,26 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.19.0
+
+### Rivales que aprietan
+- En cada carrera los rivales se ajustan al ritmo de tu coche y van más al límite: más punta, mejor paso por curva y más gas.
+- Dificultad progresiva:
+  - En los campeonatos fáciles el mejor rival va unos 3-4 % más lento que tu vuelta ideal.
+  - En los medios, alrededor de un 1 %.
+  - En los más difíciles (GT Mundial, Fórmula…) son más rápidos que tú: hay que pilotar casi perfecto.
+- Cada temporada y cada revancha de un campeonato ya ganado lo ponen un poco más difícil.
+- Los rivales van más juntos entre ellos, con como mucho un 3 % de diferencia.
+
+### Límites de potencia
+- Cada campeonato tiene un límite de potencia en CV por tonelada:
+  - Por clase: el coche de serie más potente de la clase +10 %.
+  - Monomarca: el coche de serie +15 %.
+- Si tu coche mejorado lo pasa, en ese campeonato corre con limitador. Se indica en la ficha y en la lista de campeonatos.
+
+### Portada
+- «Siguiente paso» propone el mejor campeonato que puedes correr y aún no has ganado, por calidad y premio, no el primero del calendario.
+
 ## 6.18.0
 
 ### Conducción de los coches potentes

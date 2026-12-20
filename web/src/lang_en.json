@@ -664,7 +664,7 @@
 "Intentarlo": "Try",
 "Intermedio": "Intermediate",
 "Ir a campeonatos": "Go to championships",
-"Ir al concesionario": "Go to the dealership",
+"Ir al concesionario": "Go to the dealer",
 "Ir al garaje": "Go to garage",
 "Izquierda": "Left",
 "Jefe de equipo": "Team boss",
@@ -1746,5 +1746,14 @@
 "📋 Carrera de dos compuestos: tienes que usar dos neumáticos de seco distintos (si no, +20 s).": "📋 Two-compound race: you must use two different dry tyres (otherwise +20 s).",
 "+6 % de agarre en la vuelta rápida; se destroza en 2-3 vueltas.": "+6 % grip on the fast lap; it's gone in 2-3 laps.",
 "🛞 Neumáticos y combustible se eligen justo antes de salir (al clasificar o ir a la parrilla), con la previsión del tiempo a la vista.": "🛞 Tyres and fuel are chosen right before going out (qualifying or grid), with the weather forecast in view.",
-"Rally: más alto, la trasera derrapa menos y aguanta más cruzada; más bajo, más punta en las rectas.": "Rally: higher, the rear slides less and holds bigger slides; lower, more top speed on the straights."
+"Rally: más alto, la trasera derrapa menos y aguanta más cruzada; más bajo, más punta en las rectas.": "Rally: higher, the rear slides less and holds bigger slides; lower, more top speed on the straights.",
+"Tu siguiente reto": "Your next challenge",
+"Revancha (más difícil)": "Rematch (harder)",
+"necesitas comprar un coche": "you need to buy a car",
+"cuenta para el calendario": "counts for the calendar",
+"al ganarlo": "for winning it",
+"límite": "limit",
+"Limitador del campeonato": "Championship limiter",
+"corre aquí a": "runs here at",
+"Tu coche": "Your car"
 }

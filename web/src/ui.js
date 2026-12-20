@@ -683,7 +683,8 @@ function finishQuali(playerTime) {
   var cur = S.current, c = champById(cur.champ), tr = getTrack(c.tracks[cur.race]);
   if (tr.stage || tr.drag) { discQuali(c); show('champ'); return; } // v6.14
   var rnd = Math.random;
-  var times = [playerTime || 0].concat(cur.rivals.map(function (r) { return simLapTime(CARS[r.car], r.up, tr, c.digital ? 0 : 1, r.skill * (0.985 + Math.random() * 0.02), 2, rnd, null, c.noMag); }));
+  var aq = aiPace(cur, c, c.tracks[cur.race]), cap = champPwCap(c);
+  var times = [playerTime || 0].concat(cur.rivals.map(function (r, i) { return simLapTime(CARS[r.car], r.up, tr, c.digital ? 0 : 1, r.skill * (0.985 + Math.random() * 0.02), 2, rnd, null, c.noMag, { q: aq[i], pwCap: cap }); }));
   var order = times.map(function (t, i) { return i; }).sort(function (a, b) { var ta = times[a] || 999, tb = times[b] || 999; return ta - tb; });
   if (c.digital) {
     // parrilla: dos coches por fila, alternando carril
@@ -1141,14 +1142,15 @@ function startTutorial() {
 function startSession(mode, opt) {
   PACE.mode = null; PACE.t0 = 0;
   opt = opt || {};
-  var cur = S.current, track, laps, entrants = [], c = null, nm = false, tank = 0;
+  var cur = S.current, track, laps, entrants = [], c = null, nm = false, tank = 0, pwCap = 0;
   if (mode === 'race' || mode === 'quali') {
     c = champById(cur.champ); track = getTrack(c.tracks[cur.race]); nm = !!c.noMag; tank = mode === 'race' ? (c.tank || 0) : 0;
+    var aiq = mode === 'race' && !c.club ? aiPace(cur, c, c.tracks[cur.race]) : cur.rivals.map(function () { return 1; }); pwCap = champPwCap(c); // v6.19
     var o = S.owned[cur.car];
     entrants.push({ name: myName(), car: CARS[cur.car], up: o.up, setup: setupFor(cur.car, track.def.id), wear: o.wear, isPlayer: true, custom: o.custom, lane: mode === 'quali' ? (c.digital ? 0 : 1) : cur.quali.lanes[0], fuel: tank * setupFor(cur.car, track.def.id).fuel });
     if (mode === 'race') cur.rivals.forEach(function (r, i) {
       var tr = TRAITS[r.trait];
-      entrants.push({ name: r.name, car: CARS[r.car], up: r.up, skill: Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
+      entrants.push({ name: r.name, car: CARS[r.car], up: r.up, q: mode === 'race' ? aiq[i] : 1, skill: Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
     });
     laps = mode === 'quali' ? 2 : c.laps;
     var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.wx = cd.wx; opt.twoComp = roundFmt(cur) === 'two'; opt.night = cd.night; opt.dusk = cd.dusk;
@@ -1176,7 +1178,7 @@ function startSession(mode, opt) {
     // compuesto: la IA elige según la distancia; en clasificación, el neumático de clasificación si el coche es de alto rendimiento
     if (!e.isPlayer && !e.setup) e.setup = { tyre: aiTyre(mode, c && c.timed ? 0 : laps, e.car.cls) };
     if (e.isPlayer && mode === 'quali' && e.setup && e.setup.qtyre && highPerf(e.car.cls)) e.setup = Object.assign({}, e.setup, { tyre: 'Q' });
-    var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
+    var r = makeRacer({ name: e.name, car: e.car, up: e.up, setup: e.setup, wear: e.wear, lane: e.lane, isPlayer: e.isPlayer, skill: e.skill, mistakeMul: e.mistakeMul, noMag: nm, q: e.q, pwCap: pwCap, tank: tank, fuel: e.fuel, raceLaps: laps, repairable: mode === 'race' && (laps >= 10 || !!(c && c.timed) || !!tank) });
     r.offsLap = 0; r.mate = !!e.mate; r.pen = 0;
     if (r.isPlayer && mode !== 'tutorial' && mode !== 'daily') { applyPilot(r, opt); r.pitF = [1, 1.25, 1.5][S.team.mech || 0]; r.st.grip *= [1, 1.01, 1.02][S.team.eng || 0]; } // piloto y equipo
     if (!r.isPlayer) { r.trait = e.trait; r.profile = aiProfile(track.lanes[r.lane], r.st, r.skill); applyTrait(r, opt); }

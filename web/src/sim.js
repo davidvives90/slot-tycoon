@@ -162,6 +162,8 @@ function carStats(car, up, setup, wear, opt) {
   up = up || {}; setup = setup || {}; wear = wear || {}; opt = opt || {};
   var u = function (k) { return up[k] || 0; };
   var C = CLASSES[car.cls], pm = powerMul(car, up);
+  // v6.19: limitador del campeonato (CV/t): por mucho que mejores el motor, no pasa del límite
+  if (opt.pwCap) { var pwE = car.cv * pm.v * pm.v * pm.a / car.kg * 1000; if (pwE > opt.pwCap) { var fc = Math.pow(opt.pwCap / pwE, 1 / 3); pm = { v: pm.v * fc, a: pm.a * fc, b: pm.b }; } }
   var pw = car.cv / car.kg * 1000;
   var lp = Math.log(pw / 70);
   var wf = Math.pow(1000 / car.kg, 0.12);
@@ -262,7 +264,7 @@ function aiProfile(L, st, skill) {
 
 function makeRacer(opts) {
   return {
-    name: opts.name, car: opts.car, up: opts.up, st: carStats(opts.car, opts.up, opts.setup, opts.wear, { noMag: opts.noMag }), slideW: 0,
+    name: opts.name, car: opts.car, up: opts.up, st: paceQ(carStats(opts.car, opts.up, opts.setup, opts.wear, { noMag: opts.noMag, pwCap: opts.pwCap }), opts.q), slideW: 0,
     fuelOn: !!opts.tank, tank: opts.tank || 0, fuel: opts.fuel != null ? opts.fuel : (opts.tank || 0), stops: 0, pitting: false, pitPlan: false, raceLaps: opts.raceLaps || 0, mistakeMul: opts.mistakeMul || 1, cut: 0, lane: opts.lane, isPlayer: !!opts.isPlayer,
     skill: opts.skill || 1, profile: null, s: 0, idx: 0, v: 0, throttle: 0, slide: 0, slideDir: 1,
     lap: 0, lapStart: 0, lastLap: 0, bestLap: 0, finished: false, finishTime: 0,
@@ -482,8 +484,11 @@ function knockOff(r, track) {
 function racerProgress(r, track) { return r.lap + r.s / track.lanes[r.lane].len; }
 
 // Simulación rápida de vueltas (clasificación de la IA, elección de carril)
-function simLapTime(car, up, track, lane, skill, laps, rnd, setup, noMag) {
-  var r = makeRacer({ car: car, up: up, lane: lane, skill: skill, setup: setup, noMag: noMag });
+// v6.19: la IA de un campeonato puede ir «más fina» (q > 1): más punta, aceleración, frenada y paso por curva
+function paceQ(st, q) { if (!q || q === 1) return st; st.vmax *= q; st.kAcc *= q; st.kBrake *= q; st.grip *= q * q; return st; }
+function simLapTime(car, up, track, lane, skill, laps, rnd, setup, noMag, extra) {
+  extra = extra || {};
+  var r = makeRacer({ car: car, up: up, lane: lane, skill: skill, setup: setup, noMag: noMag, q: extra.q, pwCap: extra.pwCap });
   r.profile = aiProfile(track.lanes[lane], r.st, skill);
   var dt = 1 / 120, t = 0, last = 0, best = 0, n = 0;
   while (n < (laps || 2) && t < 120) { stepRacer(r, track, dt, t, rnd); t += dt; if (r._lapped) { var lt = t - last; last = t; n++; if (!best || lt < best) best = lt; } }
