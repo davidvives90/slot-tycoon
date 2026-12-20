@@ -2,6 +2,14 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.18.0
+
+### Conducción de los coches potentes
+- Fuera el salto de la guía al entrar o salir de las curvas (6.17): empeoraba la jugabilidad.
+- Ahora la dificultad llega por el derrape. En los coches potentes el derrape apenas los frena, así que si vas pasado la cola se sigue abriendo y, si no levantas, te sales por exceso de ángulo.
+- Se ve venir y se puede corregir soltando gatillo.
+- Lo demás de la 6.17 se mantiene: menos ayuda en horquillas para los potentes, algo menos de agarre en ellos y circuitos de Fórmula más grandes.
+
 ## 6.17.0
 
 ### Coches potentes más difíciles
