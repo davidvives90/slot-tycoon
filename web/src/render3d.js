@@ -1215,6 +1215,7 @@ function setup3D(track, W, H, dpr, opts) {
   if (!dirt) [1, -1].forEach(function (sd) { var wgeo = wallRibbon(track, sd * (TRACK_HALF + 0.035), -0.004, 0.003, 2); var wm = mesh3(wgeo, new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: 0.6, side: THREE.DoubleSide }), true); scene.add(wm); });
   var asphalt = dirt ? new THREE.MeshStandardMaterial({ map: T.dirt, normalMap: T.dirtN, normalScale: new THREE.Vector2(1.1, 1.1), roughness: opts.rain ? 0.45 : 1, color: opts.rain ? '#8a7a6a' : '#ffffff' }) : macroPatch(new THREE.MeshStandardMaterial({ map: T.asphalt, normalMap: T.asphaltN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: opts.rain ? 0.3 : 0.86, metalness: opts.rain ? 0.15 : 0, color: opts.rain ? '#9aa0aa' : '#ffffff' }), T.macroAsph, 0.6, 0.7);
   scene.add(mesh3(trackRibbon(track, dirt ? TRACK_HALF + 0.05 : TRACK_HALF - 0.004, dirt ? -TRACK_HALF - 0.05 : -TRACK_HALF + 0.004, 2, 0.0035, null, 0.5), asphalt, false, true));
+  if (dirt) scene.add(mesh3(trackRibbon(track, TRACK_HALF + 0.03, -TRACK_HALF - 0.03, 2, 0.0037, function (i) { return track.feat[i] === 'mud'; }, 0.5), new THREE.MeshStandardMaterial({ color: '#4a3524', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.85 }), false, true)); // v6.21: barro
   // bridges: pilares
   var pillarM = new THREE.MeshStandardMaterial({ color: '#c9ced5', roughness: 0.7 });
   for (var pq = 0; pq < track.n; pq += 30) {

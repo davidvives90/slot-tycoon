@@ -135,6 +135,9 @@ function fxCar(o, ps, dt) {
       fxEmit(F.smoke, (w2 ? a1x : a2x) + (Math.random() - 0.5) * 0.006, py, (w2 ? a1z : a2z) + (Math.random() - 0.5) * 0.006, bx + (Math.random() - 0.5) * 0.04, 0.025 + Math.random() * 0.025, bz + (Math.random() - 0.5) * 0.04,
         0.8 + Math.random() * 0.6, 0.02, 0.09 + sf * 0.05, Math.min(0.4, 0.16 + sf * 0.3), 0.88 * F.lum, 0.88 * F.lum, 0.9 * F.lum); }
   }
+  // v6.21: polvo de tierra detrás del coche en los tramos de rally (más si derrapa)
+  if (R.track && R.track.dirt && !lift && !off && v > 0.3 && Math.random() < dt * (v * 10 + sf * 40) * k)
+    fxEmit(F.smoke, X(-L * 0.5, (Math.random() - 0.5) * W), py, Z(-L * 0.5, (Math.random() - 0.5) * W), bx * 1.5 + (Math.random() - 0.5) * 0.04, 0.03 + Math.random() * 0.03, bz * 1.5 + (Math.random() - 0.5) * 0.04, 1.2 + Math.random() * 0.8, 0.025, 0.12 + sf * 0.06, 0.3, 0.62 * F.lum, 0.5 * F.lum, 0.36 * F.lum);
   // agua levantada con lluvia
   if (R.rain && v > 0.7 && !lift && !off && Math.random() < dt * v * 9 * k)
     fxEmit(F.smoke, X(-L * 0.5, (Math.random() - 0.5) * W), py, Z(-L * 0.5, (Math.random() - 0.5) * W), bx * 2, 0.04, bz * 2, 0.4, 0.018, 0.06, 0.09, 0.86 * F.lum, 0.9 * F.lum, 0.95 * F.lum);

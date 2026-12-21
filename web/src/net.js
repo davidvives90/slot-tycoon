@@ -324,10 +324,11 @@ function onlineFinish() {
 function upSummary(up) { return UPGRADES.map(function (u) { return (up && up[u.id]) ? u.name + ' ' + up[u.id] : null; }).filter(Boolean).join(' · ') || 'De serie'; }
 function setupSummary(st) { if (!st) return ''; var tyre = { B: 'blando', M: 'medio', D: 'duro' }[st.tyre] || st.tyre || 'medio'; return 'Neumático ' + tyre + ' · imán ' + (st.mag > 0 ? '+' : '') + (st.mag || 0) + ' · desarrollo ' + (st.gear > 0 ? '+' : '') + (st.gear || 0); }
 function trackName(key) {
-  var em = /^ev(\d{4})w(\d{2})_(.+)$/.exec(key); if (em) return 'Evento semana ' + (+em[2]) + ' · ' + trackName(em[3]); var nm = /_nm$/.test(key), base = key.replace(/_nm$/, ''), id = base.split('@')[0], t = TRACKS.filter(function (x) { return x.id === id; })[0]; return (t ? t.name : id) + (nm ? ' (sin imán)' : ''); }
+  var em = /^ev(\d{4})w(\d{2})_(.+)$/.exec(key); if (em) return 'Evento semana ' + (+em[2]) + ' · ' + trackName(em[3]); var nm = /_nm$/.test(key), base = key.replace(/_nm$/, ''), id = base.split('@')[0], t = trackDef(id); return (t ? t.name : id) + (nm ? ' (sin imán)' : ''); }
 function nativeOnline() {
   var keys = {}; Object.keys(S.records || {}).forEach(function (k) { keys[k] = 1; }); Object.keys(S.netBest || {}).forEach(function (k) { keys[k.split('|')[0]] = 1; });
   TRACKS.forEach(function (t) { if (!t.user) keys[t.id] = 1; });
+  SPECIAL_TRACKS.forEach(function (t) { keys[t.id] = 1; }); // v6.21: salas y rankings de rally y dragster
   var room = NET.room, rk = NET.rankKey.split('|');
   return {
     on: netOn(), name: S.online ? S.online.name : '', needName: needName(), pilotName: hasName() && !placeholderName(myName()) ? myName() : '', code: netCode(), saved: S.online && S.online.saved ? String(S.online.saved).slice(0, 16).replace('T', ' ') : '', busy: NET.busy, msg: NET.msg,

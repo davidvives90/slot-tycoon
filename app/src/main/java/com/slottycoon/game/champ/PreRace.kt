@@ -67,6 +67,10 @@ fun PreRaceDialog(kind: String, onDismiss: () -> Unit, onGo: () -> Unit) {
         text = {
             val x = d
             if (x == null) Text(tr("Cargando…")) else Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // v6.21: explicación la primera vez que aparece cada novedad
+                if (x.jStr("tip").isNotEmpty()) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFFFF4CC)).padding(10.dp)) {
+                    Text(tr(x.jStr("tip")), fontSize = 13.sp, color = Color(0xFF5A4300))
+                }
                 Text(x.jStr("track") + if (x.jInt("laps") > 0) " · ${x.jInt("laps")} " + tr("vueltas") else "", fontWeight = FontWeight.Bold)
                 // previsión por bloques de vueltas
                 Text(tr("Previsión"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -83,6 +87,21 @@ fun PreRaceDialog(kind: String, onDismiss: () -> Unit, onGo: () -> Unit) {
                 }
                 Text(tr(x.jStr("forecast")), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (x.jStr("warn").isNotEmpty()) Text(tr(x.jStr("warn")), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFC62828))
+                // v6.21: cómo vienen los rivales
+                x.jGet("rivals")?.let { rv ->
+                    if (rv.jStr("summary").isNotEmpty()) {
+                        Text(tr("Rivales"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr(rv.jStr("summary")), fontSize = 12.sp)
+                        rv.jArr("list").forEach { r ->
+                            val g = r.jDbl("gap")
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.jStr("name"), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.4f), maxLines = 1)
+                                Text(r.jStr("car"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.4f), maxLines = 1)
+                                Text((if (g > 0) "+" else "") + g + " %", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (g < 0) Color(0xFFC62828) else if (g < 1.5) Color(0xFFB26A00) else Color(0xFF2E7D32))
+                            }
+                        }
+                    }
+                }
                 // neumáticos
                 val tyre = x.jStr("tyre")
                 val wet = tyre == "I" || tyre == "W"

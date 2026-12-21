@@ -388,9 +388,9 @@ var RIVAL_NAMES = ['Toni "Chispas" Vidal', 'Marta Ferrer', 'Paco Trencillas', 'L
   'Iker Etxeberria', 'Carmen Ruiz', 'Javi Piñón', 'Elena Montes', 'Sergio Calvo', 'Pilar "Guía" Navas', 'Dani Rocamora', 'Ana Lozano'];
 
 var POINTS = [10, 7, 5, 3];
-var POINTS8 = [10, 8, 6, 5, 4, 3, 2, 1];
-var PRIZE8 = [1, 0.62, 0.42, 0.28, 0.18, 0.11, 0.06, 0.03];
-var BONUS8 = [1, 0.5, 0.28, 0.12, 0, 0, 0, 0];
+var POINTS8 = [10, 8, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0]; // v6.21: hasta 12 coches (rally de 10)
+var PRIZE8 = [1, 0.62, 0.42, 0.28, 0.18, 0.11, 0.06, 0.03, 0.02, 0.01, 0, 0];
+var BONUS8 = [1, 0.5, 0.28, 0.12, 0, 0, 0, 0, 0, 0, 0, 0];
 var CAR_COLORS = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#ff7043', '#ab47bc', '#00acc1', '#f5f5f5'];
 var PRIZE_SPLIT = [1, 0.6, 0.35, 0.15];
 var BONUS_SPLIT = [1, 0.45, 0.2, 0];

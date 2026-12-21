@@ -1755,5 +1755,11 @@
 "límite": "limit",
 "Limitador del campeonato": "Championship limiter",
 "corre aquí a": "runs here at",
-"Tu coche": "Your car"
+"Tu coche": "Your car",
+"🏔 Rally de tramos: un solo carril de tierra. Los rivales corren a la vez pero no se ven; cada ~10 s un parcial te dice en qué puesto vas. En tierra se derrapa mucho: entra suave y abre gas al salir.": "🏔 Stage rally: a single dirt lane. Rivals run at the same time but you can't see them; every ~10 s a split shows your position. Dirt slides a lot: go in gently and open the throttle on the exit.",
+"🚦 Dragster por eliminatorias: semifinal uno contra uno y, si ganas, la final. Rojo → ámbar → verde: sal justo con el verde (si te adelantas, luz roja) y no aprietes a fondo parado, que patina.": "🚦 Knockout drag racing: a one-on-one semifinal and, if you win, the final. Red → amber → green: launch right on the green (jump it and it's a red light) and don't floor it from a standstill or the wheels spin.",
+"🪽 Tu coche ya tiene alerones en la puesta a punto: alto detrás derrapa menos; alto delante entra mejor en curva. Los dos restan algo de punta.": "🪽 Your car now has wings in the setup: a high rear wing slides less; a high front wing turns in better. Both cost a little top speed.",
+"📊 Los rivales se ajustan a tu coche para que las carreras sean reñidas. Abajo ves cómo vienen respecto a tu vuelta ideal: en los campeonatos difíciles, van por delante.": "📊 Rivals adapt to your car so races are close. Below you can see how they compare with your ideal lap: in hard championships, they're ahead.",
+"🏁 Eliminado en semifinal": "🏁 Knocked out in the semifinal",
+"🏆 ¡Ganas la final!": "🏆 You win the final!"
 }

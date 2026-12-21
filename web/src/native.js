@@ -504,7 +504,7 @@ var NATIVE_API = {
     var c = champById(cur.champ);
     var order = cur.pts.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p - a.p || (a.i === 0 ? -1 : 1); });
     var myPos = order.map(function (o) { return o.i; }).indexOf(0) + 1, replay = S.results[c.id] === 1;
-    var bonus = Math.round(c.bonus * (cur.pts.length > 4 ? BONUS8 : BONUS_SPLIT)[myPos - 1] * (replay ? 0.6 : 1) * seasonPrize() / 10) * 10;
+    var bonus = Math.round(c.bonus * ((cur.pts.length > 4 ? BONUS8 : BONUS_SPLIT)[myPos - 1] || 0) * (replay ? 0.6 : 1) * seasonPrize() / 10) * 10;
     var before = CHAMPS.filter(champUnlocked).map(function (x) { return x.id; });
     S.money += bonus; S.earned += bonus;
     if (!c.quick && (!S.results[c.id] || myPos < S.results[c.id])) S.results[c.id] = myPos;
@@ -590,7 +590,16 @@ var NATIVE_API = {
       tyre: su.tyre, groove: rally || (rule ? rule === 'surcos' : !!su.groove), grooveChoice: !rally && !rule, rule: tyreRuleText(rule), rally: rally,
       life: { B: TYRE_C.B.life, M: TYRE_C.M.life, D: TYRE_C.D.life, I: TYRE_C.I.life, W: TYRE_C.W.life },
       qtyre: quali && highPerf(car.cls), qOn: !!su.qtyre, twoComp: !quali && roundFmt(cur) === 'two',
-      fuel: c.tank && !quali ? su.fuel : 0, tank: c.tank || 0 };
+      fuel: c.tank && !quali ? su.fuel : 0, tank: c.tank || 0,
+      tip: tipFor(cur, c, kind),
+      rivals: (function () { // v6.21: cómo vienen los rivales respecto a tu vuelta ideal
+        if (c.club) return null;
+        var aq = aiPace(cur, c, tid), pT = aq && cur.aiq ? cur.aiq.pT : 0, rt = cur.aiq ? cur.aiq.rt || [] : [];
+        if (!pT || !rt.length) return null;
+        var list = cur.rivals.map(function (r, i) { return { name: r.name, car: CARS[r.car].name, gap: +((rt[i] / pT - 1) * 100).toFixed(1) }; }).sort(function (a, b) { return a.gap - b.gap; });
+        var g = list[0].gap;
+        return { summary: g < -0.2 ? 'Duro: el más rápido viene un ' + Math.abs(g).toFixed(1) + ' % por delante de tu vuelta ideal.' : g < 1.5 ? 'Muy reñido: el más rápido está a un ' + g.toFixed(1) + ' % de tu vuelta ideal.' : 'Vas con ventaja: el más rápido va un ' + g.toFixed(1) + ' % más lento que tu vuelta ideal.', list: list.slice(0, 6) };
+      })() };
   },
   preRaceSet: function (k, v) {
     var cur = S.current; if (!cur) return false;

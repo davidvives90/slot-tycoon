@@ -2,6 +2,31 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.21.0
+
+### Que se entienda
+- La ventana de antes de salir explica cada novedad la primera vez que te la encuentras: rally de tramos, eliminatorias de dragster, limitador de potencia, alerones y rivales adaptados.
+- Ficha de rivales antes de cada carrera: cómo viene cada uno respecto a tu vuelta ideal (en rojo los que van por delante) y un resumen: con ventaja, muy reñido o duro.
+- En los campeonatos fáciles, los rivales que van sobrados también se ajustan, así que los campeonatos iniciales no se escapan.
+
+### Rally
+- Polvo detrás del coche, más cuanto más derrapas.
+- Crujido de grava en vez de chirrido de neumáticos.
+- Zonas de barro en algunas curvas: se ven oscuras, frenan y deslizan.
+
+### Dragster por eliminatorias
+- En los campeonatos de dragster, cada ronda es una eliminatoria: semifinal uno contra uno contra el rival más flojo y, si ganas, final contra el ganador de la otra semifinal.
+- La clasificación sale del cuadro: campeón, finalista y 3.º/4.º por tiempo.
+- Los tiempos de dragster y de los tramos cuentan para los rankings online de cada recta y cada tramo.
+
+### Online
+- Las salas pueden ser de rally (crono contra crono, sin verse) o de dragster (pique en paralelo).
+- Los rankings incluyen los tramos y las rectas de dragster, con su nombre.
+
+### Correcciones importantes
+- Acabar 9.º o 10.º en un rally de 10 pilotos dejaba el dinero estropeado (NaN), y al volver a abrir el juego la partida podía reiniciarse. Arreglado.
+- Si una partida ya tenía el dinero estropeado, ahora se repara: nunca se borra.
+
 ## 6.20.0
 
 ### Circuitos sin pistas que se pisan

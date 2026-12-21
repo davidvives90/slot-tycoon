@@ -20,7 +20,7 @@ function stageSegs(rows, turns, width) {
   var segs = [];
   rows.forEach(function (row, i) {
     var ext = 0, toks = [];
-    row.forEach(function (t) { if (t[0] === 'w') { ext += 4 * t[2] * Math.sin(t[1] * Math.PI / 180); toks.push(W(t[1], t[2])); } else { ext += t[1]; toks.push([['S', t[1]]]); } });
+    row.forEach(function (t, j) { if (t[0] === 'w') { ext += 4 * t[2] * Math.sin(t[1] * Math.PI / 180); var wv = W(t[1], t[2]); if ((i * 3 + j) % 5 === 3) wv = wv.map(function (sg) { return sg.concat([{ mud: true }]); }); toks.push(wv); } /* v6.21: barro en algunas curvas */ else { ext += t[1]; toks.push([['S', t[1]]]); } });
     toks.splice(Math.ceil(toks.length / 2), 0, [['S', Math.max(0.05, width - ext)]]); // el relleno va entre dos curvas, nunca dentro de una
     toks.forEach(function (tk) { segs = segs.concat(tk); });
     if (i < rows.length - 1) {
@@ -87,7 +87,7 @@ function discInit(opt) {
   R.disc = tr.stage ? 'rally' : tr.drag ? 'drag' : '';
   if (!R.disc) return;
   R.finIdx = tr.finIdx;
-  if (R.mode === 'race' || R.mode === 'quali') R.laps = 1;
+  if (R.mode === 'race' || R.mode === 'quali' || R.mode === 'online') R.laps = 1;
   R.racers.forEach(function (r) { r.raceLaps = 1; r.lap = 0; r.s = 0; r.idx = 0; });
   if (R.disc === 'rally') {
     // todos corren a la vez el mismo carril; los rivales no se ven (crono contra crono)
@@ -103,6 +103,7 @@ function discInit(opt) {
     R.splits = sp; R.splitBest = sp.map(function () { return 0; });
     R.racers.forEach(function (r) { r.splitT = []; r.splitK = 0; });
   }
+  if (R.disc === 'drag' && R.mode === 'race' && R.racers.length >= 3) dragBracketInit(); // v6.21: eliminatorias
   if (R.disc === 'drag') {
     R.goDelay = 0.4; // árbol «pro»: verde 0,4 s después del último ámbar
     R.racers.forEach(function (r) { if (!r.isPlayer && !r.remote) r.launch = Math.min(0.92, 0.6 + (r.skill - 0.85) * 1.3 + (Math.random() - 0.5) * 0.08); });
@@ -174,6 +175,7 @@ function discNotes(p) {
   var out = [];
   if (R.disc === 'drag') out.push('🏁 ET ' + Math.max(0, (p.lastLap || 0) - (p.rt || 0)).toFixed(3) + ' s · ' + (p.trapEnd || 0) + ' km/h en meta' + (p.rt != null ? ' · reacción ' + p.rt.toFixed(3) + ' s' : '') + (R.jumped ? ' · 🔴 luz roja' : ''));
   if (R.disc === 'rally') out.push('🏔 Tramo: ' + fmtT(p.lastLap || 0) + ' · ' + (p.offs || 0) + ' salidas');
+  if (R.bracket) R.bracket.log.forEach(function (x) { out.push('🚦 ' + x); });
   return out;
 }
 // la clasificación de los tramos y del dragster se ve en el campeonato: no hay parrilla que elegir
@@ -230,19 +232,21 @@ function champGap(c) {
 function aiPace(cur, c, tid) {
   var key = cur.race + '|' + tid + '|' + JSON.stringify(S.owned[cur.car] ? S.owned[cur.car].up : {});
   if (cur.aiq && cur.aiq.key === key) return cur.aiq.q;
-  var q = cur.rivals.map(function () { return 1; });
+  var q = cur.rivals.map(function () { return 1; }), pTs = 0, natS = [];
+  if (getTrack(tid).drag) { cur.aiq = { key: key, q: q }; return q; } // dragster: se decide en la pista, uno contra uno
   try {
     var tr = getTrack(tid), lane = c.digital ? 0 : 1, half = function () { return 0.5; }, cap = champPwCap(c), o = carRec(cur.car);
     var pT = simLapTime(CARS[cur.car], o.up, tr, lane, 0.985, 2, half, setupFor(cur.car, tid), c.noMag, { pwCap: cap });
     var nat = cur.rivals.map(function (r) { return simLapTime(CARS[r.car], r.up, tr, lane, Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), 2, half, null, c.noMag, { pwCap: cap }); });
-    var best = Math.min.apply(null, nat), target = pT * (1 + champGap(c));
+    var best = Math.min.apply(null, nat), target = pT * (1 + champGap(c)); var pTs = pT, natS = nat;
     q = nat.map(function (t) {
       var rel = Math.min(0.03, t / best - 1);            // el orden entre rivales se respeta, pero apretados (máx. 3 %)
       var tt = target * (1 + rel * 0.7);
-      return t > tt ? Math.min(1.25, t / tt) : 1;
+      if (t > tt) return Math.min(1.25, t / tt);
+      return (c.lvl || 0.5) < 0.6 ? Math.max(0.92, t / tt) : 1; // en los fáciles, los que van sobrados también se ajustan
     });
   } catch (e) { console.warn('aiPace', e); }
-  cur.aiq = { key: key, q: q }; save();
+  cur.aiq = { key: key, q: q, pT: pTs, rt: natS.map(function (t, i) { return t / (q[i] || 1); }) }; save();
   return q;
 }
 
@@ -261,4 +265,84 @@ function bestNextChamp() {
   if (!list.length) return null;
   list.sort(function (a, b) { return (a.won - b.won) || (b.val - a.val); });
   return list[0];
+}
+
+
+// ---------- v6.21: eliminatorias de dragster (semifinal y final, uno contra uno) ----------
+function dragScore(r) { return r.st.vmax * Math.sqrt(r.st.kAcc) * (r.skill || 0.9); }
+function dragBracketInit() {
+  var riv = R.racers.filter(function (r) { return !r.isPlayer; }).sort(function (a, b) { return dragScore(a) - dragScore(b); });
+  var opp = riv[0];
+  R.bracket = { round: 'semi', opp: opp, semiB: riv.slice(1, 3), extra: riv.slice(3), log: [] };
+  R.racers.forEach(function (r) { if (!r.isPlayer && r !== opp) { r.parked = true; r.hidden = true; } });
+}
+function dragNextRun(nu, old) {
+  var P = R.player;
+  old.parked = true; old.hidden = true;
+  nu.parked = false; nu.hidden = false;
+  if (nu.lane === P.lane) { nu.lane = (P.lane + 1) % 4; nu.profile = aiProfile(R.track.lanes[nu.lane], nu.st, nu.skill || 0.9); }
+  [P, nu].forEach(function (r) { r.finished = false; r.finishTime = 0; r.lap = 0; r.s = 0; r.idx = 0; r.v = 0; r.slide = 0; r.slideW = 0; r.off = null; r.lapStart = 0; r.rt = null; r.pen = 0; r.spinWarned = false; r.sec = 0; r.secStart = 0; });
+  R.done = false; R.phase = 'lights'; R.lightT = 0; R.jumped = false; R.goAt = 0; R.reactDone = false;
+  var hl = document.getElementById('hudLights'); if (hl) hl.className = 'lights on';
+}
+// se llama cuando el jugador ha cruzado la meta; true = la eliminatoria sigue (o esperamos al rival)
+function dragBracketNext() {
+  var B = R && R.bracket; if (!B || B.over) return false;
+  var P = R.player, o = B.opp;
+  if (!o.finished) { if (!B.waitT) B.waitT = performance.now(); if (performance.now() - B.waitT < 6000) return true; o.finished = true; o.finishTime = 99; }
+  B.waitT = 0;
+  var pT = P.finishTime, oT = o.finishTime, win = pT <= oT;
+  var est = function (r) { return oT * dragScore(o) / dragScore(r) * (1 + (Math.random() - 0.5) * 0.03); };
+  B.log.push((B.round === 'semi' ? 'Semifinal' : 'Final') + ': ' + (win ? 'ganas a ' : 'pierdes con ') + o.name + ' (' + pT.toFixed(3) + ' / ' + oT.toFixed(3) + ' s)');
+  if (B.round === 'semi') {
+    var a = B.semiB[0], b = B.semiB[1];
+    a.simT = est(a); if (b) b.simT = est(b);
+    B.finB = !b || a.simT <= b.simT ? a : b; B.loseB = b ? (B.finB === a ? b : a) : null;
+    if (win) {
+      B.loseA = o; o.simT = oT; B.round = 'final'; B.opp = B.finB;
+      flash('🏁 ¡Ganas la semifinal! Final contra ' + B.finB.name, false, 'g'); sfx('record');
+      dragNextRun(B.finB, o);
+      return true;
+    }
+    // eliminado en semifinal: la final se simula; el 3.º puesto, por tiempo contra el otro eliminado
+    var fo = est(o), ff = B.finB.simT * (1 + (Math.random() - 0.5) * 0.02);
+    o.simT = fo; B.finB.simT = ff;
+    B.order = fo <= ff ? [o, B.finB] : [B.finB, o];
+    var los = [P]; if (B.loseB) los.push(B.loseB);
+    los.sort(function (x, y) { return (x === P ? pT : x.simT) - (y === P ? pT : y.simT); });
+    B.order = B.order.concat(los);
+    B.log.push('Final: ' + B.order[0].name + ' gana a ' + B.order[1].name);
+    flash('🏁 Eliminado en semifinal', true);
+  } else {
+    B.order = win ? [P, o] : [o, P];
+    var l = [B.loseA, B.loseB].filter(Boolean).sort(function (x, y) { return (x.simT || 99) - (y.simT || 99); });
+    B.order = B.order.concat(l);
+    flash(win ? '🏆 ¡Ganas la final!' : '🥈 Subcampeón: ' + o.name + ' gana la final', !win, win ? 'p' : 'y');
+  }
+  B.extra.forEach(function (r) { r.simT = est(r) * 1.02; B.order.push(r); });
+  B.over = true;
+  B.order.forEach(function (r, i) {
+    r.hidden = false;
+    if (r !== P && (r.parked || !r.finishTime || r.finishTime >= 99)) { r.finishTime = r.simT || 99; r.lastLap = r.finishTime; r.bestLap = 0; } // simulados: sin vuelta rápida
+    if (i >= 2) r.finishTime = Math.max(r.finishTime, B.order[i - 1].finishTime + 0.005); // el orden de la eliminatoria manda
+    r.finished = true; r.lap = 1;
+  });
+  R.forceOrder = B.order;
+  return false;
+}
+
+// ---------- v6.21: explicaciones la primera vez que te encuentras cada novedad ----------
+function tipFor(cur, c, kind) {
+  var key = cur.race + kind;
+  if (cur.tipKey === key) return cur.tip || '';
+  S.tips = S.tips || {};
+  var car = CARS[cur.car], o = carRec(cur.car), tr = getTrack(c.tracks[cur.race]), cap = capCv(c, car), tip = '', id = '';
+  if (tr.stage && !S.tips.rally) { id = 'rally'; tip = '🏔 Rally de tramos: un solo carril de tierra. Los rivales corren a la vez pero no se ven; cada ~10 s un parcial te dice en qué puesto vas. En tierra se derrapa mucho: entra suave y abre gas al salir.'; }
+  else if (tr.drag && !S.tips.drag) { id = 'drag'; tip = '🚦 Dragster por eliminatorias: semifinal uno contra uno y, si ganas, la final. Rojo → ámbar → verde: sal justo con el verde (si te adelantas, luz roja) y no aprietes a fondo parado, que patina.'; }
+  else if (cap && cvEff(car, o.up) > cap && !S.tips.limiter) { id = 'limiter'; tip = '🔒 Este campeonato tiene límite de potencia: tu coche corre a ' + cap + ' CV aunque lo hayas mejorado más. Aquí ganan los reglajes y el pilotaje.'; }
+  else if (wingsFor(car) && !S.tips.wings) { id = 'wings'; tip = '🪽 Tu coche ya tiene alerones en la puesta a punto: alto detrás derrapa menos; alto delante entra mejor en curva. Los dos restan algo de punta.'; }
+  else if (!S.tips.rivals) { id = 'rivals'; tip = '📊 Los rivales se ajustan a tu coche para que las carreras sean reñidas. Abajo ves cómo vienen respecto a tu vuelta ideal: en los campeonatos difíciles, van por delante.'; }
+  if (id) { S.tips[id] = 1; save(); }
+  cur.tipKey = key; cur.tip = tip;
+  return tip;
 }

@@ -78,11 +78,19 @@ function migrate() {
 }
 function load() {
   try { var t = localStorage.getItem(SAVE_KEY); S = t ? JSON.parse(t) : newState(); } catch (e) { S = newState(); }
-  if (!S || typeof S.money !== 'number') S = newState();
+  // v6.21: una partida con el dinero estropeado (NaN se guarda como null) se repara, nunca se borra
+  if (!S || typeof S !== 'object' || !S.owned) S = newState();
+  else if (typeof S.money !== 'number' || !isFinite(S.money)) S.money = typeof S.moneyOk === 'number' ? S.moneyOk : 30000;
+  if (typeof S.earned !== 'number' || !isFinite(S.earned)) S.earned = 0;
+  if (S.current && S.current.pts) S.current.pts = S.current.pts.map(function (p) { return typeof p === 'number' && isFinite(p) ? p : 0; });
   migrate();
   S.userTracks.forEach(function (t) { if (!trackDef(t.id)) TRACKS.push(t); });
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+function save() {
+  if (typeof S.money === 'number' && isFinite(S.money)) S.moneyOk = S.money; else S.money = S.moneyOk || 0; // v6.21: nunca se guarda un dinero roto
+  if (S.current && S.current.pts) S.current.pts = S.current.pts.map(function (p) { return isFinite(p) ? p : 0; });
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
+}
 
 function fmt(n) { return Math.round(n).toLocaleString('es-ES') + ' €'; }
 // v6.9: a partir del minuto, formato de reloj (1:05.123) en vez de 65.123 s
@@ -237,8 +245,9 @@ function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
   AU.gW.gain.setTargetAtTime(on * 0.004 * speedFrac * V.wh, t, 0.05);
   AU.o4.frequency.setTargetAtTime(40 + rivalFrac * 120, t, 0.12);
   AU.gR.gain.setTargetAtTime(on * 0.03 * Math.min(1, rivalFrac * 1.5), t, 0.1);
-  AU.gS.gain.setTargetAtTime(on * Math.min(0.16, slide * 0.35), t, 0.03);
-  AU.sq.frequency.setTargetAtTime(2200 + slide * 1500, t, 0.05);
+  var dirt = R && R.track && R.track.dirt; // v6.21: en tierra, crujido de grava en vez de chirrido
+  AU.gS.gain.setTargetAtTime(on * (dirt ? Math.min(0.22, 0.05 * speedFrac + slide * 0.45) : Math.min(0.16, slide * 0.35)), t, 0.03);
+  AU.sq.frequency.setTargetAtTime(dirt ? 420 + speedFrac * 650 + slide * 300 : 2200 + slide * 1500, t, 0.05);
   AU.gC.gain.setTargetAtTime(on * (crowd || 0), t, 0.4);
   // v6.10: estilo de sonido (Ajustes): «slot» = motor eléctrico real; «tv» = motor de coche; «mix» = los dos
   var st = S.sndStyle || 'mix', comb = st === 'slot' ? 0 : 1, el = st === 'tv' ? 0.25 : st === 'slot' ? 1.25 : 0.85;
@@ -252,7 +261,7 @@ function audioMotor(speedFrac, thr, slide, rivalFrac, crowd) {
 }
 // v6.10: «tac» de las juntas entre piezas de pista (cada ~35 cm a escala de maqueta)
 function audioJoints(dist, speedFrac) {
-  if (!AU || !S.sound || (S.sndStyle || 'mix') === 'tv') return;
+  if (!AU || !S.sound || (S.sndStyle || 'mix') === 'tv' || (R && R.track && R.track.dirt)) return;
   AU.joint += dist; if (AU.joint < 0.35) return; AU.joint = 0;
   if (speedFrac > 0.08) noiseHit(0.025, 1800, 0.02 + speedFrac * 0.03);
 }
@@ -1422,7 +1431,7 @@ function update(dt) {
   R.vibT -= dt;
   if (Math.abs(p.slide) > 0.12 && R.vibT <= 0 && !p.off) { vibrate(Math.round(8 + Math.abs(p.slide) * 40)); R.vibT = 0.16; }
   if (R.mode === 'race' && R.t > 2) { var mp = positions().indexOf(p) + 1; if (R.lastPos && mp < R.lastPos) R.ovt += R.lastPos - mp; R.lastPos = mp; }
-  if (R.done && !onlineWaiting()) { finishSession(); return; } // v6.13: en online se espera a los demás
+  if (R.done && !onlineWaiting() && !dragBracketNext()) { finishSession(); return; } // v6.13: en online se espera a los demás · v6.21: eliminatorias de dragster
   var riv = 0, nr = 0; R.racers.forEach(function (r) { if (!r.isPlayer && !r.hidden) { riv += r.v / r.st.vmax; nr++; } });
   audioMotor(p.v / p.st.vmax, S.trigTap ? (R.tapT || 0) : curveThr(input.thr), Math.abs(p.slide), nr ? riv / nr : 0, R.mode === 'race' ? 0.05 : 0.0);
   audioJoints(p.v * dt, p.v / p.st.vmax);
@@ -1559,7 +1568,7 @@ function stepAll(h, silent) {
   bottleneck(n);
   if (R.track.digital) traffic(n);
   R.racers.forEach(function (r) {
-    if (r.remote) return; // coche de otro jugador: lo mueve la red
+    if (r.remote || r.parked) return; // coche de otro jugador: lo mueve la red · aparcado: espera su eliminatoria
     if (r.finished) { r.throttle = 0.25; }
     else if (r.isPlayer && !r.aiDrive) {
       if (S.trigTap) { // v6.8.2 pulsador puro: pulsado = gas a fondo, soltado = freno. Sin limitador: hay que levantar antes de las curvas
@@ -1713,6 +1722,7 @@ function fastLapAnnounce(r, lt) {
 function flash(msg, bad, col) { R.msg = msg; R.msgT = 1.4; R.msgBad = !!bad; R.msgCol = col || ''; }
 
 function positions() {
+  if (R.forceOrder) return R.forceOrder.slice(); // v6.21: orden de la eliminatoria de dragster
   var arr = R.racers.slice();
   arr.sort(function (a, b) {
     if (a.finished && b.finished) return (b.lap - a.lap) || (a.finishTime - b.finishTime);
@@ -2000,19 +2010,19 @@ function endRace(abandon) {
   var mult = (replay ? 0.45 : 1) * seasonPrize() * ECON_PRIZE;
   var fastest = R.racers.filter(function (r) { return r.bestLap; }).sort(function (a, b) { return a.bestLap - b.bestLap; })[0];
   var res = pos.map(function (r, i) {
-    var pts = c.club ? r.lap : Math.ceil(((R.racers.length > 4 ? POINTS8 : POINTS)[i] + (r === fastest ? 1 : 0)) * roundPtsMul(cur)); // en el Club se suman vueltas
+    var pts = c.club ? r.lap : Math.ceil((((R.racers.length > 4 ? POINTS8 : POINTS)[i] || 0) + (r === fastest ? 1 : 0)) * roundPtsMul(cur)); // en el Club se suman vueltas
     cur.pts[r.ent] += pts;
     return { name: r.isPlayer ? myName() : r.name, car: r.car.name, best: r.bestLap, offs: r.offs, pts: pts, me: r.isPlayer, fl: r === fastest,
       stops: r.stops, laps: r.lap, kmh: r.finishTime && r.lap ? kmhOf(R.track.lanes[r.lane].len * r.lap / r.finishTime, r.car.cls) : 0, pen: r.pen || 0, total: r.isPlayer && abandon ? null : r.finishTime, gap: i && pos[0].finished && r.finished && !(r.isPlayer && abandon) ? r.finishTime - pos[0].finishTime : null, secB: r.secBest.slice(), lane: r.lane, color: r.color, top: r.trapBest || 0 };
   });
   var myPos = pos.indexOf(p) + 1;
-  var prize = abandon ? 0 : Math.round(c.prize * (R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] * mult * roundPrizeMul(cur) * (R.aidMul || 1) / 10) * 10;
+  var prize = abandon ? 0 : Math.round(c.prize * ((R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT)[myPos - 1] || 0) * mult * roundPrizeMul(cur) * (R.aidMul || 1) / 10) * 10;
   S.money += prize; S.earned += prize; S.races++; checkUnlocks();
   // patrocinador
   // equipo: premio del compañero (50 %) y sueldos del personal
   var mate = R.racers.filter(function (r) { return r.mate; })[0], mateInfo = null;
   var split = R.racers.length > 4 ? PRIZE8 : PRIZE_SPLIT;
-  if (mate) { var mp = pos.indexOf(mate) + 1, mpz = Math.round(c.prize * split[mp - 1] * mult * 0.5 / 10) * 10; S.money += mpz; S.earned += mpz; mateInfo = { name: mate.name, pos: mp, prize: mpz }; }
+  if (mate) { var mp = pos.indexOf(mate) + 1, mpz = Math.round(c.prize * (split[mp - 1] || 0) * mult * 0.5 / 10) * 10; S.money += mpz; S.earned += mpz; mateInfo = { name: mate.name, pos: mp, prize: mpz }; }
   var wages = teamWages(c);
   S.money -= wages;
   var spon = null;
@@ -2105,7 +2115,7 @@ SCREENS.final = function (root) {
   var order = cur.pts.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p - a.p || (a.i === 0 ? -1 : 1); });
   var myPos = order.map(function (o) { return o.i; }).indexOf(0) + 1;
   var replay = S.results[c.id] === 1;
-  var bonus = Math.round(c.bonus * (cur.pts.length > 4 ? BONUS8 : BONUS_SPLIT)[myPos - 1] * (replay ? 0.45 : 1) * seasonPrize() * ECON_BONUS / 10) * 10;
+  var bonus = Math.round(c.bonus * ((cur.pts.length > 4 ? BONUS8 : BONUS_SPLIT)[myPos - 1] || 0) * (replay ? 0.45 : 1) * seasonPrize() * ECON_BONUS / 10) * 10;
   var before = CHAMPS.filter(champUnlocked).map(function (x) { return x.id; });
   S.money += bonus; S.earned += bonus;
   if (!c.quick && (!S.results[c.id] || myPos < S.results[c.id])) S.results[c.id] = myPos;
