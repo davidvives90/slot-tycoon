@@ -20,7 +20,12 @@ function ensureDepth(cur) {
 function roundFmt(cur) { ensureDepth(cur); return (cur.fmt && cur.fmt[cur.race]) || 'normal'; }
 function roundPtsMul(cur) { var f = roundFmt(cur); return f === 'double' ? 2 : f === 'sprint' ? 0.5 : 1; }
 function roundPrizeMul(cur) { return roundFmt(cur) === 'sprint' ? 0.6 : 1; }
-function roundLaps(cur, c) { return roundFmt(cur) === 'sprint' ? Math.max(3, Math.round(c.laps * 0.55)) : c.laps; }
+function roundLaps(cur, c) {
+  var L = c.laps;
+  // v6.20: si el circuito se ha tenido que agrandar para que no se crucen las pistas, se corren menos vueltas
+  if (L && L < 900 && cur && c.tracks && c.tracks[cur.race]) { try { var tid = c.tracks[cur.race], t = getTrack(tid), want = +(String(tid).split('@')[1] || 1), k = (t.def.scale || 1) / want; if (k > 1.15) L = Math.max(3, Math.round(L / k)); } catch (e) { } }
+  return roundFmt(cur) === 'sprint' ? Math.max(3, Math.round(L * 0.55)) : L;
+}
 // parrilla invertida: la general al revés (sin clasificación)
 // modo Club: sin clasificación; en cada manga todos rotan de carril
 function clubGrid(cur) {

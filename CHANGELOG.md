@@ -2,6 +2,21 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.20.0
+
+### Circuitos sin pistas que se pisan
+- Revisados los 347 trazados (circuitos, versiones ampliadas de los campeonatos y circuitos del mundo). Ninguna parte de la pista pasa por encima de otra si no es por un puente.
+- Los circuitos que al reducirse se tocaban se agrandan solos lo justo. Si la vuelta sale bastante más larga, se corren menos vueltas.
+- «Ocho del Abuelo» y «Montaña Rusa» ya no se cruzan a nivel: ahora tienen puente.
+- «El Laberinto» abre las horquillas para que no se monten sobre la recta.
+- Fuera los estrechamientos donde los carriles se cruzaban unos sobre otros.
+
+### Rally
+- El tramo es un camino estrecho de tierra con un solo carril y una sola guía.
+- Se derrapa mucho y se aguanta bastante más cruzado antes de salirse.
+- Un poco menos de velocidad punta que en asfalto (tierra = menos adherencia).
+- Corren 10 pilotos crono contra crono. Los parciales te dicen en qué puesto vas.
+
 ## 6.19.0
 
 ### Rivales que aprietan

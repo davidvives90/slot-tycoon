@@ -34,6 +34,7 @@ function solveSegs(segs) {
   return { segs: out, endHeading: h };
 }
 
+var MERGES = false; // v6.20: sin estrechamientos donde los carriles se cruzan unos sobre otros
 var CROSSINGS = false; // v5.0: sin cruces de carril (resultaban confusos)
 var BRIDGE_H = 0.1;    // altura del puente (m), con rampas largas y suaves
 var Z_SPLIT = 0.035;   // por encima de esta altura se dibuja en la capa superior
@@ -44,6 +45,7 @@ function buildTrack(def) {
   var cx = [], cy = [], ch = [], ck = [], cz = [], gm = [], tg = [], bank = [], mw = [], feat = [];
   var x = 0, y = 0, h = 0, humps = [], changers = [], cnum = [], curveNo = 0, linkAt = null;
   var dig = !!def.digital, HALF = dig ? DIG_HALF : TRACK_HALF_STD, OFFS = dig ? DIG_OFFS : LANE_OFFS;
+  if (def.stage) { HALF = 0.075; OFFS = [0, 0, 0, 0]; } // v6.20: tramo de rally: un solo carril, una sola guía, camino estrecho
   solved.segs.forEach(function (s) {
     var len, k, o;
     if (s[0] === 'S') { len = s[1]; k = 0; o = s[2] || {}; } else { len = Math.abs(s[1]) * Math.PI / 180 * s[2]; k = (s[1] > 0 ? 1 : -1) / s[2]; o = s[3] || {}; }
@@ -54,14 +56,15 @@ function buildTrack(def) {
       var u = (i + 0.5) / n;
       cx.push(x); cy.push(y); ch.push(h); ck.push(k); cnum.push(s[0] === 'T' ? curveNo : 0);
       var z = 0, g = 1, w = 1, f = '';
-      if (o.bridge) { z = BRIDGE_H * (u < 0.42 ? smooth01(smooth01(u / 0.42)) : u > 0.58 ? smooth01(smooth01((1 - u) / 0.42)) : 1); f = 'bridge'; }
+      if (o.bridge && o.wide) { z = BRIDGE_H * (u < 0.2 ? smooth01(smooth01(u / 0.2)) : u > 0.8 ? smooth01(smooth01((1 - u) / 0.2)) : 1); f = 'bridge'; }
+      else if (o.bridge) { z = BRIDGE_H * (u < 0.42 ? smooth01(smooth01(u / 0.42)) : u > 0.58 ? smooth01(smooth01((1 - u) / 0.42)) : 1); f = 'bridge'; }
       if (o.hump) { z = 0.04 * Math.pow(Math.sin(Math.PI * u), 2); f = 'hump'; }
       if (o.under) z = -2.5; // v6.15: tramo oculto bajo el tablero (vuelta de la recta de dragster)
       if (o.slip) { g = 0.6; f = 'slip'; }
       if (o.skid) { g = 0.74; f = 'skid'; }
       if (o.bank) { g = 1.2; f = 'bank'; }
       if (o.mud) { g = 0.74; f = 'mud'; }
-      if (o.merge) { w = u < 0.38 ? 1 - smooth01(u / 0.38) : u > 0.62 ? smooth01((u - 0.62) / 0.38) : 0; f = 'merge'; }
+      if (o.merge && MERGES) { w = u < 0.38 ? 1 - smooth01(u / 0.38) : u > 0.62 ? smooth01((u - 0.62) / 0.38) : 0; f = 'merge'; }
       // v6.10: las curvas cerradas agarran más (R1 ×1,9; R2 ×1,3; R3 y R4 igual): antes el límite en una horquilla
       // estaba en el 20-29 % de la punta y un 35-40 % de gatillo era imposible de trazar
       if (k) g *= tightGrip(Math.abs(k));
@@ -391,7 +394,7 @@ function stepRacer(r, track, dt, t, rnd) {
   var dmgP = 1 - 0.09 * r.dmg; // motor y transmisión tocados
   // v6.15: con poco agarre las ruedas no transmiten: acelera menos y no llega a la misma punta
   var trc = Math.max(0.3, Math.min(1, racerGrip(r) / st.grip));
-  var target = thr * st.vmax * dmgP * (0.84 + 0.16 * trc);
+  var target = thr * st.vmax * dmgP * (0.84 + 0.16 * trc) * (track.dirt ? 0.88 : 1); // en tierra, algo menos de punta
   var massF = r.fuelOn ? 1 + Math.max(0, r.fuel) * 0.018 : 1; // el depósito lleno pesa
   if (r.airT > 0) { r.airT -= dt; thr = 0; target = r.v; } // en el aire: las ruedas no empujan
   var a = r.airT > 0 ? -0.05 : target > r.v ? st.kAcc * dmgP / massF * (target - r.v) * Math.pow(trc, 1.6) : st.kBrake * (r.brakeMul || 1) / Math.sqrt(massF) * (target - r.v) - 0.15; // v6.10: freno del mando
@@ -430,7 +433,7 @@ function stepRacer(r, track, dt, t, rnd) {
   if (over > 0 && ex <= 0) { r.v *= 1 - over * 0.9 * dt; r.wearAdd += ds / L.len * 0.012 * r.tyreF * over * 6; }
   if (ex > 0 && Math.abs(r.slide) < 0.02 && Math.abs(r.slideW) < 0.3) r.slideDir = kd;
   var kS, kD, tA;
-  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(track.dirt ? 2.6 : (st.driftCap || 1.7), st.driftGain * 0.85 * (track.dirt ? 1.7 : 1) * ex * ex / (ex + 0.1)); kS = 15; kD = 6.2; }
+  if (ex > 0) { tA = (kd === r.slideDir ? 1 : -1) * Math.min(track.dirt ? 2.6 : (st.driftCap || 1.7), st.driftGain * 0.85 * (track.dirt ? 1.5 : 1) * ex * ex / (ex + 0.1)); kS = 15; kD = 6.2; }
   else { tA = 0; kS = 15 * st.recover * (1 + Math.max(0, -ex) * 0.5); kD = 2 * 0.72 * Math.sqrt(kS); }
   r.slideW += (kS * (tA - r.slide) - kD * r.slideW) * dt;
   r.slide += r.slideW * dt;
@@ -442,7 +445,7 @@ function stepRacer(r, track, dt, t, rnd) {
   r.tyreLife = tyreLife(r.compound, r.tyreUse, grooveOn(r)); r.tyreM = tyreGripOfLife(r.tyreLife);
   if (abs > 0.015) r.v *= 1 - Math.min(0.5, (0.08 + abs * 0.75 + Math.max(0, ex) * 0.45) * (st.scrubK || 1) * dt);
   var ev = null;
-  if (abs > st.slideMax * (r.tapAid ? 1.15 : 1) * (track.dirt ? 1.7 : 1)) { // con el pulsador, un 15 % más de margen antes de salirse
+  if (abs > st.slideMax * (r.tapAid ? 1.15 : 1) * (track.dirt ? 2.3 : 1)) { // en tierra se aguanta mucho más cruzado // con el pulsador, un 15 % más de margen antes de salirse
     // demasiado cruzado: ¡fuera! Cuanto más rápido, más se rompe
     r.offs++; if (typeof R !== 'undefined' && R && R.track && R.track.cnum) (r.offLog || (r.offLog = [])).push(curveAt(R.track, r.idx));
     addDamage(r, 0.035 + 0.07 * Math.min(1, r.v / st.vmax));

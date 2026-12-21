@@ -3,8 +3,37 @@ var SAVE_KEY = 'slot_tycoon_v1';
 var S; // estado guardado
 var TRACK_CACHE = {};
 function getTrack(id) {
-  if (!TRACK_CACHE[id]) TRACK_CACHE[id] = buildTrack(trackDef(id));
+  if (!TRACK_CACHE[id]) {
+    var d = trackDef(id), t = buildTrack(d);
+    // v6.20: ningún tramo puede pasar por encima de otro (salvo en un puente). Si al reducir el circuito se tocan,
+    // se agranda hasta que haya hueco para los 4 carriles.
+    if (d && !d.stage && !d.drag && !d.user) {
+      var base = d.base || d.id, k = d.scale || 1, tries = 0;
+      while (trackMinSep(t) < 0.5 && tries++ < 18) {
+        k *= 1.1; var d2 = {}, dk = trackDef(base + '@' + k.toFixed(3)); for (var key in dk) d2[key] = dk[key];
+        d2.id = id; t = buildTrack(d2);
+      }
+    }
+    TRACK_CACHE[id] = t;
+  }
   return TRACK_CACHE[id];
+}
+// distancia mínima entre dos partes del trazado que no son vecinas (a la misma altura): rejilla espacial
+function trackMinSep(t) {
+  var n = t.n, cell = 0.5, gap = Math.round(1.5 / SIM_DS), grid = {}, m = 9, i;
+  for (i = 0; i < n; i += 3) { var k = Math.floor(t.cx[i] / cell) + ',' + Math.floor(t.cy[i] / cell); (grid[k] = grid[k] || []).push(i); }
+  for (i = 0; i < n; i += 3) {
+    var gx = Math.floor(t.cx[i] / cell), gy = Math.floor(t.cy[i] / cell);
+    for (var ax = -1; ax <= 1; ax++) for (var ay = -1; ay <= 1; ay++) {
+      var L = grid[(gx + ax) + ',' + (gy + ay)]; if (!L) continue;
+      for (var q = 0; q < L.length; q++) {
+        var j = L[q], dd = Math.abs(i - j); if (Math.min(dd, n - dd) < gap) continue;
+        if (Math.abs(t.cz[i] - t.cz[j]) > 0.03) continue;
+        var d = Math.hypot(t.cx[i] - t.cx[j], t.cy[i] - t.cy[j]); if (d < m) m = d;
+      }
+    }
+  }
+  return m;
 }
 function trackOptions(sel) {
   function opt(t) { return '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + (t.real ? ' (' + t.country + ')' : '') + '</option>'; }
@@ -567,7 +596,7 @@ function startChamp(c, owned, direct) {
     var pool = CARS.filter(function (k) { return eligible(c, k); });
     // rivales de la misma categoría de potencia que tu coche, para carreras más igualadas
     if (c.model == null) { var pc0 = powerCat(CARS[pickId]), same = pool.filter(function (k) { return powerCat(k) === pc0; }); if (same.length >= 2) pool = same; }
-    var nRiv = c.digital ? 7 : champDisc(c) === 'rally' ? 5 : 3, sea = (S.season || 1) - 1;
+    var nRiv = c.digital ? 7 : champDisc(c) === 'rally' ? 9 : 3, sea = (S.season || 1) - 1;
     var riv = shuffle(RIVALS).slice(0, nRiv);
     var rivals = riv.map(function (rv, i) {
       var car = pool[Math.floor(Math.random() * pool.length)], tr = TRAITS[rv.trait];

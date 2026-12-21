@@ -1274,7 +1274,7 @@ function setup3D(track, W, H, dpr, opts) {
   var chk = mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 4, 0.0045, function (i) { return i < 4; }, 0.04), new THREE.MeshStandardMaterial({ map: T.checker, roughness: 0.6 }), false, true);
   scene.add(chk);
   if (track.finIdx) { var fi = track.finIdx; scene.add(mesh3(trackRibbon(track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 4, 0.0046, function (i) { return i >= fi && i < fi + 4; }, 0.04), new THREE.MeshStandardMaterial({ map: T.checker, roughness: 0.6 }), false, true)); } // v6.14: meta
-  track.offs.forEach(function (off, li) {
+  if (!track.dirt) track.offs.forEach(function (off, li) { // v6.20: en el tramo no hay parrilla de 4 carriles
     var gl = trackRibbon(track, off + 0.03, off + 0.012, 2, 0.0045, function (i) { return i >= track.n - 26 && i < track.n - 8; });
     scene.add(mesh3(gl, new THREE.MeshStandardMaterial({ color: LANE_COLORS[li], roughness: 0.5 }), false, true));
     var gl2 = trackRibbon(track, off - 0.012, off - 0.03, 2, 0.0045, function (i) { return i >= track.n - 26 && i < track.n - 8; });
