@@ -500,3 +500,13 @@ input,select{min-height:40px;border-radius:10px;border:1px solid #C4CDD8;padding
 
 /* v6.8: sin texto de ayuda bajo el gatillo */
 #trigger .thint{display:none!important}
+/* v6.22: marcador compacto; neumáticos de agua visibles */
+#hList div{grid-template-columns:8px minmax(62px,auto) 74px 38px 30px;line-height:1.7;white-space:nowrap}
+#hList .gp{display:flex;justify-content:flex-end;align-items:center;gap:5px}
+#hList .hd{line-height:1.2}
+#hList div.gap{display:block;text-align:center;color:#7A8BA0;line-height:.9}
+#hList em.tI{background:#1f9d55}#hList em.tW{background:#1f6fd1}
+#hList div.stg{display:flex;justify-content:space-between;gap:16px;min-width:140px;font-size:12.5px}
+#hList div.stg b{font-weight:700}#hList div.stg span{font-variant-numeric:tabular-nums}
+#race .msg{top:31%}
+#race.vtrig #btnLane{top:auto;bottom:110px;right:104px}body.lefty #race.vtrig #btnLane{right:auto;left:104px}

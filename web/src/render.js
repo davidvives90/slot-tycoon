@@ -55,17 +55,18 @@ function zAt(track, i, off) {
 }
 var RPASS = null; // null: todo · 'ground': nivel del suelo · 'upper': tramos elevados (puentes)
 function inPass(track, i) {
-  if (!RPASS) return true;
   i = ((i % track.n) + track.n) % track.n;
+  if (track.cz[i] < -0.5) return false; // v6.22: lo que va bajo el tablero no se dibuja
+  if (!RPASS) return true;
   var up = track.cz[i] > Z_SPLIT;
   return RPASS === 'upper' ? up : !up;
 }
 function ringPath(g, cam, track, o1, o2, i0, i1, z, fixedZ) {
   // cinta entre desplazamientos o1 y o2 desde i0 hasta i1
-  var p, i, e;
+  var p, i, e, st = false, under = function (q) { return track.cz[((q % track.n) + track.n) % track.n] < -0.5; };
   g.beginPath();
-  for (i = i0; i <= i1; i++) { e = edgePoint(track, i, o1); p = cam.p(e[0], e[1], fixedZ != null ? fixedZ : (z || 0) + zAt(track, i, o1)); if (i === i0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
-  for (i = i1; i >= i0; i--) { e = edgePoint(track, i, o2); p = cam.p(e[0], e[1], fixedZ != null ? fixedZ : (z || 0) + zAt(track, i, o2)); g.lineTo(p[0], p[1]); }
+  for (i = i0; i <= i1; i++) { if (under(i)) continue; e = edgePoint(track, i, o1); p = cam.p(e[0], e[1], fixedZ != null ? fixedZ : (z || 0) + zAt(track, i, o1)); if (!st) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); st = true; }
+  for (i = i1; i >= i0; i--) { if (under(i)) continue; e = edgePoint(track, i, o2); p = cam.p(e[0], e[1], fixedZ != null ? fixedZ : (z || 0) + zAt(track, i, o2)); g.lineTo(p[0], p[1]); }
   g.closePath();
 }
 
@@ -85,8 +86,8 @@ function strokeOff(g, cam, track, off, step) {
   var CH = 24;
   for (var c = 0; c < track.n; c += CH) {
     if (!inPass(track, Math.min(track.n - 1, c + (CH >> 1)))) continue;
-    g.beginPath();
-    for (var i = c; i <= Math.min(c + CH, track.n); i += step) { var e = edgePoint(track, i, off), p = cam.p(e[0], e[1], zAt(track, i, off)); if (i === c) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+    g.beginPath(); var st = false;
+    for (var i = c; i <= Math.min(c + CH, track.n); i += step) { if (track.cz[i % track.n] < -0.5) continue; var e = edgePoint(track, i, off), p = cam.p(e[0], e[1], zAt(track, i, off)), was = st; st = true; if (!was) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
     g.stroke();
   }
 }
@@ -95,8 +96,8 @@ function strokeLane(g, cam, track, L) {
   var CH = 24;
   for (var c = 0; c < track.n; c += CH) {
     if (!inPass(track, Math.min(track.n - 1, c + (CH >> 1)))) continue;
-    g.beginPath();
-    for (var i = c; i <= Math.min(c + CH, track.n); i += 2) { var j = i % track.n, p = cam.p(L.x[j], L.y[j], L.z[j]); if (i === c) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+    g.beginPath(); var st = false;
+    for (var i = c; i <= Math.min(c + CH, track.n); i += 2) { var j = i % track.n; if (L.z[j] < -0.5) continue; var p = cam.p(L.x[j], L.y[j], L.z[j]), was = st; st = true; if (!was) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
     g.stroke();
   }
 }
@@ -230,14 +231,14 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
   if (!up) { g.fillStyle = 'rgba(8,30,10,0.16)'; ribbon(g, cam, track, TRACK_HALF + 0.13, -TRACK_HALF - 0.13, 10); g.fillStyle = 'rgba(8,30,10,0.12)'; ribbon(g, cam, track, TRACK_HALF + 0.075, -TRACK_HALF - 0.075, 10); }
   // canto de la pieza (grosor del plástico) y borde gris
   if (!up) { g.save(); g.translate(0, Math.max(1.5, avg * 0.012)); g.fillStyle = '#4b5058'; ribbon(g, cam, track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 10); g.restore(); }
-  g.fillStyle = '#8d939c';
+  g.fillStyle = track.dirt ? '#7a5a38' : '#8d939c';
   ribbon(g, cam, track, TRACK_HALF + 0.035, -TRACK_HALF - 0.035, 10);
   g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = Math.max(0.8, avg * 0.004);
   strokeOff(g, cam, track, TRACK_HALF + 0.033, 3); strokeOff(g, cam, track, -TRACK_HALF - 0.033, 3);
   // pianos
   var seg = 4;
   for (var k = 0; k < track.n; k += seg) {
-    if (Math.abs(track.ck[k]) < 1e-6 || !inPass(track, k)) continue;
+    if (track.dirt || Math.abs(track.ck[k]) < 1e-6 || !inPass(track, k)) continue;
     var ou = track.ck[k] > 0 ? -1 : 1, red = ((k / seg) | 0) % 2;
     g.fillStyle = red ? '#e3262c' : '#f4f4f4';
     ringPath(g, cam, track, ou * (TRACK_HALF - 0.005), ou * (TRACK_HALF + 0.035), k, Math.min(k + seg, track.n), 0); g.fill();
@@ -247,7 +248,7 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     g.fillStyle = 'rgba(255,255,255,0.35)'; ringPath(g, cam, track, ou * (TRACK_HALF - 0.005), ou * (TRACK_HALF + 0.002), k, Math.min(k + seg, track.n), 0); g.fill();
   }
   // asfalto con textura
-  g.fillStyle = '#3a3d44';
+  g.fillStyle = track.dirt ? '#a87a48' : '#3a3d44';
   ribbon(g, cam, track, TRACK_HALF - 0.004, -TRACK_HALF + 0.004, 10);
   for (var n2 = 0; n2 < 4000; n2++) {
     var ii3 = (rnd() * track.n) | 0, of3 = (rnd() * 2 - 1) * (TRACK_HALF - 0.01); if (!inPass(track, ii3)) continue; var ep3 = edgePoint(track, ii3, of3), pp3 = cam.p(ep3[0], ep3[1], zAt(track, ii3, of3));
@@ -271,7 +272,7 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     }
   }
   // líneas blancas de borde
-  g.strokeStyle = 'rgba(245,245,245,0.85)'; g.lineWidth = Math.max(1, avg * 0.006);
+  g.strokeStyle = track.dirt ? 'rgba(70,45,22,0.55)' : 'rgba(245,245,245,0.85)'; g.lineWidth = Math.max(1, avg * 0.006);
   strokeOff(g, cam, track, TRACK_HALF - 0.014, 2); strokeOff(g, cam, track, -TRACK_HALF + 0.014, 2);
   drawFeatures(g, cam, track, avg, rnd);
   // juntas entre piezas
@@ -304,8 +305,8 @@ function drawTrackSurface(g, cam, track, avg, rnd, opts, up) {
     g.globalAlpha = 1;
     // raíles de cobre a los lados de la ranura
     g.strokeStyle = '#4a2f1c'; g.lineWidth = Math.max(2, avg * 0.026); strokeLane(g, cam, track, L);
-    g.strokeStyle = '#e3a575'; g.lineWidth = Math.max(1.6, avg * 0.02); strokeLane(g, cam, track, L);
-    g.strokeStyle = '#a8653a'; g.lineWidth = Math.max(1.1, avg * 0.012); strokeLane(g, cam, track, L);
+    g.strokeStyle = track.dirt ? '#8b8f94' : '#e3a575'; g.lineWidth = Math.max(1.6, avg * 0.02); strokeLane(g, cam, track, L);
+    g.strokeStyle = track.dirt ? '#5c6066' : '#a8653a'; g.lineWidth = Math.max(1.1, avg * 0.012); strokeLane(g, cam, track, L);
     g.strokeStyle = '#08080a'; g.lineWidth = Math.max(0.9, avg * 0.008); strokeLane(g, cam, track, L);
     g.strokeStyle = 'rgba(70,74,80,0.9)'; g.lineWidth = Math.max(0.4, avg * 0.0025); strokeLane(g, cam, track, L);
   });
@@ -421,7 +422,7 @@ function renderTrackLayer(track, cam, W, H, dpr, opts) {
     var dirt = g.createPattern(dirtTile(), 'repeat');
     [1, -1].forEach(function (sd) {
       for (var i = 0; i < track.n; i += 2) {
-        if (track.cz[i] > 0.005 || track.bank[i]) continue;
+        if (track.cz[i] > 0.005 || track.cz[i] < -0.5 || track.bank[i]) continue;
         var outer = (track.ck[i] > 0 ? -1 : 1) === sd && Math.abs(track.ck[i]) > 0.8;
         var w = 0.05 + 0.025 * Math.sin(i * 0.05 + sd) + (outer ? 0.07 + Math.min(0.06, Math.abs(track.ck[i]) * 0.02) : 0);
         g.fillStyle = dirt; ringPath(g, cam, track, sd * (TRACK_HALF + 0.03), sd * (TRACK_HALF + 0.035 + w), i, Math.min(i + 3, track.n), 0); g.fill();
@@ -775,7 +776,7 @@ function drawMiniMap(g, mm, track, racers) {
   var S = mm.S;
   g.clearRect(0, 0, S, S);
   g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.fill();
-  if (!mm.path) { mm.path = new Path2D(); for (var i = 0; i <= track.n; i += 8) { var p = mm.f(track.cx[i % track.n], track.cy[i % track.n]); if (i) mm.path.lineTo(p[0], p[1]); else mm.path.moveTo(p[0], p[1]); } }
+  if (!mm.path) { mm.path = new Path2D(); var pen = false; for (var i = 0; i <= track.n; i += 8) { var ij = i % track.n; if (track.cz[ij] < -0.5 || (track.stage && i > track.finIdx)) { pen = false; continue; } var p = mm.f(track.cx[ij], track.cy[ij]), wasPen = pen; pen = true; if (wasPen) mm.path.lineTo(p[0], p[1]); else mm.path.moveTo(p[0], p[1]); } }
   g.strokeStyle = '#d7dbe0'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke(mm.path);
   racers.forEach(function (r) {
     var L = track.lanes[r.lane], sm = r.off ? { x: r.off.x, y: r.off.y } : laneSample(L, r.s, r.idx), p = mm.f(sm.x, sm.y);
@@ -1024,7 +1025,7 @@ function drawGuardrails(g, cam, track, avg, rnd) {
   [1, -1].forEach(function (sd) {
     var off = sd * off0;
     for (var i = 0; i < track.n; i += 3) {
-      if (track.cz[i] > 0.005 || track.bank[i]) continue;
+      if (track.cz[i] > 0.005 || track.cz[i] < -0.5 || track.bank[i]) continue;
       var i2 = Math.min(i + 3, track.n - 1), a = edgePoint(track, i, off), b = edgePoint(track, i2, off);
       if (distToTrack(track, a[0], a[1]) < off0 - 0.02 || distToTrack(track, b[0], b[1]) < off0 - 0.02) continue;
       var a0 = cam.p(a[0], a[1], 0), b0 = cam.p(b[0], b[1], 0), a1 = cam.p(a[0], a[1], zr0), b1 = cam.p(b[0], b[1], zr0), a2 = cam.p(a[0], a[1], zr1), b2 = cam.p(b[0], b[1], zr1);

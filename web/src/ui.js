@@ -1188,7 +1188,7 @@ function startSession(mode, opt) {
     entrants.push({ name: myName(), car: CARS[cur.car], up: o.up, setup: setupFor(cur.car, track.def.id), wear: o.wear, isPlayer: true, custom: o.custom, lane: mode === 'quali' ? (c.digital ? 0 : 1) : cur.quali.lanes[0], fuel: tank * setupFor(cur.car, track.def.id).fuel });
     if (mode === 'race') cur.rivals.forEach(function (r, i) {
       var tr = TRAITS[r.trait];
-      entrants.push({ name: r.name, car: CARS[r.car], up: r.up, q: mode === 'race' ? aiq[i] : 1, skill: Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
+      entrants.push({ name: r.name, car: CARS[r.car], up: r.up, q: mode === 'race' ? aiq[i] : 1, skill: Math.min(0.995, r.skill), mistakeMul: tr.mis, trait: r.trait, lane: cur.quali.lanes[i + 1], mate: r.mate, custom: r.mate && S.owned[r.car] ? S.owned[r.car].custom : null });
     });
     laps = mode === 'quali' ? 2 : c.laps;
     var cd = (cur.cond && cur.cond[cur.race]) || {}; opt.rain = cd.rain; opt.wx = cd.wx; opt.twoComp = roundFmt(cur) === 'two'; opt.night = cd.night; opt.dusk = cd.dusk;
@@ -1721,6 +1721,29 @@ function fastLapAnnounce(r, lt) {
 }
 function flash(msg, bad, col) { R.msg = msg; R.msgT = 1.4; R.msgBad = !!bad; R.msgCol = col || ''; }
 
+// clasificación en directo: una línea por piloto (con 8 coches, solo los que importan)
+function raceBoard(pos) {
+  var me = pos.indexOf(R.player), top = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
+  var h = '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">km/h</span></div>', skipped = false;
+  pos.forEach(function (r, i) {
+    if (r.hidden && !r.isPlayer) return;
+    if (pos.length > 6 && i > 2 && Math.abs(i - me) > 1) { if (!skipped && i < me) { h += '<div class="gap">···</div>'; skipped = true; } return; }
+    var gap = gapText(r, pos[0]);
+    h += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? myName().split(' ')[0] : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + '</span>' +
+      '<span class="gp"><em class="tc t' + (r.compound || 'M') + '">' + (r.compound || 'M') + '</em>' + gap + '</span>' +
+      '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
+      '<span class="tp' + (r.trapV && r.trapV >= top ? ' best' : '') + '">' + (r.trapV || '') + '</span></div>';
+  });
+  return h;
+}
+// tramo de rally: clasificación en tu último parcial
+function stageBoard(p) {
+  var k = (p.splitK || 0) - 1; if (k < 0) return '<div class="stg"><b>Tramo</b><span>Primer parcial en unos ' + Math.max(1, Math.ceil(10 - R.t)) + ' s</span></div>';
+  var arr = R.racers.filter(function (r) { return r.splitT && r.splitT[k] != null; }).sort(function (a, b) { return a.splitT[k] - b.splitT[k]; }), me = arr.indexOf(p), t = p.splitT[k];
+  var h = '<div class="stg"><b>Parcial ' + (k + 1) + '/' + R.splits.length + '</b><span>' + (me + 1) + 'º de ' + R.racers.length + '</span></div>';
+  for (var i = Math.max(0, me - 1); i <= Math.min(arr.length - 1, me + 1); i++) { var r = arr[i], d = r.splitT[k] - t; h += '<div class="stg' + (r === p ? ' me' : '') + '"><b>' + (i + 1) + '. ' + esc(r === p ? myName().split(' ')[0] : r.name.split(' ')[0]) + '</b><span>' + (r === p ? t.toFixed(2) : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(2)) + '</span></div>'; }
+  return h;
+}
 function positions() {
   if (R.forceOrder) return R.forceOrder.slice(); // v6.21: orden de la eliminatoria de dragster
   var arr = R.racers.slice();
@@ -1806,7 +1829,7 @@ function draw(dt) {
   var hnow = performance.now(), hkey = p.lap + '|' + myPos + '|' + p.sec + '|' + R.phase + '|' + (p.pitting ? 1 : 0) + (p.wantPit ? 1 : 0) + (p.aiDrive ? 1 : 0) + '|' + (R.sc > 0 ? 1 : 0) + (R.yellow > 0 ? 1 : 0);
   if (hnow - (R.hudT || 0) >= 100 || hkey !== R.hudK) {
   R.hudT = hnow; R.hudK = hkey;
-    $('hPos').innerHTML = R.mode === 'race' || R.mode === 'online' ? myPos + '<small>/' + R.racers.length + '</small>' : R.mode === 'quali' ? 'Q' : '—';
+    $('hPos').innerHTML = R.mode === 'race' || R.mode === 'online' ? myPos + '<small>/' + (R.bracket ? 2 : R.racers.length) + '</small>' : R.mode === 'quali' ? 'Q' : '—';
     if (R.endur) $('hLap').innerHTML = endurClock();
     else if (R.timed) { var rem = Math.max(0, R.timed - R.t); $('hLap').innerHTML = R.flagOut ? '🏁' : Math.floor(rem / 60) + ':' + ('0' + Math.floor(rem % 60)).slice(-2); }
     else $('hLap').innerHTML = R.laps > 99 ? (p.lap + 1) : Math.min(R.laps, p.lap + 1) + '<small>/' + R.laps + '</small>';
@@ -1817,16 +1840,9 @@ function draw(dt) {
     $('hTime').textContent = R.phase === 'race' ? (R.t - p.lapStart).toFixed(2) : '0.00';
     $('hBest').textContent = p.bestLap ? p.bestLap.toFixed(3) : '--';
     $('hBest').className = p.bestLap && p.bestLap <= R.sessLap && R.mode === 'race' ? 'p' : '';
-    if (R.mode === 'race') {
-      var hl = '', topTrap = Math.max.apply(null, R.racers.map(function (q) { return q.trapV || 0; }));
-      hl += '<div class="hd"><i style="background:transparent"></i><span class="nm"></span><span class="gp"></span><span class="fl">vuelta</span><span class="tp">📡 km/h</span></div>';
-      pos.forEach(function (r, i) {
-        hl += '<div class="' + (r.isPlayer ? 'me' : '') + '"><i style="background:' + r.color + '"></i><span class="nm">' + (i + 1) + '. ' + esc(r.isPlayer ? myName().split(' ')[0] : r.name.split(' ')[0]) + (r.off ? ' ✖' : '') + ' <em class="tc t' + (r.compound || 'M') + '" title="Neumático">' + (r.compound || 'M') + '</em>' + (r.trait && TRAITS[r.trait] ? '<em class="tt" title="' + TRAITS[r.trait].label + '">' + TRAITS[r.trait].label.slice(0, 3).toUpperCase() + '</em>' : '') + '</span><span class="gp' + (i ? '' : ' ld') + '">' + gapText(r, pos[0]) + '</span>' +
-          '<span class="fl ' + (r.lastLap ? r.lapCol : '') + '">' + (r.lastLap ? r.lastLap.toFixed(2) : '') + '</span>' +
-          '<span class="tp' + (r.trapV && r.trapV >= topTrap ? ' best' : '') + '">' + (r.trapV ? r.trapV : '') + '</span></div>';
-      });
-      $('hList').innerHTML = hl;
-    }
+    // v6.22: durante el semáforo no se tapa la parrilla; en rally solo tu parcial, el de delante y el de detrás
+    setStyle($('hList'), 'display', R.phase === 'lights' || (R.mode !== 'race' && R.mode !== 'online') ? 'none' : 'block');
+    if ((R.mode === 'race' || R.mode === 'online') && R.phase !== 'lights') $('hList').innerHTML = R.disc === 'rally' ? stageBoard(p) : raceBoard(pos);
     var sh = '';
     for (var si = 0; si < 3; si++) {
       var curS = R.phase === 'race' && p.sec === si && !p.finished;

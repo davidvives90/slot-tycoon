@@ -222,31 +222,58 @@ function champPwCap(c) {
 }
 function capCv(c, car) { var cap = champPwCap(c); return cap ? Math.round(cap * car.kg / 1000) : 0; }
 
-// Ritmo de los rivales en cada carrera: los ajusta a TU coche para que haya pelea.
-// gap = cuánto más lentos que tu vuelta ideal va el mejor rival. Fácil: unos 4 % · medio: ~1 % · difícil: más rápidos que tú.
-// Si los rivales ya son más rápidos por sí mismos, no se les frena. Repetir un campeonato ganado lo pone más difícil.
+// v6.22: el nivel de los rivales lo pone el campeonato, no tu coche (en la 6.19 se copiaba el ritmo de tu coche y mejorarlo no servía).
+// Se parte de un coche de referencia de la categoría con la preparación que pide el campeonato:
+//   · tu coche: si va mejor o peor que esa referencia, se nota (la mitad de la diferencia, para que siga habiendo pelea)
+//   · tu pilotaje: se aprende de tus carreras (tu mejor vuelta frente a la ideal de TU coche), así aprietan si vas muy rápido
+//   · la dificultad del campeonato, la temporada y las revanchas
 function champGap(c) {
   var sea = Math.min(4, (S.season || 1) - 1), won = S.results && S.results[c.id] === 1;
-  return 0.045 - 0.065 * (c.lvl || 0.5) - 0.004 * sea - (won ? 0.01 : 0) - (c.skill > 0.95 ? 0.005 : 0);
+  return 0.03 - 0.052 * (c.lvl || 0.5) - 0.004 * sea - (won ? 0.01 : 0) - (c.skill > 0.95 ? 0.005 : 0);
+}
+function paceSim(car, up, tr, lane, skill, setup, c, cap) {
+  return simLapTime(car, up, tr, lane, skill, 2, function () { return 0.5; }, setup, c.noMag, { pwCap: cap, fin: tr.stage ? tr.finIdx : 0 });
+}
+// coche de referencia: el mediano de los que pueden correr, con más o menos preparación según el campeonato
+function champRef(c) {
+  var pool = CARS.filter(function (k) { return eligible(c, k); }).sort(function (a, b) { return a.cv / a.kg - b.cv / b.kg; });
+  var car = pool[pool.length >> 1]; if (!car) return null;
+  return { car: car, up: rivalUpgrades(car, Math.min(1, 0.15 + 0.75 * (c.lvl || 0.5))) };
+}
+function pilotKey(tr) { return tr.dirt ? 'r' : 'c'; }
+function pilotK(tr) { var k = pilotKey(tr); return ((S.pilotK && S.pilotK[k]) || 1) + ((S.pilotAdj && S.pilotAdj[k]) || 0); }
+// tras cada carrera en seco: ¿a qué ritmo pilotas respecto a la vuelta ideal de tu coche?
+function pilotLearn(cur, c, pos) {
+  var tr = R.track, best = R.player.bestLap; if (!best || !c || tr.drag || c.club || R.endur || (R.wx && R.wx.wet > 0.05)) return;
+  if (R.wx && R.wx.wins && R.wx.wins.length) return;
+  var ideal = cur.aiq && cur.aiq.pT; if (!ideal) return;
+  var k = Math.max(0.82, Math.min(1.1, best / ideal)), key = pilotKey(tr);
+  S.pilotK = S.pilotK || {}; var old = S.pilotK[key];
+  S.pilotK[key] = Math.round((old ? old * 0.6 + k * 0.4 : 0.5 + k * 0.5) * 1000) / 1000;
+  // y según el resultado: si ganas de paliza aprietan un poco; si acabas último con un coche al nivel, aflojan (como mucho un 2,5 %)
+  var P = R.player, o = pos.filter(function (r) { return r !== P && r.finished; })[0]; if (!P.finished || !P.finishTime) return;
+  S.pilotAdj = S.pilotAdj || {}; var a = S.pilotAdj[key] || 0, m = o ? o.finishTime / P.finishTime - 1 : 0.03;
+  if (pos[0] === P && m > 0.012) a -= Math.min(0.012, (m - 0.012) * 0.6);
+  else if (pos[pos.length - 1] === P && (cur.aiq.adv || 0) > -0.03) a += 0.006;
+  S.pilotAdj[key] = Math.round(Math.max(-0.025, Math.min(0.025, a)) * 1000) / 1000;
 }
 function aiPace(cur, c, tid) {
-  var key = cur.race + '|' + tid + '|' + JSON.stringify(S.owned[cur.car] ? S.owned[cur.car].up : {});
+  var key = ['v22', cur.race, tid, JSON.stringify(carRec(cur.car) ? carRec(cur.car).up : {}), JSON.stringify(setupFor(cur.car, tid))].join('|');
   if (cur.aiq && cur.aiq.key === key) return cur.aiq.q;
-  var q = cur.rivals.map(function () { return 1; }), pTs = 0, natS = [];
-  if (getTrack(tid).drag) { cur.aiq = { key: key, q: q }; return q; } // dragster: se decide en la pista, uno contra uno
+  var q = cur.rivals.map(function () { return 1; }), tr = getTrack(tid), out = { key: key, q: q };
+  if (tr.drag) { cur.aiq = out; return q; } // dragster: se decide en la pista, uno contra uno
   try {
-    var tr = getTrack(tid), lane = c.digital ? 0 : 1, half = function () { return 0.5; }, cap = champPwCap(c), o = carRec(cur.car);
-    var pT = simLapTime(CARS[cur.car], o.up, tr, lane, 0.985, 2, half, setupFor(cur.car, tid), c.noMag, { pwCap: cap });
-    var nat = cur.rivals.map(function (r) { return simLapTime(CARS[r.car], r.up, tr, lane, Math.min(0.995, r.skill * (1 + (cur.adapt || 0))), 2, half, null, c.noMag, { pwCap: cap }); });
-    var best = Math.min.apply(null, nat), target = pT * (1 + champGap(c)); var pTs = pT, natS = nat;
-    q = nat.map(function (t) {
-      var rel = Math.min(0.03, t / best - 1);            // el orden entre rivales se respeta, pero apretados (máx. 3 %)
-      var tt = target * (1 + rel * 0.7);
-      if (t > tt) return Math.min(1.25, t / tt);
-      return (c.lvl || 0.5) < 0.6 ? Math.max(0.92, t / tt) : 1; // en los fáciles, los que van sobrados también se ajustan
-    });
+    var lane = c.digital ? 0 : 1, cap = champPwCap(c), ref = champRef(c);
+    var pT = paceSim(CARS[cur.car], carRec(cur.car).up, tr, lane, 0.985, setupFor(cur.car, tid), c, cap);
+    var refT = paceSim(ref.car, ref.up, tr, lane, 0.985, null, c, cap);
+    var nat = cur.rivals.map(function (r) { return paceSim(CARS[r.car], r.up, tr, lane, r.skill, null, c, cap); });
+    var adv = refT / pT - 1;                                       // + = tu coche es mejor que lo que pide el campeonato
+    var eff = Math.max(-0.08, Math.min(0.02, adv * 0.5));
+    var best = Math.min.apply(null, nat), target = pT * pilotK(tr) * (1 + eff + champGap(c));
+    q = nat.map(function (t) { var tt = target * (1 + Math.min(0.03, t / best - 1) * 0.7); return Math.max(0.8, Math.min(1.3, t / tt)); });
+    out = { key: key, q: q, pT: pT, adv: adv, rt: nat.map(function (t, k) { return t / q[k]; }) };
   } catch (e) { console.warn('aiPace', e); }
-  cur.aiq = { key: key, q: q, pT: pTs, rt: natS.map(function (t, i) { return t / (q[i] || 1); }) }; save();
+  cur.aiq = out; save();
   return q;
 }
 
@@ -341,7 +368,7 @@ function tipFor(cur, c, kind) {
   else if (tr.drag && !S.tips.drag) { id = 'drag'; tip = '🚦 Dragster por eliminatorias: semifinal uno contra uno y, si ganas, la final. Rojo → ámbar → verde: sal justo con el verde (si te adelantas, luz roja) y no aprietes a fondo parado, que patina.'; }
   else if (cap && cvEff(car, o.up) > cap && !S.tips.limiter) { id = 'limiter'; tip = '🔒 Este campeonato tiene límite de potencia: tu coche corre a ' + cap + ' CV aunque lo hayas mejorado más. Aquí ganan los reglajes y el pilotaje.'; }
   else if (wingsFor(car) && !S.tips.wings) { id = 'wings'; tip = '🪽 Tu coche ya tiene alerones en la puesta a punto: alto detrás derrapa menos; alto delante entra mejor en curva. Los dos restan algo de punta.'; }
-  else if (!S.tips.rivals) { id = 'rivals'; tip = '📊 Los rivales se ajustan a tu coche para que las carreras sean reñidas. Abajo ves cómo vienen respecto a tu vuelta ideal: en los campeonatos difíciles, van por delante.'; }
+  else if (!S.tips.rivals) { id = 'rivals'; tip = '📊 Cada campeonato pide un nivel de coche. Si el tuyo va por debajo, los rivales se escapan: mejóralo. Si va por encima, tendrás ventaja. Abajo ves cómo vienen.'; }
   if (id) { S.tips[id] = 1; save(); }
   cur.tipKey = key; cur.tip = tip;
   return tip;

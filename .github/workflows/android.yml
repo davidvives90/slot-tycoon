@@ -33,6 +33,9 @@ jobs:
           node --check /tmp/all.js
           cd ../.. && python3 web/build.py
 
+      - name: Pruebas del juego
+        run: web/tests/run.sh
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

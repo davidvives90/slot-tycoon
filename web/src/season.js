@@ -201,14 +201,7 @@ function eventGrip(r) {
 }
 
 // ---------- dificultad adaptativa (dentro de cada campeonato, suave) ----------
-function adaptAfterRace(cur, pos, gapToSecond, myPos) {
-  if (!cur) return;
-  var a = cur.adapt || 0;
-  if (myPos === 1 && gapToSecond > 2) a = Math.min(0.03, a + 0.01);
-  else if (myPos === pos.length) a = Math.max(-0.03, a - 0.01);
-  else a = a * 0.6;
-  cur.adapt = Math.round(a * 1000) / 1000;
-}
+function adaptAfterRace(cur, pos, gapToSecond, myPos) { if (cur) { cur.adapt = 0; pilotLearn(cur, R.champ, pos); } } // v6.22: se aprende tu pilotaje (disc.js)
 
 // ---------- filtro de nombres para lo que se publica ----------
 var BAD_WORDS = ['puta', 'puto', 'mierda', 'coño', 'joder', 'cabron', 'cabrón', 'gilipollas', 'subnormal', 'maricon', 'maricón', 'nazi', 'polla', 'zorra', 'fuck', 'shit', 'bitch'];

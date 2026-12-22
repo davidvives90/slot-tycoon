@@ -2,6 +2,31 @@
 
 Cada versión publicada tiene aquí su apartado. GitHub crea la *Release* con la APK y estas notas en cuanto cambia el archivo `VERSION`.
 
+## 6.22.0
+
+### Mejorar el coche vuelve a servir
+- Desde la 6.19 los rivales copiaban el ritmo de tu coche, así que las mejoras no daban ninguna ventaja. Corregido.
+- Cada campeonato pide ahora un nivel de coche fijo. Si el tuyo va por debajo, los rivales se escapan; si va por encima, tienes ventaja.
+- La ventana de antes de salir te dice cuánto te falta o te sobra de coche.
+- Los rivales aprenden de cómo pilotas (no de tu coche) y de tus resultados, para que se gane o se pierda por poco.
+
+### Rally
+- El tramo se ve por fin como un camino de un solo carril en 3D (seguía siendo demasiado ancho).
+- En carrera solo ves tu último parcial, el piloto de delante y el de detrás, en vez de una tabla de 10 que tapaba media pantalla.
+
+### Pantalla de carrera
+- Clasificación compacta, una línea por piloto. Con 8 coches salen los tres primeros y los que tienes cerca.
+- El semáforo ya no queda tapado por la tabla y los avisos no se ponen encima de tu coche.
+- Se ven las etiquetas de neumático intermedio (I) y de lluvia (W), que salían en blanco sobre blanco.
+- En dragster la posición es sobre 2, no sobre 4. El botón de cambio de carril ya no tapa la carga en curva.
+- La clasificación en directo también sale en las carreras online.
+
+### Modo gráfico simple
+- Los tramos se dibujan de tierra y la recta de dragster ya no enseña la vuelta oculta.
+
+### Por dentro
+- Pruebas automáticas en cada publicación: si fallan, la versión no sale.
+
 ## 6.21.0
 
 ### Que se entienda

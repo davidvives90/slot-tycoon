@@ -597,8 +597,9 @@ var NATIVE_API = {
         var aq = aiPace(cur, c, tid), pT = aq && cur.aiq ? cur.aiq.pT : 0, rt = cur.aiq ? cur.aiq.rt || [] : [];
         if (!pT || !rt.length) return null;
         var list = cur.rivals.map(function (r, i) { return { name: r.name, car: CARS[r.car].name, gap: +((rt[i] / pT - 1) * 100).toFixed(1) }; }).sort(function (a, b) { return a.gap - b.gap; });
-        var g = list[0].gap;
-        return { summary: g < -0.2 ? 'Duro: el más rápido viene un ' + Math.abs(g).toFixed(1) + ' % por delante de tu vuelta ideal.' : g < 1.5 ? 'Muy reñido: el más rápido está a un ' + g.toFixed(1) + ' % de tu vuelta ideal.' : 'Vas con ventaja: el más rápido va un ' + g.toFixed(1) + ' % más lento que tu vuelta ideal.', list: list.slice(0, 6) };
+        var g = list[0].gap, ad = cur.aiq.adv || 0;
+        var carTxt = ad < -0.03 ? '🔧 Tu coche está un ' + Math.round(-ad * 100) + ' % por debajo de lo que pide este campeonato: mejóralo en el taller. ' : ad > 0.03 ? '💪 Tu coche va un ' + Math.round(ad * 100) + ' % por encima de lo que pide este campeonato. ' : '👌 Tu coche está al nivel de este campeonato. ';
+        return { car: carTxt, summary: carTxt + (g < -0.2 ? 'Duro: el más rápido viene un ' + Math.abs(g).toFixed(1) + ' % por delante de tu vuelta ideal.' : g < 1.5 ? 'Muy reñido: el más rápido está a un ' + g.toFixed(1) + ' % de tu vuelta ideal.' : 'Vas con ventaja: el más rápido va un ' + g.toFixed(1) + ' % más lento que tu vuelta ideal.'), list: list.slice(0, 6) };
       })() };
   },
   preRaceSet: function (k, v) {

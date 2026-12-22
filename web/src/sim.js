@@ -45,7 +45,7 @@ function buildTrack(def) {
   var cx = [], cy = [], ch = [], ck = [], cz = [], gm = [], tg = [], bank = [], mw = [], feat = [];
   var x = 0, y = 0, h = 0, humps = [], changers = [], cnum = [], curveNo = 0, linkAt = null;
   var dig = !!def.digital, HALF = dig ? DIG_HALF : TRACK_HALF_STD, OFFS = dig ? DIG_OFFS : LANE_OFFS;
-  if (def.stage) { HALF = 0.075; OFFS = [0, 0, 0, 0]; } // v6.20: tramo de rally: un solo carril, una sola guía, camino estrecho
+  if (def.stage) { HALF = 0.05; OFFS = [0, 0, 0, 0]; } // v6.20: tramo de rally: un solo carril, una sola guía, camino estrecho
   solved.segs.forEach(function (s) {
     var len, k, o;
     if (s[0] === 'S') { len = s[1]; k = 0; o = s[2] || {}; } else { len = Math.abs(s[1]) * Math.PI / 180 * s[2]; k = (s[1] > 0 ? 1 : -1) / s[2]; o = s[3] || {}; }
@@ -494,7 +494,7 @@ function simLapTime(car, up, track, lane, skill, laps, rnd, setup, noMag, extra)
   var r = makeRacer({ car: car, up: up, lane: lane, skill: skill, setup: setup, noMag: noMag, q: extra.q, pwCap: extra.pwCap });
   r.profile = aiProfile(track.lanes[lane], r.st, skill);
   var dt = 1 / 120, t = 0, last = 0, best = 0, n = 0;
-  while (n < (laps || 2) && t < 120) { stepRacer(r, track, dt, t, rnd); t += dt; if (r._lapped) { var lt = t - last; last = t; n++; if (!best || lt < best) best = lt; } }
+  while (n < (laps || 2) && t < 120) { stepRacer(r, track, dt, t, rnd); t += dt; if (extra.fin && r.idx >= extra.fin) return t; if (r._lapped) { var lt = t - last; last = t; n++; if (!best || lt < best) best = lt; } }
   return best || 99;
 }
 
